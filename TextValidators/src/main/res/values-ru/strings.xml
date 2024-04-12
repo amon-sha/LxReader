@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invalid_number_format">неверный формат числа</string>
+    <string name="value_too_small">значение слишком мало</string>
+    <string name="value_too_big">значение слишком велико</string>
+    <string name="regexp_dont_matches">Не соответствует регулярному выражению</string>
+    <string name="too_much_decimals">Слишком много знаков после запятой!</string>
+</resources>

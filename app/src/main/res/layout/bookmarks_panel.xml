@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bookmarksContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/customToolbar"
+        style="@style/CustomToolBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/toolBack"
+            style="@style/ToolButtonBorderless"
+            android:contentDescription="@string/action_go_back"
+            app:icon="@drawable/ic_action_back" />
+
+        <TextView
+            android:id="@+id/bookName"
+            style="@style/ToolChapter"
+            android:text="@string/stub" />
+
+        <Button
+            android:id="@+id/toolAdd"
+            style="@style/ToolButtonBorderless"
+            android:contentDescription="@string/bookmark_add_new"
+            app:icon="@drawable/ic_action_bookmark_add" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/customToolbarSelection"
+        style="@style/CustomToolBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/toolSelectBack"
+            style="@style/ToolButtonBorderless"
+            android:contentDescription="@string/action_go_back"
+            app:icon="@drawable/ic_action_back" />
+
+        <Button
+            android:id="@+id/toolSelectAll"
+            style="@style/ToolButtonTextBorderless"
+            android:contentDescription="@string/bookmarks_select_all"
+            android:text="@string/selectAll"
+            app:icon="@drawable/ic_action_select_all" />
+
+        <Button
+            android:id="@+id/toolDeselect"
+            style="@style/ToolButtonTextBorderless"
+            android:contentDescription="@string/bookmarks_deselect"
+            android:text="@string/deselect"
+            android:visibility="gone"
+            app:icon="@drawable/ic_action_deselect" />
+
+        <Button
+            android:id="@+id/toolDeleteSelected"
+            style="@style/ToolButtonTextBorderless"
+            android:contentDescription="@string/bookmarks_remove"
+            android:text="@string/delete"
+            app:icon="@drawable/ic_action_bookmark_remove" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="?android:windowBackground"
+        android:choiceMode="singleChoice"
+        android:clickable="true"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:longClickable="true"
+        android:paddingStart="10dp"
+        android:paddingLeft="10dp"
+        android:paddingEnd="10dp"
+        android:paddingRight="10dp" />
+
+</LinearLayout>

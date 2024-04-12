@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- entries & entryValues for all fonts family is set programmatically -->
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_gff_serif_font"
+        app:title="@string/serif_font"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_gff_sans_serif_font"
+        app:title="@string/sans_serif_font"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_gff_cursive_font"
+        app:title="@string/cursive_font"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_gff_fantasy_font"
+        app:title="@string/fantasy_font"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_gff_monospace_font"
+        app:title="@string/monospace_font"
+        app:useSimpleSummaryProvider="true" />
+</PreferenceScreen>

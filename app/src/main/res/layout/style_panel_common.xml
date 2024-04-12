@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/CommonPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/textFamilyLabel"
+            style="@style/PanelLabel.Stretchable"
+            android:text="@string/stub_textFamily" />
+
+        <Button
+            android:id="@+id/btnTextSizeDec"
+            style="@style/PanelButtonBorderless"
+            android:contentDescription="@string/action_reduce_text_size"
+            app:icon="@drawable/ic_action_text_size_dec" />
+
+        <Button
+            android:id="@+id/btnTextSizeInc"
+            style="@style/PanelButtonBorderless"
+            android:contentDescription="@string/action_increase_text_size"
+            app:icon="@drawable/ic_action_text_size_inc" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/PanelLabel"
+            android:text="@string/text_color" />
+
+        <io.gitlab.coolreader_ng.mycolorselectorview.MyColorSelectorView
+            android:id="@+id/textColorSelectorView"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginLeft="4dp"
+            android:layout_marginRight="4dp"
+            android:layout_weight="1"
+            app:colors="@array/colors_variants1"
+            app:dropDownFocusable="true" />
+
+    </LinearLayout>
+
+    <com.google.android.material.divider.MaterialDivider
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:layout_marginRight="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/PanelLabel"
+            android:text="@string/background_style" />
+
+        <RadioGroup
+            android:id="@+id/rgBackgroundStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checkedButton="@id/rbBackgroundSolidColor"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbBackgroundSolidColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/solid_color" />
+
+            <RadioButton
+                android:id="@+id/rbBackgroundImage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/image" />
+
+        </RadioGroup>
+
+    </LinearLayout>
+
+    <ViewFlipper
+        android:id="@+id/backgroundViewFlipper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <io.gitlab.coolreader_ng.mycolorselectorview.MyColorSelectorView
+                android:id="@+id/bgColorSelectorView"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginLeft="4dp"
+                android:layout_marginRight="4dp"
+                android:layout_weight="1"
+                app:colors="@array/colors_variants1"
+                app:dropDownFocusable="true" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.viewpager2.integration.testapp.NestedScrollableHost
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/imageRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:windowBackground"
+                    android:choiceMode="singleChoice"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:longClickable="false" />
+
+            </androidx.viewpager2.integration.testapp.NestedScrollableHost>
+        </LinearLayout>
+
+    </ViewFlipper>
+
+</LinearLayout>

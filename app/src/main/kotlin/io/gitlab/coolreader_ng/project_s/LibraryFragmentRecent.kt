@@ -1,0 +1,229 @@
+/*
+ * book reader based on crengine-ng
+ * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package io.gitlab.coolreader_ng.project_s
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.FragmentTransaction
+import androidx.recyclerview.widget.DividerItemDecoration
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import io.gitlab.coolreader_ng.project_s.db.DBService
+import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
+import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
+
+class LibraryFragmentRecent(
+    dbServiceAccessor: DBServiceAccessor? = null,
+    bookCoverManager: BookCoverManager? = null,
+    settings: SRProperties? = null
+) :
+    LibraryFragmentBase(dbServiceAccessor, bookCoverManager, settings), AbleBackwards {
+
+    private var mIsLargeLayout = false
+    private val mBookList: ArrayList<BookInfo> = ArrayList()
+    private lateinit var mAdapter: LibraryBookListViewAdapter
+    private lateinit var mRecyclerView: RecyclerView
+    private lateinit var mProgressView: View
+    private lateinit var mProgressPopup: ProgressPopup
+
+    override fun onUpdateViewImpl() {
+        showProgress()
+        dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+            override fun run(binder: DBServiceBinder) {
+                binder.loadRecentBooks(100, object : DBService.BooksLoadingCallback {
+                    override fun onBooksListLoaded(books: Collection<BookInfo>?) {
+                        if (null != books) {
+                            Utils.syncListByReference(mBookList, books, mAdapter)
+                        } else {
+                            if (mBookList.isNotEmpty()) {
+                                val size = mBookList.size
+                                mBookList.clear()
+                                mAdapter.notifyItemRangeRemoved(0, size)
+                            }
+                        }
+                        hideProgress()
+                    }
+                })
+            }
+        })
+    }
+
+    override fun onBackPressed(): Boolean {
+        if (childFragmentManager.backStackEntryCount > 0) {
+            childFragmentManager.popBackStack()
+            // Consume event
+            return true
+        }
+        // We are saying that this event should be handled in the next chain item
+        return false
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mIsLargeLayout = resources.getBoolean(R.bool.large_layout)
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        mProgressView = inflater.inflate(R.layout.library_progress, container, false)
+        return inflater.inflate(R.layout.library_recent, container, false)
+    }
+
+    override fun onViewCreated(contentView: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(contentView, savedInstanceState)
+
+        mProgressPopup = ProgressPopup(contentView, mProgressView)
+
+        mRecyclerView = contentView.findViewById(R.id.recyclerView)
+        mAdapter = LibraryBookListViewAdapter(requireContext(), bookCoverManager, mBookList)
+        mAdapter.onBookInfoRunnable = object : LibraryBookListViewAdapter.BookRunnable {
+            override fun run(bookInfo: BookInfo) {
+                showBookInfoImpl(bookInfo)
+            }
+        }
+        mRecyclerView.layoutManager = LinearLayoutManager(context)
+        mRecyclerView.adapter = mAdapter
+        mRecyclerView.addItemDecoration(
+            DividerItemDecoration(
+                context,
+                DividerItemDecoration.VERTICAL
+            )
+        )
+        mRecyclerView.addOnItemTouchListener(RecyclerViewSimpleItemOnClickListener(requireContext()).also {
+            it.onItemSelectedListener =
+                object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
+                    override fun onItemSelected(index: Int) {
+                        val bookInfo =
+                            if (index >= 0 && index < mBookList.size) mBookList[index] else null
+                        bookInfo?.let { bi -> openBookInReaderViewImpl(bi) }
+                    }
+                }
+        })
+    }
+
+    private fun showBookInfoImpl(bookInfo: BookInfo) {
+        val dialogFragment = BookInfoDialogFragment(bookInfo, bookCoverManager)
+        dialogFragment.onActionsListener = object : BookInfoDialogFragment.OnActionsListener {
+            override fun onOpenBook(bookInfo: BookInfo) {
+                openBookInReaderViewImpl(bookInfo)
+            }
+
+            override fun onInfoChanged(bookInfo: BookInfo) {
+                dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+                    override fun run(binder: DBServiceBinder) {
+                        binder.saveBookInfo(bookInfo, object : DBService.BooleanResultCallback {
+                            override fun onResult(result: Boolean) {
+                                // TODO:
+                                //if (!result)
+                                //    showToast(getString(R.string.failed_to_save_info_), Toast.LENGTH_LONG)
+                            }
+                        })
+                    }
+                })
+            }
+        }
+        val args = Bundle()
+        args.putBoolean("asDialog", mIsLargeLayout)
+        args.putInt(
+            "toolbar",
+            settings?.getInt(PropNames.App.TOOLBAR_LOCATION, PropNames.App.TOOLBAR_LOCATION_NONE)
+                ?: PropNames.App.TOOLBAR_LOCATION_NONE
+        )
+        dialogFragment.arguments = args
+        if (mIsLargeLayout) {
+            dialogFragment.show(childFragmentManager, "bookInfo")
+        } else {
+            val transaction = childFragmentManager.beginTransaction()
+            transaction.setReorderingAllowed(true)
+            transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            transaction.replace(R.id.fragmentView, dialogFragment)
+                .addToBackStack(null)
+            transaction.commit()
+        }
+    }
+
+    private fun openBookInReaderViewImpl(bookInfo: BookInfo) {
+        if (!bookInfo.isBookFileExists) {
+            val dialog =
+                MessageDialog(R.string.error, R.string.file_is_missing_it_may_have_been_deleted)
+            dialog.setButton(MessageDialog.StandardButtons.Ok)
+            dialog.showDialog(requireContext())
+        } else if (!bookInfo.isBookFileAvailable) {
+            val dialog = MessageDialog(
+                R.string.error,
+                R.string.file_is_unavailable_may_not_have_read_permissions
+            )
+            dialog.setButton(MessageDialog.StandardButtons.Ok)
+            dialog.showDialog(requireContext())
+        } else {
+            // open book for reading
+            startActivity(Intent(
+                Intent.ACTION_VIEW,
+                Uri.Builder().scheme("file").path(bookInfo.fileInfo.pathNameWA).build(),
+                context,
+                ReaderActivity::class.java
+            ).apply {
+                setPackage(requireContext().packageName)
+                putExtra("parent", LibraryActivity::class.qualifiedName)
+            })
+            requireActivity().finish()
+        }
+    }
+
+    private fun showProgress() {
+        mProgressPopup.isIndeterminate = true
+        mProgressPopup.x = 0
+        mProgressPopup.y = 0
+        mProgressPopup.width = ViewGroup.LayoutParams.MATCH_PARENT
+        mProgressPopup.height = ViewGroup.LayoutParams.MATCH_PARENT
+        mProgressPopup.show()
+    }
+
+    private fun hideProgress() {
+        mProgressPopup.hide()
+    }
+
+    init {
+        propertiesObserver = object : PropertiesObserver {
+            override fun dbServiceAccessorIsSet(dbServiceAccessor: DBServiceAccessor?) {
+            }
+
+            override fun bookCoverManagerIsSet(bookCoverManager: BookCoverManager?) {
+                // Find BookInfoDialogFragment & set bookCoverManager
+                val bookInfoFragments =
+                    childFragmentManager.fragments.filterIsInstance(BookInfoDialogFragment::class.java)
+                for (fragment in bookInfoFragments) {
+                    if (null == fragment.bookCoverManager)
+                        fragment.bookCoverManager = bookCoverManager
+                }
+            }
+
+            override fun settingsIsSet(settings: SRProperties?) {
+            }
+        }
+    }
+}

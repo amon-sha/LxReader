@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="MyColorBoxView">
+        <attr name="color" format="color|reference" />
+        <attr name="borderColor" format="color|reference" />
+        <attr name="border" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="MyColorSelectorView">
+        <attr name="dropDownOverlapAnchor" format="boolean" />
+        <!-- to hide navigation bar in immersive mode
+             this attribute can be set to false -->
+        <attr name="dropDownFocusable" format="boolean" />
+        <attr name="colors" format="reference" />
+    </declare-styleable>
+</resources>

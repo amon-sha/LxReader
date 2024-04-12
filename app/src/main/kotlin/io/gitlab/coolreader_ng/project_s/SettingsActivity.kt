@@ -1,0 +1,827 @@
+/*
+ * book reader based on crengine-ng
+ * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package io.gitlab.coolreader_ng.project_s
+
+import android.content.Intent
+import android.content.res.TypedArray
+import android.os.Bundle
+import android.view.View
+import androidx.activity.addCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.core.app.NavUtils
+import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.Fragment
+import androidx.preference.Preference
+import androidx.preference.PreferenceDataStore
+import androidx.preference.PreferenceFragmentCompat
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomappbar.BottomAppBar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Stack
+
+class SettingsActivity : AppCompatActivity(),
+    PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
+
+    class CREPropsDataStorage(val properties: SRProperties) : PreferenceDataStore() {
+        override fun putBoolean(key: String, value: Boolean) {
+            val props = translatePrefKey(key, value.toString())
+            for (prop in props)
+                properties.setProperty(prop.first, prop.second ?: "")
+        }
+
+        override fun putInt(key: String, value: Int) {
+            val props = translatePrefKey(key, value.toString())
+            for (prop in props)
+                properties.setProperty(prop.first, prop.second ?: "")
+        }
+
+        override fun putString(key: String, value: String?) {
+            val props = translatePrefKey(key, value)
+            for (prop in props)
+                properties.setProperty(prop.first, prop.second ?: "")
+        }
+
+        override fun getBoolean(key: String, defValue: Boolean): Boolean {
+            return Utils.parseBool(getPrefValue(key), defValue)
+        }
+
+        override fun getInt(key: String, defValue: Int): Int {
+            return Utils.parseInt(getPrefValue(key), defValue)
+        }
+
+        override fun getString(key: String, defValue: String?): String? {
+            return getPrefValue(key)
+        }
+
+        private fun getPrefValue(pref: String): String {
+            val res: String
+            when (pref) {
+                PREF_KEY_THEME -> res = properties.getProperty(PropNames.App.THEME, "LIGHT")
+                PREF_KEY_LANG -> res = properties.getProperty(PropNames.App.LOCALE, "SYSTEM")
+                PREF_KEY_FULLSCREEN -> res = properties.getProperty(PropNames.App.FULLSCREEN, "0")
+                PREF_KEY_TOOLBAR_POS -> res =
+                    properties.getProperty(PropNames.App.TOOLBAR_LOCATION, "0")
+
+                PREF_KEY_SCREEN_ORIENTATION -> res =
+                    properties.getProperty(PropNames.App.SCREEN_ORIENTATION, "0")
+
+                PREF_KEY_LANDSCAPE_PAGES -> res =
+                    properties.getProperty(PropNames.Engine.PROP_LANDSCAPE_PAGES, "1")
+
+                PREF_KEY_FALLBACK_FONTS -> res =
+                    properties.getProperty(PropNames.Engine.PROP_FALLBACK_FONT_FACES, "")
+
+                PREF_KEY_VIEW_MODE -> res =
+                    properties.getProperty(PropNames.Engine.PROP_PAGE_VIEW_MODE, "1")
+
+                PREF_KEY_PAGE_FLIP_ANIM_TYPE -> res =
+                    properties.getProperty(PropNames.App.PAGE_ANIM_TYPE, "0")
+
+                PREF_KEY_DOUBLE_TAP_MODE -> {
+                    val doubleTapActions = properties.getInt(PropNames.App.DOUBLE_TAP_ACTIONS, 0)
+                    val doubleTapSelection =
+                        properties.getInt(PropNames.App.DOUBLE_TAP_SELECTION, 0)
+                    res = when (doubleTapActions.shl(1) or doubleTapSelection) {
+                        0 -> "0"
+                        1 -> "1"
+                        2 -> "2"
+                        else -> "0"   // unsupported
+                    }
+                }
+
+                PREF_KEY_SCREEN_LOCK -> res =
+                    properties.getProperty(PropNames.App.SCREEN_BACKLIGHT_LOCK, "1")
+
+                PREF_KEY_GFF_SERIF_FONT -> res =
+                    properties.getProperty(PropNames.Engine.PROP_GENERIC_SERIF_FONT_FACE, "")
+
+                PREF_KEY_GFF_SANS_SERIF_FONT -> res =
+                    properties.getProperty(PropNames.Engine.PROP_GENERIC_SANS_SERIF_FONT_FACE, "")
+
+                PREF_KEY_GFF_CURSIVE_FONT -> res =
+                    properties.getProperty(PropNames.Engine.PROP_GENERIC_CURSIVE_FONT_FACE, "")
+
+                PREF_KEY_GFF_FANTASY_FONT -> res =
+                    properties.getProperty(PropNames.Engine.PROP_GENERIC_FANTASY_FONT_FACE, "")
+
+                PREF_KEY_GFF_MONOSPACE_FONT -> res =
+                    properties.getProperty(PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE, "")
+
+                PREF_KEY_DEBUG_ENABLE_LOG -> res =
+                    properties.getProperty(PropNames.App.LOGGING_ALWAYS, "0")
+
+                PREF_KEY_TSA_ST_0 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_1 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "1",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_2 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "2",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_3 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "3",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_4 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "4",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_5 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "5",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_6 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "6",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_7 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "7",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_ST_8 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "8",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_0 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.0",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_1 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.1",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_2 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.2",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_3 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.3",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_4 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.4",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_5 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.5",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_6 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.6",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_7 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.7",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_LT_8 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.8",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_0 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.0",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_1 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.1",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_2 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.2",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_3 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.3",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_4 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.4",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_5 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.5",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_6 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.6",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_7 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.7",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_TSA_DT_8 -> res =
+                    properties.getProperty(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8",
+                        ReaderActionRegistry.NONE.id
+                    )
+                // TODO: other prefs
+                else -> res = ""
+            }
+            return res
+        }
+
+        private fun translatePrefKey(key: String, value: String?): Array<Pair<String, String?>> {
+            val list = ArrayList<Pair<String, String?>>()
+            when (key) {
+                PREF_KEY_THEME -> list.add(Pair(PropNames.App.THEME, value))
+                PREF_KEY_LANG -> list.add(Pair(PropNames.App.LOCALE, value))
+                PREF_KEY_FULLSCREEN -> list.add(Pair(PropNames.App.FULLSCREEN, value))
+                PREF_KEY_TOOLBAR_POS -> list.add(Pair(PropNames.App.TOOLBAR_LOCATION, value))
+                PREF_KEY_SCREEN_ORIENTATION -> list.add(
+                    Pair(
+                        PropNames.App.SCREEN_ORIENTATION,
+                        value
+                    )
+                )
+
+                PREF_KEY_LANDSCAPE_PAGES -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_LANDSCAPE_PAGES,
+                        value
+                    )
+                )
+
+                PREF_KEY_FALLBACK_FONTS -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_FALLBACK_FONT_FACES,
+                        value
+                    )
+                )
+
+                PREF_KEY_VIEW_MODE -> list.add(Pair(PropNames.Engine.PROP_PAGE_VIEW_MODE, value))
+                PREF_KEY_PAGE_FLIP_ANIM_TYPE -> list.add(Pair(PropNames.App.PAGE_ANIM_TYPE, value))
+                PREF_KEY_DOUBLE_TAP_MODE -> {
+                    when (Utils.parseInt(value, 0)) {
+                        1 -> {
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_ACTIONS, "0"))
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_SELECTION, "1"))
+                        }
+
+                        2 -> {
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_ACTIONS, "1"))
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_SELECTION, "0"))
+                        }
+
+                        else -> {
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_ACTIONS, "0"))
+                            list.add(Pair(PropNames.App.DOUBLE_TAP_SELECTION, "0"))
+                        }
+                    }
+                }
+
+                PREF_KEY_SCREEN_LOCK -> list.add(Pair(PropNames.App.SCREEN_BACKLIGHT_LOCK, value))
+                PREF_KEY_GFF_SERIF_FONT -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_GENERIC_SERIF_FONT_FACE,
+                        value
+                    )
+                )
+
+                PREF_KEY_GFF_SANS_SERIF_FONT -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_GENERIC_SANS_SERIF_FONT_FACE,
+                        value
+                    )
+                )
+
+                PREF_KEY_GFF_CURSIVE_FONT -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_GENERIC_CURSIVE_FONT_FACE,
+                        value
+                    )
+                )
+
+                PREF_KEY_GFF_FANTASY_FONT -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_GENERIC_FANTASY_FONT_FACE,
+                        value
+                    )
+                )
+
+                PREF_KEY_GFF_MONOSPACE_FONT -> list.add(
+                    Pair(
+                        PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE,
+                        value
+                    )
+                )
+
+                PREF_KEY_DEBUG_ENABLE_LOG -> list.add(Pair(PropNames.App.LOGGING_ALWAYS, value))
+                PREF_KEY_TSA_ST_0 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_1 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "1",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_2 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "2",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_3 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "3",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_4 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "4",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_5 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "5",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_6 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "6",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_7 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "7",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_ST_8 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "8",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_0 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.0",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_1 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.1",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_2 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.2",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_3 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.3",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_4 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.4",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_5 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.5",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_6 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.6",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_7 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.7",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_LT_8 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.8",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_0 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.0",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_1 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.1",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_2 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.2",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_3 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.3",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_4 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.4",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_5 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.5",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_6 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.6",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_7 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.7",
+                        value
+                    )
+                )
+
+                PREF_KEY_TSA_DT_8 -> list.add(
+                    Pair(
+                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8",
+                        value
+                    )
+                )
+                // TODO: add other prefs
+                else -> list.add(Pair(key, value))
+            }
+            return list.toTypedArray()
+        }
+    }
+
+    interface SettingsFragmentStorageHolder {
+        fun setProperties(props: SRProperties)
+        fun resetToDefaults()
+    }
+
+    private var mProperties = SRProperties()
+    private lateinit var mPrevProperties: SRProperties
+    private var mParentActivityName: String? = null
+    private lateinit var mTopAppBar: MaterialToolbar
+    private val mTitleStack = Stack<String>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        var toolbarLocation = PropNames.App.TOOLBAR_LOCATION_NONE
+        intent?.let {
+            mParentActivityName = it.getStringExtra("parent")
+            val settings = it.getBundleExtra("settings")
+            if (null != settings)
+                mProperties = SRProperties(settings)
+            val themeName = it.getStringExtra("theme")
+            themeName?.let { theme ->
+                setTheme(SettingsManager.Theme.valueOf(theme).themeId)
+            }
+            toolbarLocation = it.getIntExtra("toolbar", PropNames.App.TOOLBAR_LOCATION_NONE)
+        }
+        mPrevProperties = SRProperties(mProperties)
+
+        super.onCreate(savedInstanceState)
+
+        setContentView(R.layout.activity_settings)
+
+        val appBarLayout = findViewById<AppBarLayout>(R.id.appBarLayout)
+        mTopAppBar = findViewById(R.id.topAppBar)
+        val nestedScrollView = findViewById<NestedScrollView>(R.id.nestedScrollView)
+        val bottomAppBar = findViewById<BottomAppBar>(R.id.bottomAppBar)
+
+        val attrs = intArrayOf(android.R.attr.actionBarSize)
+        val a: TypedArray = obtainStyledAttributes(attrs)
+        val actionBarSize = a.getDimensionPixelSize(0, 0)
+        a.recycle()
+
+        val mainFragment = SettingsFragmentMain()
+        mainFragment.setProperties(mProperties)
+        val transaction = supportFragmentManager.beginTransaction()
+        transaction.setReorderingAllowed(true)
+        transaction.replace(R.id.settings_container, mainFragment)
+        transaction.commit()
+        supportFragmentManager.addOnBackStackChangedListener {
+            if (supportFragmentManager.backStackEntryCount < mTitleStack.size && mTitleStack.isNotEmpty()) {
+                // fragment popped from BackStack
+                mTopAppBar.title = mTitleStack.pop()
+            }
+        }
+
+        when (toolbarLocation) {
+            PropNames.App.TOOLBAR_LOCATION_NONE -> {
+                appBarLayout.visibility = View.GONE
+                bottomAppBar.visibility = View.GONE
+            }
+
+            PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                appBarLayout.visibility = View.VISIBLE
+                bottomAppBar.visibility = View.GONE
+            }
+
+            PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                appBarLayout.visibility = View.GONE
+                bottomAppBar.visibility = View.VISIBLE
+                nestedScrollView.setPadding(0, 0, 0, actionBarSize)
+            }
+
+            else -> {
+                appBarLayout.visibility = View.GONE
+                bottomAppBar.visibility = View.GONE
+            }
+        }
+
+        val backAction = Runnable {
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                supportFragmentManager.popBackStack()
+            } else {
+                val diff = mProperties.diff(mPrevProperties)
+                if (diff.isNotEmpty()) {
+                    // Send broadcast only if user changed something
+                    val data = Intent()
+                    data.setPackage(packageName)
+                    data.putExtra("settings", mProperties.toBundle())
+                    data.action = "${SettingsActivity::class.qualifiedName}.get_settings"
+                    sendBroadcast(data)
+                }
+                // The system may have cleared the activity stack, so a simple call to finish()
+                // will simply terminate the application.
+                // To avoid this, we must explicitly specify the activity to return to.
+                mParentActivityName?.let {
+                    NavUtils.navigateUpTo(this, Intent(it).apply { setPackage(packageName) })
+                } ?: run { finish() }
+            }
+        }
+        val onMenuItemClickListener = Toolbar.OnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.reset -> {
+                    MaterialAlertDialogBuilder(this@SettingsActivity)
+                        .setTitle(resources.getString(R.string.reset_to_default))
+                        .setMessage(resources.getString(R.string.are_you_sure_you_want_to_reset_these_settings_))
+                        .setNeutralButton(resources.getString(R.string.cancel)) { _, _ ->
+                            // do nothing
+                        }
+                        .setPositiveButton(resources.getString(R.string.yes)) { _, _ ->
+                            resetToDefaults()
+                        }
+                        .show()
+                    return@OnMenuItemClickListener true
+                }
+
+                else -> return@OnMenuItemClickListener false
+            }
+        }
+
+        mTopAppBar.setNavigationOnClickListener {
+            backAction.run()
+        }
+        bottomAppBar.setNavigationOnClickListener {
+            backAction.run()
+        }
+        onBackPressedDispatcher.addCallback {
+            backAction.run()
+        }
+        mTopAppBar.setOnMenuItemClickListener(onMenuItemClickListener)
+        bottomAppBar.setOnMenuItemClickListener(onMenuItemClickListener)
+    }
+
+    override fun onPreferenceStartFragment(
+        caller: PreferenceFragmentCompat,
+        pref: Preference
+    ): Boolean {
+        // Instantiate the new Fragment
+        val args = pref.extras
+        val fragmentClassName = pref.fragment ?: return false
+        val fragment = supportFragmentManager.fragmentFactory.instantiate(
+            classLoader,
+            fragmentClassName
+        )
+        fragment.arguments = args
+        if (fragment is SettingsFragmentStorageHolder)
+            fragment.setProperties(mProperties)
+        // Replace the existing Fragment with the new Fragment
+        val transaction = supportFragmentManager.beginTransaction()
+        transaction.setReorderingAllowed(true)
+        transaction.setCustomAnimations(
+            R.anim.show_translate_left,
+            R.anim.hide_translate_left,
+            R.anim.show_translate_right,
+            R.anim.hide_translate_left
+        )
+        transaction.replace(R.id.settings_container, fragment)
+        transaction.addToBackStack(null)
+        transaction.commit()
+        mTitleStack.push(mTopAppBar.title.toString())
+        mTopAppBar.title = pref.title
+        return true
+    }
+
+    private fun resetToDefaults() {
+        val fragment = supportFragmentManager.findFragmentById(R.id.settings_container)
+        val recreatedFragment: Fragment
+
+        if (fragment is SettingsFragmentStorageHolder) {
+            // Reset preferences
+            fragment.resetToDefaults()
+            // Recreate preference fragment
+            val fragmentClassName = fragment::class.qualifiedName ?: return
+            recreatedFragment = supportFragmentManager.fragmentFactory.instantiate(
+                classLoader,
+                fragmentClassName
+            )
+            if (recreatedFragment is SettingsFragmentStorageHolder) {
+                recreatedFragment.setProperties(mProperties)
+            }
+            val emptyBackStack = (0 == supportFragmentManager.backStackEntryCount)
+            if (!emptyBackStack)
+                supportFragmentManager.popBackStack()
+            val transaction = supportFragmentManager.beginTransaction()
+            transaction.setReorderingAllowed(true)
+            if (!emptyBackStack) {
+                // Set up only pop back animation for recreated fragment
+                transaction.setCustomAnimations(
+                    0,
+                    0,
+                    R.anim.show_translate_right,
+                    R.anim.hide_translate_left
+                )
+            }
+            transaction.replace(R.id.settings_container, recreatedFragment)
+            if (!emptyBackStack)
+                transaction.addToBackStack(null)
+            transaction.commit()
+        }
+    }
+
+    companion object {
+        const val PREF_KEY_THEME = "pref_theme"
+        const val PREF_KEY_LANG = "pref_language"
+        const val PREF_KEY_FULLSCREEN = "pref_fullscreen"
+        const val PREF_KEY_TOOLBAR_POS = "pref_toolbar_position"
+        const val PREF_KEY_SCREEN_ORIENTATION = "pref_screen_orientation"
+        const val PREF_KEY_LANDSCAPE_PAGES = "pref_landscape_pages"
+        const val PREF_KEY_GFF = "generic_font_families"
+        const val PREF_KEY_GFF_SERIF_FONT = "pref_gff_serif_font"
+        const val PREF_KEY_GFF_SANS_SERIF_FONT = "pref_gff_sans_serif_font"
+        const val PREF_KEY_GFF_CURSIVE_FONT = "pref_gff_cursive_font"
+        const val PREF_KEY_GFF_FANTASY_FONT = "pref_gff_fantasy_font"
+        const val PREF_KEY_GFF_MONOSPACE_FONT = "pref_gff_monospace_font"
+        const val PREF_KEY_FALLBACK_FONTS = "pref_fallback_fonts"
+        const val PREF_KEY_VIEW_MODE = "pref_viewMode"
+        const val PREF_KEY_PAGE_FLIP_ANIM_TYPE = "pref_page_flip_anim_type"
+        const val PREF_KEY_DOUBLE_TAP_MODE = "pref_dbltap_mode"
+        const val PREF_KEY_SCREEN_LOCK = "pref_screen_lock_duration"
+        const val PREF_KEY_TSA_ST = "touch_screen_actions_st"
+        const val PREF_KEY_TSA_LT = "touch_screen_actions_lt"
+        const val PREF_KEY_TSA_DT = "touch_screen_actions_dt"
+        const val PREF_KEY_TSA_ST_0 = "pref_tsa_st_0"
+        const val PREF_KEY_TSA_ST_1 = "pref_tsa_st_1"
+        const val PREF_KEY_TSA_ST_2 = "pref_tsa_st_2"
+        const val PREF_KEY_TSA_ST_3 = "pref_tsa_st_3"
+        const val PREF_KEY_TSA_ST_4 = "pref_tsa_st_4"
+        const val PREF_KEY_TSA_ST_5 = "pref_tsa_st_5"
+        const val PREF_KEY_TSA_ST_6 = "pref_tsa_st_6"
+        const val PREF_KEY_TSA_ST_7 = "pref_tsa_st_7"
+        const val PREF_KEY_TSA_ST_8 = "pref_tsa_st_8"
+        const val PREF_KEY_TSA_LT_0 = "pref_tsa_lt_0"
+        const val PREF_KEY_TSA_LT_1 = "pref_tsa_lt_1"
+        const val PREF_KEY_TSA_LT_2 = "pref_tsa_lt_2"
+        const val PREF_KEY_TSA_LT_3 = "pref_tsa_lt_3"
+        const val PREF_KEY_TSA_LT_4 = "pref_tsa_lt_4"
+        const val PREF_KEY_TSA_LT_5 = "pref_tsa_lt_5"
+        const val PREF_KEY_TSA_LT_6 = "pref_tsa_lt_6"
+        const val PREF_KEY_TSA_LT_7 = "pref_tsa_lt_7"
+        const val PREF_KEY_TSA_LT_8 = "pref_tsa_lt_8"
+        const val PREF_KEY_TSA_DT_0 = "pref_tsa_dt_0"
+        const val PREF_KEY_TSA_DT_1 = "pref_tsa_dt_1"
+        const val PREF_KEY_TSA_DT_2 = "pref_tsa_dt_2"
+        const val PREF_KEY_TSA_DT_3 = "pref_tsa_dt_3"
+        const val PREF_KEY_TSA_DT_4 = "pref_tsa_dt_4"
+        const val PREF_KEY_TSA_DT_5 = "pref_tsa_dt_5"
+        const val PREF_KEY_TSA_DT_6 = "pref_tsa_dt_6"
+        const val PREF_KEY_TSA_DT_7 = "pref_tsa_dt_7"
+        const val PREF_KEY_TSA_DT_8 = "pref_tsa_dt_8"
+        const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enablelog"
+    }
+}

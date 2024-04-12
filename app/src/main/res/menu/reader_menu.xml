@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/goto_"
+        android:title="@string/action_go_to"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/bookmarks"
+        android:icon="@drawable/ic_action_bookmarks"
+        android:title="@string/action_bookmarks"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/toggle_fullscreen"
+        android:icon="@drawable/ic_action_fullscreen"
+        android:title="@string/action_toggle_fullscreen"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/library"
+        android:icon="@drawable/ic_action_library"
+        android:title="@string/action_open_library"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/settings"
+        android:icon="@drawable/ic_action_preferences"
+        android:title="@string/action_settings"
+        app:showAsAction="never" />
+</menu>

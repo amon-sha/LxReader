@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choose_another">Выбрать другой</string>
+    <string name="red">Красный</string>
+    <string name="red_value">Количество красного</string>
+    <string name="green">Зеленый</string>
+    <string name="blue">Синий</string>
+    <string name="blue_value">Количество синего</string>
+    <string name="green_value">Количество зеленого</string>
+    <string name="hex">Hex</string>
+    <string name="reduce_red_color_component">Уменьшить компонент красного цвета</string>
+    <string name="reduce_green_color_component">Уменьшить компонент зеленого цвета</string>
+    <string name="reduce_blue_color_component">Уменьшить компонент синего цвета</string>
+    <string name="increase_red_color_component">Увеличить компонент красного цвета</string>
+    <string name="increase_green_color_component">Увеличить компонент зеленого цвета</string>
+    <string name="increase_blue_color_component">Увеличить компонент синего цвета</string>
+    <string name="hex_value">В виде hex</string>
+</resources>

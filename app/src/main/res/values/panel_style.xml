@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="CommonPanel">
+        <item name="android:padding">8dp</item>
+        <item name="android:background">?android:attr/windowBackground</item>
+    </style>
+
+    <style name="PanelLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginLeft">4dp</item>
+        <item name="android:layout_marginRight">4dp</item>
+        <item name="android:layout_gravity">left|center_vertical</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:clickable">false</item>
+        <item name="android:editable">false</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:gravity">left|center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">?android:attr/textColor</item>
+        <item name="android:textIsSelectable">false</item>
+        <item name="android:textSize">7pt</item>
+        <item name="android:padding">0dp</item>
+    </style>
+
+    <style name="PanelLabel.Stretchable">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <!--
+    <style name="PanelEdit">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">left|center_vertical</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:clickable">true</item>
+        <item name="android:editable">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:gravity">left|center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">?android:attr/textColor</item>
+        <item name="android:textIsSelectable">true</item>
+        <item name="android:textSize">7pt</item>
+        <item name="android:padding">4dp</item>
+    </style>
+
+    <style name="PanelEdit.Stretchable">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    -->
+
+    <style name="PanelButtonBorderless" parent="@style/Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="iconSize">24dp</item>
+        <!-- <item name="iconTint">?attr/colorOnSurface</item> -->
+        <!-- <item name="iconTint">?attr/colorPrimary</item> -->
+    </style>
+
+    <!--
+    <style name="PanelButtonBorderless.Small" parent="@style/ToolButtonBorderless.Small">
+        <item name="iconTint">?attr/colorOnSurface</item>
+    </style>
+    -->
+
+</resources>

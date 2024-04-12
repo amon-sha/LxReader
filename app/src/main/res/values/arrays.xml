@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string-array name="text_shaping">
+        <item>@string/fast_rendering</item>
+        <item>@string/full_features</item>
+    </string-array>
+    <string-array name="font_hinting">
+        <item>@string/disabled</item>
+        <item>@string/bytecode</item>
+        <item>@string/auto_hinting</item>
+    </string-array>
+    <string-array name="header_location">
+        <item>@string/disabled</item>
+        <item>@string/page_header</item>
+        <item>@string/page_footer</item>
+    </string-array>
+    <!--
+    <string-array name="font_antialiasing" >
+        <item>Disabled</item>
+        <item>Generic (Gray)</item>
+        <item>LCD</item>
+        <item>Amoled</item>
+    </string-array>
+    -->
+    <string-array name="toolbar_pos_titles">
+        <item>@string/disabled</item>
+        <item>@string/top</item>
+        <item>@string/bottom</item>
+    </string-array>
+    <string-array name="toolbar_pos_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+    <string-array name="viewMode_titles">
+        <item>@string/mode_by_page</item>
+        <item>@string/mode_scroll</item>
+    </string-array>
+    <string-array name="viewMode_values">
+        <item>1</item>
+        <item>0</item>
+    </string-array>
+    <string-array name="dbltap_titles">
+        <item>@string/disabled</item>
+        <item>@string/select_text</item>
+        <item>@string/run_action</item>
+    </string-array>
+    <string-array name="dbltap_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+    <string-array name="page_flip_anim_titles">
+        <item>@string/none</item>
+        <item>@string/shift</item>
+        <item>@string/pseudo_page_flip</item>
+    </string-array>
+    <string-array name="page_flip_anim_values">
+        <!-- Strictly only values from ReaderView.PageAnimationType.ordinal are allowed!  -->
+        <item>0</item>
+        <item>2</item>
+        <item>1</item>
+    </string-array>
+    <string-array name="pages_in_landscape_titles">
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+    <string-array name="pages_in_landscape_values">
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+    <string-array name="screen_lock_titles" >
+        <item>@string/as_in_the_system</item>
+        <item>@string/_1_min</item>
+        <item>@string/_2_min</item>
+        <item>@string/_3_min</item>
+        <item>@string/_4_min</item>
+        <item>@string/_5_min</item>
+    </string-array>
+    <string-array name="screen_lock_values" >
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+</resources>

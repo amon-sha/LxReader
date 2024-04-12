@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="imageview_buttonbar_background" format="reference|color" />
+    <attr name="progressBackgroundColor" format="reference|color" />
+    <attr name="progressTextColor" format="reference|color" />
+    <attr name="toolbarBackground" format="reference|color" />
+    <attr name="toolbarButtonColor" format="reference|color" />
+    <attr name="progressIndicatorTint" format="reference|color" />
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/sort_by_author_asc"
+        android:title="@string/by_author_ascending" />
+    <item
+        android:id="@+id/sort_by_author_desc"
+        android:title="@string/by_author_descending" />
+
+    <item
+        android:id="@+id/sort_by_title_asc"
+        android:title="@string/by_title_ascending" />
+    <item
+        android:id="@+id/sort_by_title_desc"
+        android:title="@string/by_title_descending" />
+
+    <item
+        android:id="@+id/sort_by_series_asc"
+        android:title="@string/by_series_ascending" />
+    <item
+        android:id="@+id/sort_by_series_desc"
+        android:title="@string/by_series_descending" />
+
+    <item
+        android:id="@+id/sort_by_reading_date_asc"
+        android:title="@string/by_reading_date_ascending" />
+    <item
+        android:id="@+id/sort_by_reading_date_desc"
+        android:title="@string/by_reading_date_descending" />
+
+</menu>

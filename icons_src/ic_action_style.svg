@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   version="1.1"
+   id="svg5"
+   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   sodipodi:docname="ic_action_style.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#">
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="true"
+     inkscape:document-units="px"
+     showgrid="false"
+     units="px"
+     width="24px"
+     inkscape:zoom="12.997942"
+     inkscape:cx="8.8860221"
+     inkscape:cy="10.424727"
+     inkscape:window-width="1431"
+     inkscape:window-height="1000"
+     inkscape:window-x="1586"
+     inkscape:window-y="119"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1"
+     inkscape:showpageshadow="2"
+     inkscape:deskcolor="#d1d1d1" />
+  <defs
+     id="defs2" />
+  <g
+     inkscape:label="Drawable"
+     inkscape:groupmode="layer"
+     id="layer1"
+     style="display:inline"
+     transform="translate(0.99999992)">
+    <g
+       aria-label="A"
+       id="text4339"
+       style="font-size:18.6667px;line-height:1.25;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';fill:#000000;fill-opacity:1"
+       transform="translate(-0.78510882,-1.0465565)">
+      <path
+         d="m 19.785109,19.046557 -1.429,-4 h -5.142 l -1.429,4 H 9.7851089 L 14.785109,5.0465565 h 2 l 5,14.0000005 z m -4,-11.2000005 -1.857,5.2000005 h 3.714 z"
+         id="path14668"
+         sodipodi:nodetypes="ccccccccccccc"
+         style="fill:#000000;fill-opacity:1" />
+    </g>
+    <g
+       aria-label="A"
+       id="text4339-4"
+       style="font-size:18.6667px;line-height:1.25;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans';display:inline;fill:#000000;fill-opacity:1"
+       transform="matrix(0.78769565,0,0,0.78769565,-6.7076876,3.0248494)">
+      <path
+         d="m 19.941316,19.011341 -1.385053,-3.808605 -4.84705,5.5e-5 -1.385052,3.80855 H 9.7851089 L 14.863212,5.0465565 h 2.539052 L 22.480367,19.011341 Z M 16.132738,8.5377526 14.632159,12.663712 h 3.001159 z"
+         id="path14668-8"
+         sodipodi:nodetypes="ccccccccccccc"
+         style="fill:#000000;fill-opacity:1" />
+    </g>
+  </g>
+  <metadata
+     id="metadata824">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <cc:license
+           rdf:resource="http://creativecommons.org/publicdomain/zero/1.0/" />
+      </cc:Work>
+      <cc:License
+         rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Reproduction" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Distribution" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
+      </cc:License>
+    </rdf:RDF>
+  </metadata>
+</svg>

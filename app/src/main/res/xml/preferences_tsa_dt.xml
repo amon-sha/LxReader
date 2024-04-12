@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- entries & entryValues for all actions is set programmatically -->
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_0"
+        app:title="@string/_1_upper_left"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_1"
+        app:title="@string/_2_middle_top"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_2"
+        app:title="@string/_3_upper_right"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_3"
+        app:title="@string/_4_middle_left"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_4"
+        app:title="@string/_5_screen_center"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_5"
+        app:title="@string/_6_middle_right"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_6"
+        app:title="@string/_7_lower_left"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_7"
+        app:title="@string/_8_middle_bottom"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:key="pref_tsa_dt_8"
+        app:title="@string/_9_lower_right"
+        app:useSimpleSummaryProvider="true" />
+</PreferenceScreen>

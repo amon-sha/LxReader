@@ -1,0 +1,676 @@
+/***************************************************************************
+ *   book reader based on crengine-ng                                      *
+ *   Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>            *
+ *                                                                         *
+ *   This program is free software: you can redistribute it and/or modify  *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation, either version 3 of the License, or     *
+ *   (at your option) any later version.                                   *
+ *                                                                         *
+ *   This program is distributed in the hope that it will be useful,       *
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
+ *   GNU General Public License for more details.                          *
+ *                                                                         *
+ *   You should have received a copy of the GNU General Public License     *
+ *   along with this program.  If not, see <https://www.gnu.org/licenses/>.*
+ ***************************************************************************/
+
+/***************************************************************************
+ *   Based on CoolReader project code at                                   *
+ *   https://github.com/buggins/coolreader                                 *
+ *   Copyright (C) 2010-2021 by Vadim Lopatin <coolreader.org@gmail.com>   *
+ ***************************************************************************/
+
+#include "lvdocview_wrapper.h"
+#include "crengine-ng-jni.h"
+#include "lvdocview_wrapper_private.h"
+#include "crjnienv.h"
+#include "crjni-accessors.h"
+#include "jnigraphicslib.h"
+#include "lvdocviewcallback-jnibridge.h"
+
+#include <lvgraydrawbuf.h>
+#include <lvstreamutils.h>
+#include <ldomdocument.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    newLVDocView_native
+ * Signature: ()J
+ */
+JNIEXPORT jlong JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_newLVDocView_1native
+        (JNIEnv *, jobject) {
+    auto *wrapper = new LVDocViewWrapperPrivate;
+    return (jlong) wrapper;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    deleteLVDocView_native
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_deleteLVDocView_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    delete wrapper;
+    CRLog::debug("deleteLVDocView_native(): resources released");
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    loadDocument_native
+ * Signature: (JLjava/lang/String;Z)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_loadDocument_1native
+        (JNIEnv *env_, jobject _this, jlong instance, jstring jfilename, jboolean metadataOnly) {
+    CRJNIEnv env(env_);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    auto filename = env.fromJavaString(jfilename);
+    LVDocViewCallbackJNIBridge callback(env_, wrapper->getDocView(), _this);
+    CRLog::info("Loading document %s", LCSTR(filename));
+    auto res = doc->LoadDocument(filename.c_str(), metadataOnly != JNI_FALSE);
+    if (res) {
+        CRLog::info("Document %s is loaded successfully", LCSTR(filename));
+#ifdef _DEBUG
+        CRPropRef doc_props = doc->getDocProps();
+        env.dumpPropsToDebugLog(doc_props);
+#endif
+        return JNI_TRUE;
+    } else {
+        CRLog::info("Document %s was not loaded due to an error", LCSTR(filename));
+        if (nullptr == doc->getDocument()) {
+            // doc->LoadDocument() can return false with doc->m_doc == NULL when:
+            // 1. I/O error - failed to open file
+            // 2. open archive without supported files
+            CRLog::error("Document is NULL, inserting stub.");
+            doc->createDefaultDocument(cs32("Error"),
+                                       cs32("Error while opening file \"") + filename + "\"!");
+        }
+    }
+    return JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    loadDocumentBuff_native
+ * Signature: (J[BLjava/lang/String;Z)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_loadDocumentBuff_1native
+        (JNIEnv *env_, jobject _this, jlong instance, jbyteArray jbuff, jstring jStreamName,
+         jboolean metadataOnly) {
+    CRJNIEnv env(env_);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    LVStreamRef stream = env.jbyteArrayToStream(jbuff);
+    lString32 streamName = env.fromJavaString(jStreamName);
+    LVDocViewCallbackJNIBridge callback(env_, wrapper->getDocView(), _this);
+    CRLog::info("Loading binary document data %s", LCSTR(streamName));
+    auto res = doc->LoadDocument(stream, streamName.c_str(), metadataOnly);
+    if (res) {
+        CRLog::info("Document %s is loaded successfully", LCSTR(streamName));
+#ifdef _DEBUG
+        CRPropRef doc_props = doc->getDocProps();
+        env.dumpPropsToDebugLog(doc_props);
+#endif
+        return JNI_TRUE;
+    } else {
+        CRLog::info("Document %s was not loaded due to an error", LCSTR(streamName));
+        if (nullptr == doc->getDocument()) {
+            // doc->LoadDocument() can return false with doc->m_doc == NULL when:
+            // 1. I/O error - failed to open file
+            // 2. open archive without supported files
+            CRLog::error("Document is NULL, inserting stub.");
+            doc->createDefaultDocument(cs32("Error"),
+                                       cs32("Error while opening binary document data \"") +
+                                       streamName + "\"!");
+        }
+    }
+    return JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    renderPageBitmap_native
+ * Signature: (JLandroid/graphics/Bitmap;B)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_renderPageBitmap_1native
+        (JNIEnv *env, jobject _this, jlong instance, jobject bitmap, jbyte render_bpp) {
+    //CRLog::trace("syncPageBitmap_native() entered : render_bpp=%d", render_bpp);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docview = wrapper->getDocView();
+    LVDocViewCallbackJNIBridge callback(env, docview, _this);
+    //CRLog::trace("syncPageBitmap_native() calling bitmap->lock");
+    LVDrawBuf *drawbuf = BitmapAccessorInterface::getInstance()->lock(env, bitmap);
+    if (nullptr != drawbuf) {
+        if (render_bpp >= 16) {
+            // native color depth
+            docview->Draw(*drawbuf, false);
+        } else {
+            LVGrayDrawBuf grayBuf(drawbuf->GetWidth(), drawbuf->GetHeight(), render_bpp);
+            docview->Draw(grayBuf, false);
+            grayBuf.DrawTo(drawbuf, 0, 0, 0, nullptr);
+        }
+        //CRLog::trace("syncPageBitmap_native() calling bitmap->unlock");
+        BitmapAccessorInterface::getInstance()->unlock(env, bitmap, drawbuf);
+    } else {
+        CRLog::error("bitmap accessor is invalid");
+    }
+    //CRLog::trace("syncPageBitmap_native() exiting");
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    resize_native
+ * Signature: (II)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_resize_1native
+        (JNIEnv *_env, jobject _this, jlong instance, jint width, jint height) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    LVDocViewCallbackJNIBridge callback(_env, doc, _this);
+    doc->Resize(width, height);
+    wrapper->updateBatteryIcons();
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    processCommand_native
+ * Signature: (II)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_processCommand_1native
+        (JNIEnv *_env, jobject _this, jlong instance, jint command, jint param) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    LVDocViewCallbackJNIBridge callback(_env, wrapper->getDocView(), _this);
+    //CRLog::trace("processCommand_native(%d, %d) -- passing to LVDocView", cmd, param);
+    return wrapper->processCommand((LVDocCmd) command, param) != 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getCurrentPageBookmark_native
+ * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/Bookmark;
+ */
+JNIEXPORT jobject JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getCurrentPageBookmark_1native
+        (JNIEnv *_env, jobject _this, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    if (!doc->isDocumentOpened())
+        return nullptr;
+    LVDocViewCallbackJNIBridge callback(_env, doc, _this);
+
+    CRLog::trace("getCurrentPageBookmark_native: calling getBookmark()");
+    ldomXPointer ptr = doc->getBookmark();
+    if (ptr.isNull())
+        return nullptr;
+    CRBookmark bm(ptr);
+    lString32 comment;
+    lString32 titleText;
+    lString32 posText;
+    bm.setType(bmkt_pos);
+    if (doc->getBookmarkPosText(ptr, titleText, posText)) {
+        bm.setTitleText(titleText);
+        bm.setPosText(posText);
+    }
+    bm.setStartPos(ptr.toString());
+    int pos = ptr.toPoint().y;
+    int fh = doc->getDocument()->getFullHeight();
+    int percent = fh > 0 ? (int) (pos * (lInt64) 10000 / fh) : 0;
+    if (percent < 0)
+        percent = 0;
+    if (percent > 10000)
+        percent = 10000;
+    bm.setPercent(percent);
+    bm.setCommentText(comment);
+    // TODO: add security checks: verify return values...
+    jclass cls = _env->FindClass(PACKAGE_SIG "/Bookmark");
+    jmethodID mid = _env->GetMethodID(cls, "<init>", "()V");
+    jobject obj = _env->NewObject(cls, mid);
+    CRObjectAccessor acc(_env, obj);
+    CRStringField(acc, "startPos").set(bm.getStartPos());
+    CRStringField(acc, "endPos").set(bm.getEndPos());
+    CRStringField(acc, "titleText").set(bm.getTitleText());
+    CRStringField(acc, "posText").set(bm.getPosText());
+    CRStringField(acc, "commentText").set(bm.getCommentText());
+    CRIntField(acc, "percent").set(bm.getPercent());
+    CRIntField(acc, "type").set(bm.getType());
+    CRLongField(acc, "timeStamp").set((lInt64) bm.getTimestamp() * 1000);
+    return obj;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getPositionProps_native
+ * Signature: (Ljava/lang/String;Z)Lru/coolreader_ng/crengine_ng_use_test/PositionProperties;
+ */
+JNIEXPORT jobject JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getPositionProps_1native
+        (JNIEnv *_env, jobject _this, jlong instance, jstring _path, jboolean extInfo) {
+    CRJNIEnv env(_env);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    if (!doc->isDocumentOpened())
+        CRLog::warn("getPositionProps_native: document is not opened");
+
+    jclass cls = _env->FindClass(PACKAGE_SIG "/PositionProperties");
+    jmethodID mid = _env->GetMethodID(cls, "<init>", "()V");
+    jobject obj = _env->NewObject(cls, mid);
+
+    LVDocViewCallbackJNIBridge callback(_env, doc, _this);
+
+    lString32 str = env.fromJavaString(_path);
+    ldomXPointer bm;
+    bool useCurPos; // use current Y position for scroll view mode
+    doc->checkPos();
+    if (!str.empty()) {
+        bm = doc->getDocument()->createXPointer(str);
+    } else {
+        useCurPos = doc->getViewMode() == DVM_SCROLL;
+        if (!useCurPos) {
+            // For page turn command 'extInfo' must be 'false' for maximum speed.
+            // For bookmarking 'extInfo' must be 'true' for more accurate result (y position).
+            bm = doc->getBookmark(extInfo);
+            if (bm.isNull()) {
+                CRLog::error("getPositionPropsInternal: Cannot get current position bookmark");
+            }
+        }
+    }
+    CRObjectAccessor v(_env, obj);
+    lvPoint pt = !bm.isNull() ? bm.toPoint() : lvPoint(0, doc->GetPos());
+    CRIntField(v, "x").set(pt.x);
+    CRIntField(v, "y").set(pt.y);
+    CRIntField(v, "fullHeight").set(doc->GetFullHeight());
+    CRIntField(v, "pageHeight").set(doc->GetHeight());
+    CRIntField(v, "pageWidth").set(doc->GetWidth());
+    CRIntField(v, "pageNo").set(doc->getCurPage());
+    CRIntField(v, "pageCount").set(doc->getPageCount());
+    CRIntField(v, "pageMode").set(doc->getViewMode() == DVM_PAGES ? doc->getVisiblePageCount() : 0);
+    if (extInfo) {
+        // In some cases, function LVDocView::getPageDocumentRange() is rather slow,
+        // so if we don't need these fields 'charCount' and 'imageCount' in the returned result,
+        // we just don't call this function.
+        // In this case, 'extInfo' must be 'false'.
+        doc->getMutex().lock();
+        LVRef<ldomXRange> range = doc->getPageDocumentRange(-1);
+        doc->getMutex().unlock();
+        lString32 text;
+        if (!range.isNull())
+            text = range->getRangeText();
+        int charCount = 0;
+        for (int i = 0; i < text.length(); i++) {
+            lChar32 ch = text[i];
+            if (ch >= '0')
+                charCount++;
+        }
+        CRIntField(v, "charCount").set(charCount);
+        CRIntField(v, "imageCount").set(doc->getPageImageCount(range));
+    } else {
+        CRIntField(v, "charCount").set(0);
+        CRIntField(v, "imageCount").set(0);
+    }
+    return obj;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getAvgTextLineHeight_native
+ * Signature: (J)I
+ */
+JNIEXPORT jint JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getAvgTextLineHeight_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    return doc->getAvgTextLineHeight();
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    checkLink_native
+ * Signature: (JIII)Ljava/lang/String;
+ */
+JNIEXPORT jstring JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkLink_1native
+        (JNIEnv *env_, jobject, jlong instance, jint x, jint y, jint delta) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    CRJNIEnv env(env_);
+    lString32 link;
+    for (int r = 0; r <= delta; r += 5) {
+        link = wrapper->getLink(x, y, r);
+        if (!link.empty())
+            return env.toJavaString(link);
+    }
+    return nullptr;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    checkBookmark_native
+ * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/Bookmark;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
+        (JNIEnv *env_, jobject, jlong instance, jint x, jint y, jobject bmk) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRObjectAccessor acc(env_, bmk);
+    //CRLog::trace("checkBookmark_native(%d, %d)", x, y);
+    CRBookmark *found = doc->findBookmarkByPoint(lvPoint(x, y));
+    if (!found)
+        return JNI_FALSE;
+    //CRLog::trace("checkBookmark_native - found bookmark of type %d", found->getType());
+    CRIntField(acc, "type").set(found->getType());
+    CRStringField(acc, "startPos").set(found->getStartPos());
+    CRStringField(acc, "endPos").set(found->getEndPos());
+    return JNI_TRUE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getEmbeddedImage_native
+ * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/PageImageCache;B)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getEmbeddedImage_1native
+        (JNIEnv *env_, jobject, jlong instance, jint x, jint y, jobject dstImage,
+         jbyte render_bpp) {
+    //CRLog::trace("getEmbeddedImage_native entered");
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    int imgWidth;
+    int imgHeight;
+    jboolean res = JNI_FALSE;
+    CRObjectAccessor accImage(env_, dstImage);
+    LVImageSourceRef image = doc->getImageByPoint(lvPoint(x, y));
+    if (!image.isNull()) {
+        imgWidth = image->GetWidth();
+        imgHeight = image->GetHeight();
+        if (imgWidth < 8 || imgHeight < 8)
+            image.Clear();
+    }
+    if (!image.isNull()) {
+        // create jbitmap
+        jclass jc_Bitmap = env_->FindClass("android/graphics/Bitmap");
+        jmethodID jm_createBitmap = env_->GetStaticMethodID(jc_Bitmap, "createBitmap",
+                                                            "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;");
+        // get enum Bitmap.Config
+        jclass jc_BitmapConfig = env_->FindClass("android/graphics/Bitmap$Config");
+        jfieldID jf_RGB_565 = env_->GetStaticFieldID(jc_BitmapConfig, "RGB_565",
+                                                     "Landroid/graphics/Bitmap$Config;");
+        jfieldID jf_ARGB_8888 = env_->GetStaticFieldID(jc_BitmapConfig, "ARGB_8888",
+                                                       "Landroid/graphics/Bitmap$Config;");
+        jobject config = env_->GetStaticObjectField(jc_BitmapConfig,
+                                                    (render_bpp == 32) ? jf_ARGB_8888
+                                                                       : jf_RGB_565);
+        // TODO: if image is too big make bitmap with reduced size (pass max size as function argument)
+        // TODO: use specific mutable bitmap factory if this function not work in all cases
+        jobject jbitmap = env_->CallStaticObjectMethod(jc_Bitmap, jm_createBitmap, imgWidth,
+                                                       imgHeight, config);
+        if (env_->ExceptionCheck() != JNI_TRUE) {
+            CRObjectField(accImage, "bitmap", "Landroid/graphics/Bitmap;").set(jbitmap);
+            LVDrawBuf *buf = BitmapAccessorInterface::getInstance()->lock(env_, jbitmap);
+            if (nullptr != buf) {
+                buf->Draw(image, 0, 0, imgWidth, imgHeight, false);
+                BitmapAccessorInterface::getInstance()->unlock(env_, jbitmap, buf);
+                res = JNI_TRUE;
+            }
+        } else {
+            CRLog::error("Failed to create mutable bitmap with size %dx%d",
+                         imgWidth, imgHeight);
+            env_->ExceptionClear();
+        }
+    }
+    return res;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    goLink_native
+ * Signature: (JLjava/lang/String;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_goLink_1native
+        (JNIEnv *env_, jobject, jlong instance, jstring link_) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    lString32 link = env.fromJavaString(link_);
+    bool res = doc->goLink(link, true);
+    return res ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    goToPosition_native
+ * Signature: (JLjava/lang/String;Z)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_goToPosition_1native
+        (JNIEnv *env_, jobject this_, jlong instance, jstring jxPath, jboolean saveToHistory) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    if (!doc->isDocumentOpened())
+        return JNI_FALSE;
+    LVDocViewCallbackJNIBridge callback(env_, doc, this_);
+    lString32 xPath = env.fromJavaString(jxPath);
+    ldomXPointer bm = doc->getDocument()->createXPointer(xPath);
+    if (bm.isNull())
+        return JNI_FALSE;
+    if (saveToHistory)
+        doc->savePosToNavigationHistory();
+    doc->goToBookmark(bm);
+    return JNI_TRUE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getSettings_native
+ * Signature: (JLjava/util/Properties;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getSettings_1native
+        (JNIEnv *env_, jobject, jlong instance, jobject jprops) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    CRPropRef props = doc->propsGetCurrent();
+    return env.toJavaProperties(jprops, props) ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    applySettings_native
+ * Signature: (JLjava/util/Properties;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applySettings_1native
+        (JNIEnv *env_, jobject this_, jlong instance, jobject props_) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    LVDocViewCallbackJNIBridge callback(env_, doc, this_);
+    CRPropRef props = env.fromJavaProperties(props_);
+    CRPropRef oldProps = doc->propsGetCurrent();
+    doc->propsUpdateDefaults(props);
+    //CRPropRef diff = oldProps ^ props;
+    //CRPropRef unknown = doc->propsApply(diff);
+    CRPropRef unknown = doc->propsApply(props);
+    wrapper->updateBatteryIcons();
+    CRLog::trace("DocView_applySettingsInternal - done");
+    return JNI_TRUE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setBatteryState_native
+ * Signature: (JIII)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setBatteryState_1native
+        (JNIEnv *, jobject, jlong instance, jint batteryState, jint batteryCharger,
+         jint chargeLevel) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    doc->setBatteryState(batteryState, batteryCharger, chargeLevel);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    isTimeChanged_native
+ * Signature: (J)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_isTimeChanged_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    return doc->isTimeChanged() ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    updateCache_native
+ * Signature: (JJ)I
+ */
+JNIEXPORT jint JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_updateCache_1native
+        (JNIEnv *, jobject, jlong instance, jlong timeout) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    return wrapper->updateCache(timeout);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    cancelLongCachingOperation_1native
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_cancelLongCachingOperation_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    return wrapper->cancelLongCachingOperation();
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    updateBookInfo_native
+ * Signature: (JLru/coolreader_ng/crengine_ng_use_test/BookInfo;Z)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_updateBookInfo_1native
+        (JNIEnv *env_, jobject this_, jlong instance, jobject jinfo, jboolean updatePath) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    if (!doc->isDocumentOpened()) {
+        CRLog::warn("updateBookInfo_native(): document is not open!");
+        return;
+    }
+    CRJNIEnv env(env_);
+    LVDocViewCallbackJNIBridge callback(env_, doc, this_);
+    env.updateBookInfo(jinfo, doc, updatePath);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    createDefaultDocument_native
+ * Signature: (JLjava/lang/String;Ljava/lang/String;)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_createDefaultDocument_1native
+        (JNIEnv *env_, jobject, jlong instance, jstring title, jstring message) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    lString32 title_str = env.fromJavaString(title);
+    lString32 message_str = env.fromJavaString(message);
+    doc->createDefaultDocument(title_str, message_str);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setPageBackgroundTexture_1native
+ * Signature: (J[BZ)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setPageBackgroundTexture_1native
+        (JNIEnv *env_, jobject, jlong instance, jbyteArray jdata, jboolean tiled) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    LVImageSourceRef img;
+    if (jdata != nullptr) {
+        LVStreamRef stream = env.jbyteArrayToStream(jdata);
+        if (!stream.isNull()) {
+            img = LVCreateStreamImageSource(stream);
+        }
+    }
+    doc->setBackgroundImage(img, tiled);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getTOC_native
+ * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/DocumentTOCItem;
+ */
+JNIEXPORT jobject JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getTOC_1native
+        (JNIEnv *env_, jobject _this, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    CRJNIEnv env(env_);
+    if (!doc->isDocumentOpened())
+        return nullptr;
+    LVDocViewCallbackJNIBridge callback(env_, doc, _this);
+    return env.toJavaTOCItem(doc->getToc());
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    canGoBack_native
+ * Signature: (J)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_canGoBack_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    return doc->canGoBack() ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getBookCoverData_native
+ * Signature: (J)[B
+ */
+JNIEXPORT jbyteArray JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getBookCoverData_1native(
+        JNIEnv *env_, jobject, jlong instance) {
+    CRJNIEnv env(env_);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *doc = wrapper->getDocView();
+    jbyteArray array = nullptr;
+    if (doc && doc->isDocumentOpened()) {
+        LVStreamRef imgStream = doc->getBookCoverImageStream();
+        if (!imgStream.isNull())
+            array = env.streamToJByteArray(imgStream);
+    }
+    return array;
+}
+
+#ifdef __cplusplus
+}
+#endif

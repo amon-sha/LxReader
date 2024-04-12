@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choose_another">Choose another</string>
+    <string name="rgb" translatable="false">RGB</string>
+    <string name="red">Red</string>
+    <string name="zero" translatable="false">0</string>
+    <string name="red_value">Red value</string>
+    <string name="green">Green</string>
+    <string name="blue">Blue</string>
+    <string name="blue_value">Blue value</string>
+    <string name="green_value">Green value</string>
+    <string name="hex">Hex</string>
+    <string name="reduce_red_color_component">Reduce the red color component</string>
+    <string name="reduce_green_color_component">Reduce the green color component</string>
+    <string name="reduce_blue_color_component">Reduce the blue color component</string>
+    <string name="increase_red_color_component">Increase the red color component</string>
+    <string name="increase_green_color_component">Increase the green color component</string>
+    <string name="increase_blue_color_component">Increase the blue color component</string>
+    <string name="hex_value">hex value</string>
+</resources>

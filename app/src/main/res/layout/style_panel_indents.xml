@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/CommonPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:maxLines="2"
+                android:text="@string/left" />
+
+            <TextView
+                android:id="@+id/leftIndentValueView"
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/stub_20_px"
+                android:textSize="6pt" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnLeftIndentDec"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/decrease_left_indent"
+            app:icon="@drawable/ic_action_dec" />
+
+        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+        <!-- labelBehaviour changed in code on newer API -->
+        <com.google.android.material.slider.Slider
+            android:id="@+id/leftIndentSlider"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:contentDescription="@string/specify_left_indent"
+            android:value="10"
+            android:valueFrom="0"
+            android:valueTo="200"
+            app:labelBehavior="gone" />
+
+        <Button
+            android:id="@+id/btnLeftIndentInc"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/increase_left_indent"
+            app:icon="@drawable/ic_action_inc" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:maxLines="2"
+                android:text="@string/right" />
+
+            <TextView
+                android:id="@+id/rightIndentValueView"
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/stub_20_px"
+                android:textSize="6pt" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnRightIndentDec"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/decrease_right_indent"
+            app:icon="@drawable/ic_action_dec" />
+
+        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+        <!-- labelBehaviour changed in code on newer API -->
+        <com.google.android.material.slider.Slider
+            android:id="@+id/rightIndentSlider"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:contentDescription="@string/specify_right_indent"
+            android:value="10"
+            android:valueFrom="0"
+            android:valueTo="200"
+            app:labelBehavior="gone" />
+
+        <Button
+            android:id="@+id/btnRightIndentInc"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/increase_right_indent"
+            app:icon="@drawable/ic_action_inc" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:maxLines="2"
+                android:text="@string/top" />
+
+            <TextView
+                android:id="@+id/topIndentValueView"
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/stub_20_px"
+                android:textSize="6pt" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnTopIndentDec"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/decrease_top_indent"
+            app:icon="@drawable/ic_action_dec" />
+
+        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+        <!-- labelBehaviour changed in code on newer API -->
+        <com.google.android.material.slider.Slider
+            android:id="@+id/topIndentSlider"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:contentDescription="@string/specify_top_indent"
+            android:value="10"
+            android:valueFrom="0"
+            android:valueTo="200"
+            app:labelBehavior="gone" />
+
+        <Button
+            android:id="@+id/btnTopIndentInc"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/increase_top_indent"
+            app:icon="@drawable/ic_action_inc" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:maxLines="2"
+                android:text="@string/bottom" />
+
+            <TextView
+                android:id="@+id/bottomIndentValueView"
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/stub_20_px"
+                android:textSize="6pt" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnBottomIndentDec"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/decrease_bottom_indent"
+            app:icon="@drawable/ic_action_dec" />
+
+        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+        <!-- labelBehaviour changed in code on newer API -->
+        <com.google.android.material.slider.Slider
+            android:id="@+id/bottomIndentSlider"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:contentDescription="@string/specify_bottom_indent"
+            android:value="10"
+            android:valueFrom="0"
+            android:valueTo="200"
+            app:labelBehavior="gone" />
+
+        <Button
+            android:id="@+id/btnBottomIndentInc"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/increase_bottom_indent"
+            app:icon="@drawable/ic_action_inc" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:maxLines="3"
+                android:singleLine="false"
+                android:text="@string/line_spacing" />
+
+            <TextView
+                android:id="@+id/lineSpacingValueView"
+                style="@style/PanelLabel"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/stub_100_percent"
+                android:textSize="6pt" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnLineSpacingDec"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/reduce_line_spacing"
+            app:icon="@drawable/ic_action_dec" />
+
+        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+        <!-- labelBehaviour changed in code on newer API -->
+        <com.google.android.material.slider.Slider
+            android:id="@+id/lineSpacingSlider"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
+            android:contentDescription="@string/specify_line_spacing"
+            android:value="100"
+            android:valueFrom="80"
+            android:valueTo="200"
+            app:labelBehavior="gone" />
+
+        <Button
+            android:id="@+id/btnLineSpacingInc"
+            style="@style/PanelButtonBorderless"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/increase_line_spacing"
+            app:icon="@drawable/ic_action_inc" />
+
+    </LinearLayout>
+
+</LinearLayout>

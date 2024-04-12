@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <string name="toolbarViewTag" translatable="false">toolbarView</string>
+
+    <style name="CustomToolBar">
+        <item name="android:padding">0dp</item>
+        <item name="android:background">?attr/toolbarBackground</item>
+    </style>
+
+    <style name="ToolButtonBorderless" parent="@style/Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">?attr/toolbarButtonColor</item>
+    </style>
+
+    <!--
+    <style name="ToolButtonBorderless.Small">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:padding">9dp</item>
+    </style>
+    -->
+
+    <style name="ToolButtonTextBorderless" parent="@style/Widget.Material3.Button.TextButton.Icon">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">?attr/toolbarButtonColor</item>
+        <item name="iconPadding">4dp</item>
+        <item name="android:textColor">?attr/toolbarButtonColor</item>
+    </style>
+
+    <!--
+    <style name="ToolButtonTextBorderless.Small">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:padding">9dp</item>
+    </style>
+    -->
+
+    <style name="ToolChapter">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:editable">false</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAlignment" tools:targetApi="17">center</item>
+        <item name="android:textColor">?attr/toolbarButtonColor</item>
+        <item name="android:textIsSelectable">false</item>
+        <item name="android:textSize" tools:ignore="SpUsage">23dp</item>
+        <item name="android:padding">4dp</item>
+    </style>
+
+    <!--
+    <style name="ToolChapter.Small">
+        <item name="android:layout_height">42dp</item>
+        <item name="android:textSize" tools:ignore="SpUsage">18dp</item>
+        <item name="android:padding">0dp</item>
+    </style>
+    -->
+
+</resources>

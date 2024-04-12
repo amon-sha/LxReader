@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="BaseAppTheme.DayNight" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:textColor">@color/textcolor_dark_selector</item>
+        <item name="actionBarSize">48dp</item>
+        <!-- application custom attributes -->
+        <item name="imageview_buttonbar_background">#40404040</item>
+        <item name="progressBackgroundColor">#E8C0C0C0</item>
+        <item name="progressTextColor">?attr/colorOnSurface</item>
+        <item name="progressIndicatorTint">?attr/colorPrimary</item>
+        <item name="toolbarBackground">@color/light_light_gray</item>
+        <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
+    </style>
+
+    <style name="BaseAppTheme.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:textColor">@color/textcolor_dark_selector</item>
+        <item name="actionBarSize">48dp</item>
+        <!-- application custom attributes -->
+        <item name="imageview_buttonbar_background">#40404040</item>
+        <item name="progressBackgroundColor">#E8C0C0C0</item>
+        <item name="progressTextColor">?attr/colorOnSurface</item>
+        <item name="progressIndicatorTint">?attr/colorPrimary</item>
+        <item name="toolbarBackground">@color/light_light_gray</item>
+        <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
+    </style>
+
+    <style name="BaseAppTheme.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:textColor">@color/textcolor_light_selector</item>
+        <item name="actionBarSize">48dp</item>
+        <!-- application custom attributes -->
+        <item name="imageview_buttonbar_background">#80B0B0B0</item>
+        <item name="progressBackgroundColor">#E8404040</item>
+        <item name="progressTextColor">?attr/colorOnSurface</item>
+        <item name="progressIndicatorTint">?attr/colorPrimary</item>
+        <item name="toolbarBackground">@color/dark_gray</item>
+        <item name="toolbarButtonColor">@color/toolbutton_light_selector</item>
+    </style>
+
+    <!-- B/W White theme -->
+    <style name="BaseAppTheme.White" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/white</item>
+        <item name="android:colorBackground">@color/white</item>
+        <item name="android:textColor">@color/textcolor_black_selector</item>
+        <item name="android:textColorLink">#ff0000c0</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorSurfaceVariant">@color/light_light_gray</item>
+        <item name="colorOnSurface">@color/textcolor_black_selector</item>
+        <item name="colorOnSurfaceVariant">@color/dark_gray</item>
+        <item name="colorPrimary">@color/black</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorOutline">@color/light_gray</item>
+        <item name="colorOnContainer">@color/black</item>
+        <item name="colorOnContainerUnchecked">@color/black</item>
+        <item name="actionBarSize">48dp</item>
+        <!-- application custom attributes -->
+        <item name="imageview_buttonbar_background">#40000000</item>
+        <item name="progressBackgroundColor">#E8FFFFFF</item>
+        <item name="progressTextColor">@color/black</item>
+        <item name="progressIndicatorTint">@color/black</item>
+        <item name="toolbarBackground">@color/white</item>
+        <item name="toolbarButtonColor">@color/toolbutton_dark_gray_selector</item>
+    </style>
+
+    <!-- B/W Black theme -->
+    <style name="BaseAppTheme.Black" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:colorBackground">@color/black</item>
+        <item name="android:textColor">@color/textcolor_white_selector</item>
+        <item name="android:textColorLink">#ff2080ff</item>
+        <item name="colorSurface">@color/dark_dark_gray</item>
+        <item name="colorSurfaceVariant">@color/dark_gray</item>
+        <item name="colorOnSurface">@color/textcolor_white_selector</item>
+        <item name="colorOnSurfaceVariant">@color/light_light_gray</item>
+        <item name="colorPrimary">@color/white</item>
+        <item name="colorOnPrimary">@color/black</item>
+        <item name="colorOutline">@color/light_gray</item>
+        <item name="colorOnContainer">@color/white</item>
+        <item name="colorOnContainerUnchecked">@color/white</item>
+        <item name="actionBarSize">48dp</item>
+        <!-- application custom attributes -->
+        <item name="imageview_buttonbar_background">#80FFFFFF</item>
+        <item name="progressBackgroundColor">#E8808080</item>
+        <item name="progressTextColor">@color/white</item>
+        <item name="progressIndicatorTint">@color/white</item>
+        <item name="toolbarBackground">@color/black</item>
+        <!-- item name="toolbarButtonColor">@color/toolbutton_gray_selector</item -->
+        <item name="toolbarButtonColor">@color/white</item>
+    </style>
+
+    <style name="AppTheme.Light" parent="BaseAppTheme.Light">
+    </style>
+
+    <style name="AppTheme.Dark" parent="BaseAppTheme.Dark">
+    </style>
+
+    <style name="AppTheme.White" parent="BaseAppTheme.White">
+    </style>
+
+    <style name="AppTheme.Black" parent="BaseAppTheme.Black">
+    </style>
+
+</resources>

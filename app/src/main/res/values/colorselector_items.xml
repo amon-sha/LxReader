@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="colors_variants1">
+        <item>#000000</item>
+        <item>#424242</item>
+        <item>#797979</item>
+        <item>#A9A9A9</item>
+        <item>#D6D6D6</item>
+        <item>#FFFFFF</item>
+        <item>#941100</item>
+        <item>#945200</item>
+        <item>#929000</item>
+        <item>#008F00</item>
+        <item>#009193</item>
+        <item>#005493</item>
+        <item>#011993</item>
+        <item>#531B93</item>
+        <item>#942193</item>
+        <item>#941751</item>
+        <item>#FF2600</item>
+        <item>#FF9300</item>
+        <item>#FFFB00</item>
+        <item>#8EFA00</item>
+        <item>#00F900</item>
+        <item>#0096FF</item>
+        <item>#0433FF</item>
+        <item>#9433FF</item>
+        <item>#FF40FF</item>
+        <item>#FF2F92</item>
+        <item>#FFD479</item>
+        <item>#FFFC79</item>
+        <item>#D4FB79</item>
+        <item>#73FCD6</item>
+        <item>#76D6FF</item>
+        <item>#7A81FF</item>
+        <item>#D783FF</item>
+        <item>#FF85FF</item>
+        <item>#FF8AD8</item>
+        <item>#B8BBA7</item>
+        <item>#003F53</item>
+    </array>
+</resources>

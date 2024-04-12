@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/CommonPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/PanelLabel"
+        android:maxLines="2"
+        android:singleLine="false"
+        android:text="@string/following_options_apply_only_to_current_document_"
+        android:textSize="6pt" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/embeddedStylesSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="4dp"
+        android:layout_marginRight="4dp"
+        android:checked="false"
+        android:text="@string/allow_embedded_document_styles" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/embeddedFontsSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="4dp"
+        android:layout_marginRight="4dp"
+        android:checked="false"
+        android:text="@string/allow_embedded_document_fonts" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/legacyRenderingSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="4dp"
+        android:layout_marginRight="4dp"
+        android:checked="false"
+        android:text="@string/legacy_rendering" />
+
+    <TextView
+        style="@style/PanelLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:maxLines="4"
+        android:singleLine="false"
+        android:text="@string/_disables_support_for_multilingual_documents_the_float_property_ruby_and_mathml_elements_"
+        android:textSize="6pt" />
+
+</LinearLayout>
