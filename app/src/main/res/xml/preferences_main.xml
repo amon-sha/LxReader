@@ -48,7 +48,7 @@
         app:title="@string/rendering">
 
         <Preference
-            app:fragment="io.gitlab.coolreader_ng.lxreader.SettingsFragmentGenericFontFamilies"
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentGenericFontFamilies"
             app:iconSpaceReserved="false"
             app:key="generic_font_families"
             app:summary="@string/tap_to_customize"
@@ -92,21 +92,21 @@
             app:useSimpleSummaryProvider="true" />
 
         <Preference
-            app:fragment="io.gitlab.coolreader_ng.lxreader.SettingsFragmentTSAST"
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentTSAST"
             app:iconSpaceReserved="false"
             app:key="touch_screen_actions_st"
             app:summary="@string/tap_to_customize"
             app:title="@string/touch_screen_actions_single_tap" />
 
         <Preference
-            app:fragment="io.gitlab.coolreader_ng.lxreader.SettingsFragmentTSALT"
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentTSALT"
             app:iconSpaceReserved="false"
             app:key="touch_screen_actions_lt"
             app:summary="@string/tap_to_customize"
             app:title="@string/touch_screen_actions_long_tap" />
 
         <Preference
-            app:fragment="io.gitlab.coolreader_ng.lxreader.SettingsFragmentTSADT"
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentTSADT"
             app:iconSpaceReserved="false"
             app:isPreferenceVisible="false"
             app:key="touch_screen_actions_dt"
