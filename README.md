@@ -25,7 +25,7 @@ Main features:
 * View illustrations with scrolling and zooming - by long pressing on the illustration
 
 ## Installation
-TODO: write this...
+The program is available in the Google Play app store - [LxReader](https://play.google.com/store/apps/details?id=io.gitlab.coolreader_ng.lxreader.gplay)
 
 Or you can download the apk file from here.
 
