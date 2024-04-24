@@ -546,6 +546,38 @@ class LVDocViewWrapper {
         return null
     }
 
+    /**
+     * Selects text in the specified rectangle.
+     * @param startX x coordinate of the start of the selection
+     * @param startY Y coordinate of the start of the selection
+     * @param endX x coordinate of the end of the selection
+     * @param endY y coordinate of the end of the selection
+     * @param stickyBounds selection bounds stick to word bounds
+     * @param selection selection object where the result will be written (may be null if the result is not needed)
+     * @return selection object, or null if there is no current selection or an error occurred
+     */
+    fun selectText(
+        startX: Int,
+        startY: Int,
+        endX: Int,
+        endY: Int,
+        stickyBounds: Boolean,
+        selection: Selection? = null
+    ): Boolean {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return false
+        }
+        synchronized(mSyncObject) {
+            var res =
+                selectText_native(mNativeDataPointer, startX, startY, endX, endY, stickyBounds)
+            if (res && null != selection)
+                res = getSelection_native(mNativeDataPointer, selection)
+            return res
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -625,6 +657,14 @@ class LVDocViewWrapper {
     private external fun canGoBack_native(instance: Long): Boolean
     private external fun getBookCoverData_native(instance: Long): ByteArray?
     private external fun getSelection_native(instance: Long, selection: Selection): Boolean
+    private external fun selectText_native(
+        instance: Long,
+        startX: Int,
+        startY: Int,
+        endX: Int,
+        endY: Int,
+        stickyBounds: Boolean
+    ): Boolean
 
     companion object {
         private val log = SRLog.create("doc")

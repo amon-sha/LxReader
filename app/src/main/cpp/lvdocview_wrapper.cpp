@@ -756,6 +756,47 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getSelection_1native
     return JNI_FALSE;
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    selectText_native
+ * Signature: (JIIIIZ)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectText_1native
+        (JNIEnv *, jobject, jlong instance, jint start_x, jint start_y, jint end_x, jint end_y,
+         jboolean sticky_bounds) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("selectText_native: document is not opened");
+        return JNI_FALSE;
+    }
+    lvPoint startpt(start_x, start_y);
+    lvPoint endpt(end_x, end_y);
+    ldomXPointer startxp = docView->getNodeByPoint(startpt);
+    ldomXPointer endxp = docView->getNodeByPoint(endpt);
+    if (!startxp.isNull() && !endxp.isNull()) {
+        ldomXRange r(startxp, endxp);
+        if (!r.getStart().isNull() && !r.getEnd().isNull()) {
+            r.sort();
+            if (sticky_bounds) {
+                if (!r.getStart().isVisibleWordStart())
+                    r.getStart().prevVisibleWordStart();
+                if (!r.getEnd().isVisibleWordEnd())
+                    r.getEnd().nextVisibleWordEnd();
+            }
+            if (!r.isNull()) {
+                //lString32 end = r.getEnd().toString();
+                //CRLog::debug("Range: %s - %s", UnicodeToUtf8(start).c_str(), UnicodeToUtf8(end).c_str());
+                r.setFlags(1);
+                docView->selectRange(r);
+                return JNI_TRUE;
+            }
+        }
+    }
+    return JNI_FALSE;
+}
+
 #ifdef __cplusplus
 }
 #endif
