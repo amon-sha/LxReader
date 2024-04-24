@@ -797,6 +797,23 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectText_1native
     return JNI_FALSE;
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    clearSelection_native
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_clearSelection_1native
+        (JNIEnv *, jobject, jlong instance) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("clearSelection_native: document is not opened");
+        return;
+    }
+    docView->clearSelection();
+}
+
 #ifdef __cplusplus
 }
 #endif

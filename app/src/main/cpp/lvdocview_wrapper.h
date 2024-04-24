@@ -288,6 +288,15 @@ JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectText_1native
         (JNIEnv *, jobject, jlong, jint, jint, jint, jint, jboolean);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    clearSelection_native
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_clearSelection_1native
+        (JNIEnv *, jobject, jlong);
+
 #ifdef __cplusplus
 }
 #endif

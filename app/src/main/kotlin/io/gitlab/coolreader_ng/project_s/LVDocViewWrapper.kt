@@ -578,6 +578,17 @@ class LVDocViewWrapper {
         }
     }
 
+    fun clearSelection() {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        synchronized(mSyncObject) {
+            clearSelection_native(mNativeDataPointer)
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -665,6 +676,8 @@ class LVDocViewWrapper {
         endY: Int,
         stickyBounds: Boolean
     ): Boolean
+
+    private external fun clearSelection_native(instance: Long)
 
     companion object {
         private val log = SRLog.create("doc")
