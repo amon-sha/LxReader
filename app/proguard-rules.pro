@@ -147,3 +147,15 @@
 -keep class io.gitlab.coolreader_ng.project_s.Triplet {
     <methods>;
 }
+
+-keep class io.gitlab.coolreader_ng.project_s.Selection {
+    android.graphics.Point startHandleWndPos;
+    android.graphics.Point endHandleWndPos;
+    android.graphics.Point startHandleDocPos;
+    android.graphics.Point endHandleDocPos;
+    java.lang.String startXPtr;
+    java.lang.String endXPtr;
+    java.lang.String text;
+    java.lang.String chapter;
+    int percent;
+}
