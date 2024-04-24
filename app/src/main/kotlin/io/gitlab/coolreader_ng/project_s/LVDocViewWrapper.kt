@@ -507,6 +507,45 @@ class LVDocViewWrapper {
         }
     }
 
+    /**
+     * Gets the current selection.
+     * @param selection selection object where the result will be written
+     * @return true if the selection is found in the document and is not empty, otherwise false
+     */
+    fun getSelection(selection: Selection): Boolean {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return false
+        }
+        var res: Boolean
+        synchronized(mSyncObject) {
+            res = getSelection_native(mNativeDataPointer, selection)
+            if (res && selection.isEmpty)
+                res = false
+        }
+        return res
+    }
+
+    /**
+     * Gets the current selection.
+     * @return selection object, or null if there is no current selection or an error occurred
+     */
+    fun getSelection(): Selection? {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return null
+        }
+        synchronized(mSyncObject) {
+            val selection = Selection()
+            val res = getSelection_native(mNativeDataPointer, selection)
+            if (res && selection.isNotEmpty)
+                return selection
+        }
+        return null
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -585,6 +624,7 @@ class LVDocViewWrapper {
     private external fun getTOC_native(instance: Long): DocumentTOCItem?
     private external fun canGoBack_native(instance: Long): Boolean
     private external fun getBookCoverData_native(instance: Long): ByteArray?
+    private external fun getSelection_native(instance: Long, selection: Selection): Boolean
 
     companion object {
         private val log = SRLog.create("doc")

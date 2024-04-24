@@ -93,7 +93,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_processCommand_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getCurrentPageBookmark_native
- * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/Bookmark;
+ * Signature: (J)Lio/gitlab/coolreader_ng/project_s/Bookmark;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getCurrentPageBookmark_1native
@@ -102,7 +102,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getCurrentPageBookmark
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getPositionProps_native
- * Signature: (Ljava/lang/String;Z)Lru/coolreader_ng/crengine_ng_use_test/PositionProperties;
+ * Signature: (Ljava/lang/String;Z)Lio/gitlab/coolreader_ng/project_s/PositionProperties;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getPositionProps_1native
@@ -129,7 +129,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkLink_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    checkBookmark_native
- * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/Bookmark;)Z
+ * Signature: (JIILio/gitlab/coolreader_ng/project_s/Bookmark;)Z
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
@@ -138,7 +138,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getEmbeddedImage_native
- * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/PageImageCache;B)Z
+ * Signature: (JIILio/gitlab/coolreader_ng/project_s/PageImageCache;B)Z
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getEmbeddedImage_1native
@@ -219,7 +219,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_cancelLongCachingOpera
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    updateBookInfo_native
- * Signature: (JLru/coolreader_ng/crengine_ng_use_test/BookInfo;Z)V
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/BookInfo;Z)V
  */
 JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_updateBookInfo_1native
@@ -246,7 +246,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setPageBackgroundTextu
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getTOC_native
- * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/DocumentTOCItem;
+ * Signature: (J)Lio/gitlab/coolreader_ng/project_s/DocumentTOCItem;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getTOC_1native
@@ -269,6 +269,15 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_canGoBack_1native
 JNIEXPORT jbyteArray JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getBookCoverData_1native(
         JNIEnv *, jobject, jlong);
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getSelection_native
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/Selection;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getSelection_1native
+        (JNIEnv *, jobject, jlong, jobject);
 
 #ifdef __cplusplus
 }

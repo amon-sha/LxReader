@@ -201,7 +201,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_processCommand_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getCurrentPageBookmark_native
- * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/Bookmark;
+ * Signature: (J)Lio/gitlab/coolreader_ng/project_s/Bookmark;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getCurrentPageBookmark_1native
@@ -254,7 +254,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getCurrentPageBookmark
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getPositionProps_native
- * Signature: (Ljava/lang/String;Z)Lru/coolreader_ng/crengine_ng_use_test/PositionProperties;
+ * Signature: (Ljava/lang/String;Z)Lio/gitlab/coolreader_ng/project_s/PositionProperties;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getPositionProps_1native
@@ -359,7 +359,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkLink_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    checkBookmark_native
- * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/Bookmark;)Z
+ * Signature: (JIILio/gitlab/coolreader_ng/project_s/Bookmark;)Z
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
@@ -381,7 +381,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getEmbeddedImage_native
- * Signature: (JIILru/coolreader_ng/crengine_ng_use_test/PageImageCache;B)Z
+ * Signature: (JIILio/gitlab/coolreader_ng/project_s/PageImageCache;B)Z
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getEmbeddedImage_1native
@@ -568,7 +568,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_cancelLongCachingOpera
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    updateBookInfo_native
- * Signature: (JLru/coolreader_ng/crengine_ng_use_test/BookInfo;Z)V
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/BookInfo;Z)V
  */
 JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_updateBookInfo_1native
@@ -624,7 +624,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setPageBackgroundTextu
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
  * Method:    getTOC_native
- * Signature: (J)Lru/coolreader_ng/crengine_ng_use_test/DocumentTOCItem;
+ * Signature: (J)Lio/gitlab/coolreader_ng/project_s/DocumentTOCItem;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getTOC_1native
@@ -669,6 +669,91 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getBookCoverData_1nati
             array = env.streamToJByteArray(imgStream);
     }
     return array;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    getSelection_native
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/Selection;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getSelection_1native
+        (JNIEnv *env_, jobject, jlong instance, jobject jSelection) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("getSelection_native: document is not opened");
+        return JNI_FALSE;
+    }
+    ldomXRangeList &selections = docView->getDocument()->getSelections();
+    if (selections.length() > 0) {
+        ldomXRange currSel;
+        currSel = *selections[0];
+        if (!currSel.isNull()) {
+            CRObjectAccessor selAcc(env_, jSelection);
+            CRStringField sel_startPos(selAcc, "startXPtr");
+            CRStringField sel_endPos(selAcc, "endXPtr");
+            CRStringField sel_text(selAcc, "text");
+            CRStringField sel_chapter(selAcc, "chapter");
+            CRObjectField sel_startHandleWndPos(selAcc, "startHandleWndPos",
+                                                "Landroid/graphics/Point;");
+            CRObjectField sel_endHandleWndPos(selAcc, "endHandleWndPos",
+                                              "Landroid/graphics/Point;");
+            CRObjectField sel_startHandleDocPos(selAcc, "startHandleDocPos",
+                                                "Landroid/graphics/Point;");
+            CRObjectField sel_endHandleDocPos(selAcc, "endHandleDocPos",
+                                              "Landroid/graphics/Point;");
+            jobject jStartHandleWndPos = sel_startHandleWndPos.get();
+            jobject jEndHandleWndPos = sel_endHandleWndPos.get();
+            jobject jStartHandleDocPos = sel_startHandleDocPos.get();
+            jobject jEndHandleDocPos = sel_endHandleDocPos.get();
+            CRObjectAccessor startHandleWndPosAcc(env_, jStartHandleWndPos);
+            CRObjectAccessor endHandleWndPosAcc(env_, jEndHandleWndPos);
+            CRObjectAccessor startHandleDocPosAcc(env_, jStartHandleDocPos);
+            CRObjectAccessor endHandleDocPosAcc(env_, jEndHandleDocPos);
+            CRIntField startHandleWndPos_x(startHandleWndPosAcc, "x");
+            CRIntField startHandleWndPos_y(startHandleWndPosAcc, "y");
+            CRIntField endHandleWndPos_x(endHandleWndPosAcc, "x");
+            CRIntField endHandleWndPos_y(endHandleWndPosAcc, "y");
+            CRIntField startHandleDocPos_x(startHandleDocPosAcc, "x");
+            CRIntField startHandleDocPos_y(startHandleDocPosAcc, "y");
+            CRIntField endHandleDocPos_x(endHandleDocPosAcc, "x");
+            CRIntField endHandleDocPos_y(endHandleDocPosAcc, "y");
+            CRIntField sel_percent(selAcc, "percent");
+            sel_startPos.set(currSel.getStart().toString());
+            sel_endPos.set(currSel.getEnd().toString());
+            lvRect startRect;
+            lvRect endRect;
+            currSel.getStart().getRect(startRect);
+            currSel.getEnd().getRect(endRect);
+            lvPoint startHandle(startRect.left, startRect.bottom);
+            lvPoint endHandle(endRect.right, endRect.bottom);
+            startHandleDocPos_x.set(startHandle.x);
+            startHandleDocPos_y.set(startHandle.y);
+            endHandleDocPos_x.set(endHandle.x);
+            endHandleDocPos_y.set(endHandle.y);
+            docView->docToWindowPoint(startHandle);
+            docView->docToWindowPoint(endHandle);
+            startHandleWndPos_x.set(startHandle.x);
+            startHandleWndPos_y.set(startHandle.y);
+            endHandleWndPos_x.set(endHandle.x);
+            endHandleWndPos_y.set(endHandle.y);
+            int page = docView->getBookmarkPage(currSel.getStart());
+            int pages = docView->getPageCount();
+            lString32 titleText;
+            lString32 posText;
+            docView->getBookmarkPosText(currSel.getStart(), titleText, posText);
+            int percent = 0;
+            if (pages > 1)
+                percent = 10000 * page / (pages - 1);
+            lString32 selText = currSel.getRangeText('\n', 8192);
+            sel_percent.set(percent);
+            sel_text.set(selText);
+            sel_chapter.set(titleText);
+            return JNI_TRUE;
+        }
+    }
+    return JNI_FALSE;
 }
 
 #ifdef __cplusplus

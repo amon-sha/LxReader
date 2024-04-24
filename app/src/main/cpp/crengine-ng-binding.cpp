@@ -116,7 +116,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_setCacheDir_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
  * Method:    setupHyphenations_native
- * Signature: ([Lru/coolreader_ng/crengine_ng_use_test/HyphenationDict;)Z
+ * Signature: ([Lio/gitlab/coolreader_ng/project_s/HyphenationDict;)Z
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_setupHyphenations_1native
@@ -204,7 +204,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_initFontsFromDir_1nat
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
  * Method:    getBookInfo_native
- * Signature: (Ljava/lang/String;)Lru/coolreader_ng/crengine_ng_use_test/BookInfo;
+ * Signature: (Ljava/lang/String;)Lio/gitlab/coolreader_ng/project_s/BookInfo;
  */
 JNIEXPORT jobject JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getBookInfo_1native(
@@ -379,7 +379,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_drawBookCover_1native
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
  * Method:    getArchiveItems_native
- * Signature: (Ljava/lang/String;)[Lru/coolreader_ng/crengine_ng_use_test/Triplet;
+ * Signature: (Ljava/lang/String;)[Lio/gitlab/coolreader_ng/project_s/Triplet;
  */
 JNIEXPORT jobjectArray JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getArchiveItems_1native(
@@ -456,7 +456,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getFontFaceList_1nati
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
  * Method:    getFontFaceListFiltered_native
- * Signature: (Lru/coolreader_ng/crengine_ng_use_test/CREngineNGBinding$FontFamily;Ljava/lang/String;)Ljava/lang/String;
+ * Signature: (Lio/gitlab/coolreader_ng/project_s/CREngineNGBinding$FontFamily;Ljava/lang/String;)Ljava/lang/String;
  */
 JNIEXPORT jobjectArray JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getFontFaceListFiltered_1native(
