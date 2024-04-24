@@ -814,6 +814,32 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_clearSelection_1native
     docView->clearSelection();
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    docToWindowPoint_native
+ * Signature: (JLandroid/graphics/Point;Landroid/graphics/Point;)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_docToWindowPoint_1native
+        (JNIEnv *env_, jobject, jlong instance, jobject jDst, jobject jSrc) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("docToWindowPoint_native: document is not opened");
+        return;
+    }
+    CRObjectAccessor dstPointAcc(env_, jDst);
+    CRIntField dstPoint_x(dstPointAcc, "x");
+    CRIntField dstPoint_y(dstPointAcc, "y");
+    CRObjectAccessor srcPointAcc(env_, jSrc);
+    CRIntField srcPoint_x(srcPointAcc, "x");
+    CRIntField srcPoint_y(srcPointAcc, "y");
+    lvPoint point(srcPoint_x.get(), srcPoint_y.get());
+    docView->docToWindowPoint(point);
+    dstPoint_x.set(point.x);
+    dstPoint_y.set(point.y);
+}
+
 #ifdef __cplusplus
 }
 #endif

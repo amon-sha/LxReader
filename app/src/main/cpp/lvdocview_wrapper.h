@@ -297,6 +297,15 @@ JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_clearSelection_1native
         (JNIEnv *, jobject, jlong);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    docToWindowPoint_native
+ * Signature: (JLandroid/graphics/Point;Landroid/graphics/Point;)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_docToWindowPoint_1native
+        (JNIEnv *env_, jobject, jlong, jobject, jobject);
+
 #ifdef __cplusplus
 }
 #endif

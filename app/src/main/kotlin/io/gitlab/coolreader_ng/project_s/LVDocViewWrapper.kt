@@ -24,6 +24,7 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Bitmap
+import android.graphics.Point
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import java.util.Properties
 
@@ -589,6 +590,17 @@ class LVDocViewWrapper {
         }
     }
 
+    fun docToWindowPoint(dst: Point, src: Point) {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        synchronized(mSyncObject) {
+            docToWindowPoint_native(mNativeDataPointer, dst, src)
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -678,6 +690,7 @@ class LVDocViewWrapper {
     ): Boolean
 
     private external fun clearSelection_native(instance: Long)
+    private external fun docToWindowPoint_native(instance: Long, dst: Point, src: Point)
 
     companion object {
         private val log = SRLog.create("doc")
