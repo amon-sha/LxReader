@@ -29,7 +29,11 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -845,5 +849,26 @@ object Utils {
             basename = basename.substring(separatorPos + 1)
         }
         return FilePathInfo(parentPath, basename, extension)
+    }
+
+    fun scanDrawableForVisibleArea(drawable: Drawable): Rect {
+        val w = drawable.intrinsicWidth
+        val h = drawable.intrinsicHeight
+        val area = Rect(w, h, 0, 0)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val backupBounds = drawable.bounds
+        drawable.bounds = Rect(0, 0, w, h)
+        drawable.draw(canvas)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val color = bitmap.getPixel(x, y)
+                if (Color.alpha(color) != 0) {
+                    area.union(x, y)
+                }
+            }
+        }
+        drawable.bounds = backupBounds
+        return area
     }
 }
