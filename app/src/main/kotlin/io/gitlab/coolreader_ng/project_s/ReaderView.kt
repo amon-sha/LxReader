@@ -29,7 +29,9 @@ import android.content.res.Resources.NotFoundException
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Point
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.Gravity
@@ -41,6 +43,9 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.graphics.minus
+import androidx.core.view.ViewCompat
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.mygesturedetector.MyGestureDetector
 import io.gitlab.coolreader_ng.project_s.db.DBService
@@ -177,6 +182,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mLastDrawTaskId: Long = 0
     private var mLastSavePositionTaskId: Long = 0
     private var mLastResizeTaskId: Long = 0
+    private var mLastUpdateTaskId: Long = 0
     private var mCurrentUpdateCacheTask: UpdateCacheTask? = null
     private val mUpdateCacheLocker = Any()
     private var mImageViewer: ImageViewer? = null
@@ -218,6 +224,11 @@ class ReaderView : SurfaceView, Recyclable {
             mGestureDetector.setOnDoubleTapListener(if (value) mGestureListener else null)
             field = value
         }
+    private var isDoubleTapForSelectionStart = false
+        set(value) {
+            mGestureDetector.setOnDoubleTapListener(if (value) mGestureListener else null)
+            field = value
+        }
     private var mSingleTapActions = arrayOfNulls<ReaderAction?>(9)
     private var mLongTapActions = arrayOfNulls<ReaderAction?>(9)
     private var mDoubleTapActions = arrayOfNulls<ReaderAction?>(9)
@@ -230,6 +241,24 @@ class ReaderView : SurfaceView, Recyclable {
     private var mCurrentBackgroundInfo: SettingsManager.PageBackgroundInfo? = null
     private var mCurrentBackgroundColor: Int = 0
     private var mCanGoBack = false
+
+    // Text selection stuff
+    private var mInSelectionMode = false
+    private var mSelectionStart = Point()
+    private var mSelectionEnd = Point()
+    private var mSelectionGestureCompleted = false
+    private var mCurrentSelection: Selection? = null
+    private var mTextSelectHandleLeftDrawable: Drawable? = null
+    private var mTextSelectHandleRightDrawable: Drawable? = null
+    private var mTextSelectHandleLeftBounds = Rect()
+    private var mTextSelectHandleLeftPadding = Rect()
+    private var mTextSelectHandleRightBounds = Rect()
+    private var mTextSelectHandleRightPadding = Rect()
+    private var mTextSelectionIsDraggingLeftHandle = false
+    private var mTextSelectionIsDraggingRightHandle = false
+    private var mTextSelectionLeftHandleStartPos = Point()
+    private var mTextSelectionRightHandleStartPos = Point()
+    private var mSystemGestureExclusionRects = ArrayList<Rect>(2)
 
     private inner class SurfaceCallback : SurfaceHolder.Callback {
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -269,17 +298,31 @@ class ReaderView : SurfaceView, Recyclable {
         private var mmScrollSpeedY = 0f
 
         private fun isInAllowedArea(e: MotionEvent): Boolean {
-            return (e.x >= mHorizDeadIndent && e.x < (this@ReaderView.width - 2 * mHorizDeadIndent)) &&
-                    (e.y >= mVertDeadIndent && e.y < (this@ReaderView.height - 2 * mVertDeadIndent))
+            return (e.x >= mHorizDeadIndent && e.x < (this@ReaderView.width - mHorizDeadIndent)) &&
+                    (e.y >= mVertDeadIndent && e.y < (this@ReaderView.height - mVertDeadIndent))
         }
 
         private fun singleTapImpl(e: MotionEvent) {
-            // TODO: check link before executing action (or better in onLongPress()?)
             if (isInAllowedArea(e)) {
-                val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
-                val action = getRegionAction(SettingsManager.PressOrTapType.NORMAL, region)
-                if (null != action)
-                    processReaderAction(action)
+                if (mInSelectionMode) {
+                    if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
+                        mSelectionEnd.x = e.x.toInt()
+                        mSelectionEnd.y = e.y.toInt()
+                        updateSelection(mSelectionStart, mSelectionEnd, true, true)
+                        mSelectionGestureCompleted = true
+                        mInSelectionMode = false
+                    }
+                } else {
+                    mCurrentSelection?.let {
+                        clearSelection()
+                        return
+                    }
+                    // TODO: check link before executing action (or better in onLongPress()?)
+                    val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
+                    val action = getRegionAction(SettingsManager.PressOrTapType.NORMAL, region)
+                    if (null != action)
+                        processReaderAction(action)
+                }
             }
         }
 
@@ -300,10 +343,14 @@ class ReaderView : SurfaceView, Recyclable {
             if (!isInAllowedArea(e))
                 return true
             log.debug("onDoubleTap(): e=$e")
-            val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
-            val action = getRegionAction(SettingsManager.PressOrTapType.DOUBLE, region)
-            if (null != action)
-                processReaderAction(action)
+            if (isDoubleTapForActionsAllowed) {
+                val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
+                val action = getRegionAction(SettingsManager.PressOrTapType.DOUBLE, region)
+                if (null != action)
+                    processReaderAction(action)
+            } else if (isDoubleTapForSelectionStart) {
+                processCommand(ReaderCommand.DCMD_TOGGLE_SELECTION_MODE, 0, null)
+            }
             return true
         }
 
@@ -320,6 +367,28 @@ class ReaderView : SurfaceView, Recyclable {
             // return false to ignore entire gesture
 
             // Don't filter events by coordinates, since links processing will be broken
+            if (mInSelectionMode) {
+                if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
+                    mSelectionStart.x = e.x.toInt()
+                    mSelectionStart.y = e.y.toInt()
+                    mSelectionGestureCompleted = false
+                }
+            }
+            mCurrentSelection?.let {
+                if (it.isNotEmpty) {
+                    mTextSelectionIsDraggingLeftHandle =
+                        mTextSelectHandleLeftBounds.contains(e.x.toInt(), e.y.toInt())
+                    mTextSelectionIsDraggingRightHandle =
+                        mTextSelectHandleRightBounds.contains(e.x.toInt(), e.y.toInt())
+                    if (mTextSelectionIsDraggingLeftHandle) {
+                        mTextSelectionLeftHandleStartPos.x = it.startHandleWndPos.x
+                        mTextSelectionLeftHandleStartPos.y = it.startHandleWndPos.y
+                    } else if (mTextSelectionIsDraggingRightHandle) {
+                        mTextSelectionRightHandleStartPos.x = it.endHandleWndPos.x
+                        mTextSelectionRightHandleStartPos.y = it.endHandleWndPos.y
+                    }
+                }
+            }
             if (isAnimationAllowed && isAnimationInProgress) {
                 log.debug("onDown(): animation thread in progress...")
             }
@@ -327,6 +396,18 @@ class ReaderView : SurfaceView, Recyclable {
         }
 
         override fun onUp(e: MotionEvent): Boolean {
+            if (mInSelectionMode) {
+                if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
+                    if (!mSelectionGestureCompleted) {
+                        mSelectionEnd.x = e.x.toInt()
+                        mSelectionEnd.y = e.y.toInt()
+                        updateSelection(mSelectionStart, mSelectionEnd, true, true)
+                        mSelectionGestureCompleted = true
+                        mInSelectionMode = false
+                        return true
+                    }
+                }
+            }
             if (isAnimationAllowed) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
@@ -392,7 +473,7 @@ class ReaderView : SurfaceView, Recyclable {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             // Notified when a tap occurs with the up MotionEvent that triggered it.
             log.debug("onSingleTapUp(): e=$e")
-            if (!isDoubleTapForActionsAllowed)
+            if (!isDoubleTapForActionsAllowed && !isDoubleTapForSelectionStart)
                 singleTapImpl(e)
             return true
         }
@@ -418,6 +499,35 @@ class ReaderView : SurfaceView, Recyclable {
                 return true
             val dX = (e2.x - e1.x).roundToInt()
             val dY = (e2.y - e1.y).roundToInt()
+            if (mTextSelectionIsDraggingLeftHandle) {
+                val newStartX =
+                    e2.x.toInt() + (mTextSelectionLeftHandleStartPos.x - e1.x).roundToInt()
+                mSelectionStart.x = newStartX
+                val newStartY =
+                    e2.y.toInt() - (e1.y - mTextSelectionLeftHandleStartPos.y + 3).roundToInt()
+                mSelectionStart.y = newStartY
+                updateSelection(mSelectionStart, mSelectionEnd, false, false)
+                return true
+            } else if (mTextSelectionIsDraggingRightHandle) {
+                val newEndX =
+                    e2.x.toInt() - (e1.x - mTextSelectionRightHandleStartPos.x).roundToInt()
+                val newEndY =
+                    e2.y.toInt() - (e1.y - mTextSelectionRightHandleStartPos.y + 3).roundToInt()
+                mSelectionEnd.x = newEndX
+                mSelectionEnd.y = newEndY
+                updateSelection(mSelectionStart, mSelectionEnd, false, false)
+                return true
+            }
+            if (mInSelectionMode) {
+                if (!mSelectionGestureCompleted) {
+                    //mSelectionStart.x = e1.x.toInt()
+                    //mSelectionStart.y = e1.y.toInt()
+                    mSelectionEnd.x = e2.x.toInt()
+                    mSelectionEnd.y = e2.y.toInt()
+                    updateSelection(mSelectionStart, mSelectionEnd, true, false)
+                    return true
+                }
+            }
             //log.debug("onScroll(): dX=$dX; dY=$dY");
             if (isAnimationAllowed) {
                 if (!mmInScrollEvent) {
@@ -690,6 +800,9 @@ class ReaderView : SurfaceView, Recyclable {
             //log.debug("onFling(): e1=$e1")
             //log.debug("onFling(): e2=$e2")
             //log.debug("onFling(): velocityX=$velocityX; velocityY=$velocityY")
+            if (mInSelectionMode && !mSelectionGestureCompleted) {
+                return true
+            }
             if (isAnimationAllowed) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
@@ -873,6 +986,17 @@ class ReaderView : SurfaceView, Recyclable {
                 log.debug("DrawPageTask.work(): " + mRenderWidth + "x" + mRenderHeight)
                 pic = preparePageImage(0)
                 if (null != pic) {
+                    mCurrentSelection?.let {
+                        if (it.isNotEmpty) {
+                            val llp = Point(it.startHandleWndPos)
+                            mDoc.docToWindowPoint(it.startHandleWndPos, it.startHandleDocPos)
+                            mDoc.docToWindowPoint(it.endHandleWndPos, it.endHandleDocPos)
+                            val offset = it.startHandleWndPos.minus(llp)
+                            mSelectionStart.offset(offset.x, offset.y)
+                            mSelectionEnd.offset(offset.x, offset.y)
+                        }
+                    }
+                    updateTextSelectHandleBounds()
                     drawOnSurface()
                     updateCurrentPositionStatus()
                 }
@@ -1395,6 +1519,7 @@ class ReaderView : SurfaceView, Recyclable {
             mDoc.createDocView()
             mInitialized = true
         }
+        updateTextSelectHandleAssets()
         requestResize(100, 100)
 
         // Create internal views
@@ -1489,10 +1614,159 @@ class ReaderView : SurfaceView, Recyclable {
         mPageAnimationType = PageAnimationType.Paper
         mHorizDeadIndent = 0
         mVertDeadIndent = 0
-        isDoubleTapForActionsAllowed = false
+    }
 
-        // Progress popup testing
-        //BackgroundThread.postGUI({ showProgress(33, R.string.progress_task_loading) }, 2000)
+    private fun clearSelection() {
+        BackgroundThread.ensureGUI()
+        if (mBookInfo == null || !mBookOpened)
+            return
+        BackgroundThread.postEngineTask(object : EngineTask() {
+            override fun work() {
+                BackgroundThread.ensureBackground()
+                if (mBookOpened) {
+                    mDoc.clearSelection()
+                    invalidateImageCache()
+                    mCurrentSelection = null
+                    asyncDrawPage()
+                }
+            }
+
+            override fun done() {
+                synchronized(mSystemGestureExclusionRects) {
+                    mSystemGestureExclusionRects.clear()
+                }
+                updateSystemGestureExclusionRects()
+            }
+
+            override fun fail(e: Exception) {
+                log.error("clearSelection(): $e")
+            }
+        })
+    }
+
+    private fun updateSelection(
+        startPt: Point,
+        endPt: Point,
+        stickyBounds: Boolean,
+        isUpdateEnd: Boolean
+    ) {
+        mLastUpdateTaskId++
+        val myId = mLastUpdateTaskId
+        BackgroundThread.postEngineTask(object : EngineTask() {
+            override fun work() {
+                if (myId != mLastUpdateTaskId && !isUpdateEnd)
+                    return
+                val res = mDoc.selectText(
+                    startPt.x,
+                    startPt.y,
+                    endPt.x,
+                    endPt.y,
+                    stickyBounds,
+                    mCurrentSelection
+                )
+                if (res) {
+                    invalidateImageCache()
+                    asyncDrawPage()
+                }
+            }
+
+            override fun done() {
+                mCurrentSelection?.let {
+                    if (it.isNotEmpty) {
+                        mSelectionStart.x = it.startHandleWndPos.x
+                        mSelectionEnd.x = it.endHandleWndPos.x
+                        mSelectionEnd.y = it.endHandleWndPos.y - 3
+                        updateTextSelectHandleBounds()
+                    }
+                }
+                if (isUpdateEnd) {
+                    val text = mCurrentSelection?.text
+                    if (text?.isNotEmpty() == true) {
+                        log.debug("selected text: $text")
+                        // TODO: onSelectionComplete(selection)
+                    } else {
+                        clearSelection()
+                    }
+                }
+            }
+
+            override fun fail(e: Exception) {
+                log.error("updateSelection(): $e")
+            }
+        })
+    }
+
+    @SuppressLint("ResourceType")
+    private fun updateTextSelectHandleAssets() {
+        val attrs = context.obtainStyledAttributes(
+            intArrayOf(
+                android.R.attr.textSelectHandleLeft,
+                android.R.attr.textSelectHandleRight,
+                android.R.attr.textColorHighlight
+            )
+        )
+        val color = attrs.getColor(2, Color.BLUE)
+        var drawable = attrs.getDrawable(0)
+        if (null != drawable) {
+            mTextSelectHandleLeftPadding.set(Utils.scanDrawableForVisibleArea(drawable))
+            drawable = DrawableCompat.wrap(drawable)
+            DrawableCompat.setTint(drawable, color)
+            mTextSelectHandleLeftBounds.set(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
+            mTextSelectHandleLeftDrawable = drawable
+        }
+        drawable = attrs.getDrawable(1)
+        attrs.recycle()
+        if (null != drawable) {
+            drawable = DrawableCompat.wrap(drawable)
+            mTextSelectHandleRightPadding.set(Utils.scanDrawableForVisibleArea(drawable))
+            DrawableCompat.setTint(drawable, color)
+            mTextSelectHandleRightBounds.set(
+                0,
+                0,
+                drawable.intrinsicWidth,
+                drawable.intrinsicHeight
+            )
+            mTextSelectHandleRightDrawable = drawable
+        }
+    }
+
+    private fun updateTextSelectHandleBounds() {
+        mCurrentSelection?.let { it ->
+            if (it.isNotEmpty) {
+                val leftHandleWidth = mTextSelectHandleLeftBounds.width()
+                val leftHandleHeight = mTextSelectHandleLeftBounds.height()
+                val rightHandleWidth = mTextSelectHandleRightBounds.width()
+                val rightHandleHeight = mTextSelectHandleRightBounds.height()
+                mTextSelectHandleLeftBounds.set(
+                    it.startHandleWndPos.x - mTextSelectHandleLeftPadding.right,
+                    it.startHandleWndPos.y + mTextSelectHandleLeftPadding.top,
+                    it.startHandleWndPos.x + leftHandleWidth - mTextSelectHandleLeftPadding.right,
+                    it.startHandleWndPos.y + leftHandleHeight - mTextSelectHandleLeftPadding.top
+                )
+                mTextSelectHandleRightBounds.set(
+                    it.endHandleWndPos.x - mTextSelectHandleRightPadding.left,
+                    it.endHandleWndPos.y + mTextSelectHandleRightPadding.top,
+                    it.endHandleWndPos.x - mTextSelectHandleRightPadding.left + rightHandleWidth,
+                    it.endHandleWndPos.y + rightHandleHeight - mTextSelectHandleRightPadding.top
+                )
+                mTextSelectHandleLeftDrawable?.bounds = mTextSelectHandleLeftBounds
+                mTextSelectHandleRightDrawable?.bounds = mTextSelectHandleRightBounds
+                synchronized(mSystemGestureExclusionRects) {
+                    while (mSystemGestureExclusionRects.size < 2) {
+                        mSystemGestureExclusionRects.add(Rect())
+                    }
+                    mSystemGestureExclusionRects[0].set(mTextSelectHandleLeftBounds)
+                    mSystemGestureExclusionRects[1].set(mTextSelectHandleRightBounds)
+                }
+                updateSystemGestureExclusionRects()
+            }
+        }
+    }
+
+    private fun updateSystemGestureExclusionRects() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            BackgroundThread.executeGUI { requestLayout() }
+        }
     }
 
     private fun updatePopupsForTheme() {
@@ -1693,6 +1967,9 @@ class ReaderView : SurfaceView, Recyclable {
         }
         when (key) {
             PropNames.App.DOUBLE_TAP_ACTIONS -> isDoubleTapForActionsAllowed =
+                Utils.parseBool(value)
+
+            PropNames.App.DOUBLE_TAP_SELECTION -> isDoubleTapForSelectionStart =
                 Utils.parseBool(value)
 
             PropNames.App.VIEW_ANIM_DURATION -> mAnimAvgFrameTime =
@@ -2307,6 +2584,12 @@ class ReaderView : SurfaceView, Recyclable {
                     // TODO: implement & uncomment:
                     //drawPageBackground(canvas);
                 }
+                mCurrentSelection?.let {
+                    if (it.isNotEmpty) {
+                        mTextSelectHandleLeftDrawable?.draw(canvas)
+                        mTextSelectHandleRightDrawable?.draw(canvas)
+                    }
+                }
             }
         } catch (e: Exception) {
             log.error("drawPage_impl(): exception while drawing", e)
@@ -2433,6 +2716,13 @@ class ReaderView : SurfaceView, Recyclable {
             return true
         }
         // TODO: close/hide other popup windows (style dialog, etc.)
+        if (mInSelectionMode || null != mCurrentSelection) {
+            mInSelectionMode = false
+            mTextSelectionIsDraggingLeftHandle = false
+            mTextSelectionIsDraggingRightHandle = false
+            clearSelection()
+            return true
+        }
         if (mCanGoBack) {
             navigateByHistory(ReaderCommand.DCMD_LINK_BACK)
             return true
@@ -2443,6 +2733,7 @@ class ReaderView : SurfaceView, Recyclable {
     fun onUiThemeOrLanguageChanged() {
         // Recreate all popups to use the new theme on them
         updatePopupsForTheme()
+        updateTextSelectHandleAssets()
     }
 
     /**
@@ -2518,13 +2809,22 @@ class ReaderView : SurfaceView, Recyclable {
         super.onWindowFocusChanged(hasWindowFocus)
     }
 
-    override fun onDraw(canvas: Canvas) {
-        // possible not required
-        /*
-        synchronized(mSyncObject) {
-            drawOnSurface()
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            synchronized(mSystemGestureExclusionRects) {
+                ViewCompat.setSystemGestureExclusionRects(this, mSystemGestureExclusionRects)
+            }
         }
-         */
+        super.onLayout(changed, left, top, right, bottom)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            synchronized(mSystemGestureExclusionRects) {
+                ViewCompat.setSystemGestureExclusionRects(this, mSystemGestureExclusionRects)
+            }
+        }
+        asyncDrawPage()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -2632,7 +2932,19 @@ class ReaderView : SurfaceView, Recyclable {
 
             ReaderCommand.DCMD_TOGGLE_TITLEBAR -> {}    // TODO: implement this
             ReaderCommand.DCMD_SHOW_POSITION_INFO_POPUP -> {}   // TODO: implement this
-            ReaderCommand.DCMD_TOGGLE_SELECTION_MODE -> {}  // TODO: implement this
+            ReaderCommand.DCMD_TOGGLE_SELECTION_MODE -> {
+                if (!mInSelectionMode) {
+                    // TODO: show selection panel
+                    mCurrentSelection = Selection()
+                    mInSelectionMode = true
+                } else {
+                    clearSelection()
+                    mInSelectionMode = false
+                    mTextSelectionIsDraggingLeftHandle = false
+                    mTextSelectionIsDraggingRightHandle = false
+                }
+            }
+
             ReaderCommand.DCMD_TOGGLE_TOUCH_SCREEN_LOCK -> {}   // TODO: implement this
             ReaderCommand.DCMD_LINK_BACK,
             ReaderCommand.DCMD_LINK_FORWARD -> navigateByHistory(cmd)
