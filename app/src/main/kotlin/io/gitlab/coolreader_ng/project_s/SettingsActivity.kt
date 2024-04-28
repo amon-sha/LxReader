@@ -107,6 +107,18 @@ class SettingsActivity : AppCompatActivity(),
                     }
                 }
 
+                PREF_KEY_LONG_TAP_MODE -> {
+                    val longTapActions = properties.getInt(PropNames.App.LONG_TAP_ACTIONS, 0)
+                    val longTapSelection =
+                        properties.getInt(PropNames.App.LONG_TAP_SELECTION, 0)
+                    res = when (longTapActions.shl(1) or longTapSelection) {
+                        0 -> "0"
+                        1 -> "1"
+                        2 -> "2"
+                        else -> "0"   // unsupported
+                    }
+                }
+
                 PREF_KEY_SCREEN_LOCK -> res =
                     properties.getProperty(PropNames.App.SCREEN_BACKLIGHT_LOCK, "1")
 
@@ -340,6 +352,25 @@ class SettingsActivity : AppCompatActivity(),
                         else -> {
                             list.add(Pair(PropNames.App.DOUBLE_TAP_ACTIONS, "0"))
                             list.add(Pair(PropNames.App.DOUBLE_TAP_SELECTION, "0"))
+                        }
+                    }
+                }
+
+                PREF_KEY_LONG_TAP_MODE -> {
+                    when (Utils.parseInt(value, 0)) {
+                        1 -> {
+                            list.add(Pair(PropNames.App.LONG_TAP_ACTIONS, "0"))
+                            list.add(Pair(PropNames.App.LONG_TAP_SELECTION, "1"))
+                        }
+
+                        2 -> {
+                            list.add(Pair(PropNames.App.LONG_TAP_ACTIONS, "1"))
+                            list.add(Pair(PropNames.App.LONG_TAP_SELECTION, "0"))
+                        }
+
+                        else -> {
+                            list.add(Pair(PropNames.App.LONG_TAP_ACTIONS, "0"))
+                            list.add(Pair(PropNames.App.LONG_TAP_SELECTION, "0"))
                         }
                     }
                 }
@@ -791,6 +822,7 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_VIEW_MODE = "pref_viewMode"
         const val PREF_KEY_PAGE_FLIP_ANIM_TYPE = "pref_page_flip_anim_type"
         const val PREF_KEY_DOUBLE_TAP_MODE = "pref_dbltap_mode"
+        const val PREF_KEY_LONG_TAP_MODE = "pref_longtap_mode"
         const val PREF_KEY_SCREEN_LOCK = "pref_screen_lock_duration"
         const val PREF_KEY_TSA_ST = "touch_screen_actions_st"
         const val PREF_KEY_TSA_LT = "touch_screen_actions_lt"

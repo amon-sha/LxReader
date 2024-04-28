@@ -204,6 +204,7 @@
     <string name="mode_scroll">Прокрутка</string>
     <string name="view_mode">Режим просмотра</string>
     <string name="double_tap_mode">Режим двойного нажатия</string>
+    <string name="long_tap_mode">Режим долгого нажатия</string>
     <string name="run_action">Выполнить действие</string>
     <string name="select_text">Выделить текст</string>
     <string name="touch_screen_actions_single_tap">Действия сенсорного экрана (одиночное нажатие)</string>

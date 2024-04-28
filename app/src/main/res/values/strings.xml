@@ -221,6 +221,7 @@
     <string name="mode_scroll">Scroll</string>
     <string name="view_mode">View mode</string>
     <string name="double_tap_mode">Double tap mode</string>
+    <string name="long_tap_mode">Long tap mode</string>
     <string name="run_action">Perform an action</string>
     <string name="select_text">Select text</string>
     <string name="touch_screen_actions_single_tap">Touch screen actions (single tap)</string>

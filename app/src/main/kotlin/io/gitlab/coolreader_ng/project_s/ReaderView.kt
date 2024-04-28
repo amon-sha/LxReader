@@ -229,6 +229,8 @@ class ReaderView : SurfaceView, Recyclable {
             mGestureDetector.setOnDoubleTapListener(if (value) mGestureListener else null)
             field = value
         }
+    private var mIsLongTapForActionsAllowed = false
+    private var mIsLongTapForSelectionStart = false
     private var mSingleTapActions = arrayOfNulls<ReaderAction?>(9)
     private var mLongTapActions = arrayOfNulls<ReaderAction?>(9)
     private var mDoubleTapActions = arrayOfNulls<ReaderAction?>(9)
@@ -774,11 +776,22 @@ class ReaderView : SurfaceView, Recyclable {
                         }
                     } else {
                         if (isInAllowedArea(e)) {
-                            val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
-                            val action =
-                                getRegionAction(SettingsManager.PressOrTapType.LONG, region)
-                            if (null != action)
-                                processReaderAction(action)
+                            if (mIsLongTapForActionsAllowed) {
+                                val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
+                                val action =
+                                    getRegionAction(SettingsManager.PressOrTapType.LONG, region)
+                                if (null != action)
+                                    processReaderAction(action)
+                            } else if (mIsLongTapForSelectionStart) {
+                                mCurrentSelection = Selection()
+                                mSelectionStart.x = e.x.toInt()
+                                mSelectionStart.y = e.y.toInt()
+                                mSelectionEnd.x = e.x.toInt()
+                                mSelectionEnd.y = e.y.toInt()
+                                updateSelection(mSelectionStart, mSelectionEnd, true, true)
+                                mSelectionGestureCompleted = true
+                                mInSelectionMode = false
+                            }
                         }
                     }
                 }
@@ -1677,6 +1690,7 @@ class ReaderView : SurfaceView, Recyclable {
                         mSelectionEnd.x = it.endHandleWndPos.x
                         mSelectionEnd.y = it.endHandleWndPos.y - 3
                         updateTextSelectHandleBounds()
+                        // TODO: show/update text selection panel
                     }
                 }
                 if (isUpdateEnd) {
@@ -1970,6 +1984,12 @@ class ReaderView : SurfaceView, Recyclable {
                 Utils.parseBool(value)
 
             PropNames.App.DOUBLE_TAP_SELECTION -> isDoubleTapForSelectionStart =
+                Utils.parseBool(value)
+
+            PropNames.App.LONG_TAP_ACTIONS -> mIsLongTapForActionsAllowed =
+                Utils.parseBool(value)
+
+            PropNames.App.LONG_TAP_SELECTION -> mIsLongTapForSelectionStart =
                 Utils.parseBool(value)
 
             PropNames.App.VIEW_ANIM_DURATION -> mAnimAvgFrameTime =

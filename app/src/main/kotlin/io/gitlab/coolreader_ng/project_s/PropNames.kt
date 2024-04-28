@@ -51,6 +51,12 @@ object PropNames {
         // Performing double tap actions
         const val DOUBLE_TAP_ACTIONS = "app.controls.doubletap.actions"
 
+        // Text selection with double tap
+        const val LONG_TAP_SELECTION = "app.controls.longtap.selection"
+
+        // Performing double tap actions
+        const val LONG_TAP_ACTIONS = "app.controls.longtap.actions"
+
         // Bounce filter
         const val BOUNCE_TAP_INTERVAL = "app.controls.bounce.interval"
 

@@ -100,6 +100,16 @@ class SettingsFragmentMain : PreferenceFragmentCompat(),
             tsaDTPreference?.isVisible = Utils.parseInt(newValue.toString(), 0) == 2
             return@setOnPreferenceChangeListener true
         }
+
+        val tsaLTPreference = findPreference<Preference>(SettingsActivity.PREF_KEY_TSA_LT)
+        tsaLTPreference?.isVisible = mProperties.getBool(PropNames.App.LONG_TAP_ACTIONS, false)
+
+        val longTapModePreference =
+            findPreference<Preference>(SettingsActivity.PREF_KEY_LONG_TAP_MODE)
+        longTapModePreference?.setOnPreferenceChangeListener { _, newValue ->
+            tsaLTPreference?.isVisible = Utils.parseInt(newValue.toString(), 0) == 2
+            return@setOnPreferenceChangeListener true
+        }
     }
 
     override fun setProperties(props: SRProperties) {

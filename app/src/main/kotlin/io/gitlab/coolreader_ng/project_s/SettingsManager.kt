@@ -374,6 +374,8 @@ class SettingsManager(var context: Context) {
             PropNames.App.PAGE_ANIM_TYPE to "${ReaderView.PageAnimationType.Slide.ordinal}",
             PropNames.App.DOUBLE_TAP_SELECTION to "0",
             PropNames.App.DOUBLE_TAP_ACTIONS to "0",
+            PropNames.App.LONG_TAP_SELECTION to "1",
+            PropNames.App.LONG_TAP_ACTIONS to "0",
             PropNames.App.LOGGING_ALWAYS to "0",
             PropNames.App.NIGHT_MODE to "0"
         )

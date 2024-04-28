@@ -981,6 +981,14 @@ class ReaderActivity : AppCompatActivity() {
             ReaderActionRegistry.READER_MENU.id,
             false
         )
+        if (settings.getBool(PropNames.App.DOUBLE_TAP_ACTIONS, false) &&
+            settings.getBool(PropNames.App.DOUBLE_TAP_SELECTION, false)
+        )
+            mSettingsManager?.setSetting(PropNames.App.DOUBLE_TAP_SELECTION, false, notify = false)
+        if (settings.getBool(PropNames.App.LONG_TAP_ACTIONS, false) &&
+            settings.getBool(PropNames.App.LONG_TAP_SELECTION, false)
+        )
+            mSettingsManager?.setSetting(PropNames.App.LONG_TAP_ACTIONS, false, notify = false)
         // TODO: check other settings compatibility
     }
 

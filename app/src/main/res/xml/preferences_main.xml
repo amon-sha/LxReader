@@ -91,6 +91,14 @@
             app:title="@string/double_tap_mode"
             app:useSimpleSummaryProvider="true" />
 
+        <ListPreference
+            app:entries="@array/longtap_titles"
+            app:entryValues="@array/longtap_values"
+            app:iconSpaceReserved="false"
+            app:key="pref_longtap_mode"
+            app:title="@string/long_tap_mode"
+            app:useSimpleSummaryProvider="true" />
+
         <Preference
             app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentTSAST"
             app:iconSpaceReserved="false"
