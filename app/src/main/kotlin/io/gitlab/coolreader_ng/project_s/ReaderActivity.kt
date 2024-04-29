@@ -197,7 +197,7 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         override fun showToast(resId: Int, vararg formatArgs: Any?) {
-            showToast(getString(resId, formatArgs), Toast.LENGTH_LONG)
+            showToast(getString(resId, *formatArgs), Toast.LENGTH_LONG)
         }
 
         override fun showBookInfo(bookInfo: BookInfo) {
