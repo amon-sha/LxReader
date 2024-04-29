@@ -35,6 +35,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -759,8 +760,10 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun done() {
+                    var completed = false
                     if (null != mmmImage) {
                         startImageViewer(mmmImage!!)
+                        completed = true
                     } else if (null != mmmBookmark) {
                         // TODO: start bookmark edit dialog
                     } else if (null != mmmLink) {
@@ -771,6 +774,7 @@ class ReaderView : SurfaceView, Recyclable {
                                 mCanGoBack = mDoc.canGoBack()
                                 asyncDrawPage()
                             }
+                            completed = true
                         } else {
                             // TODO: follow external link
                         }
@@ -782,6 +786,7 @@ class ReaderView : SurfaceView, Recyclable {
                                     getRegionAction(SettingsManager.PressOrTapType.LONG, region)
                                 if (null != action)
                                     processReaderAction(action)
+                                completed = true
                             } else if (mIsLongTapForSelectionStart) {
                                 mCurrentSelection = Selection()
                                 mSelectionStart.x = e.x.toInt()
@@ -791,9 +796,15 @@ class ReaderView : SurfaceView, Recyclable {
                                 updateSelection(mSelectionStart, mSelectionEnd, true, true)
                                 mSelectionGestureCompleted = true
                                 mInSelectionMode = false
+                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+                                    // On Android 8.1+ haptic feedback performed in updateSelection()
+                                    completed = true
+                                }
                             }
                         }
                     }
+                    if (completed)
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 }
 
                 override fun fail(e: Exception) {
@@ -1665,6 +1676,7 @@ class ReaderView : SurfaceView, Recyclable {
     ) {
         mLastUpdateTaskId++
         val myId = mLastUpdateTaskId
+        val prevText = mCurrentSelection?.text ?: ""
         BackgroundThread.postEngineTask(object : EngineTask() {
             override fun work() {
                 if (myId != mLastUpdateTaskId && !isUpdateEnd)
@@ -1690,6 +1702,10 @@ class ReaderView : SurfaceView, Recyclable {
                         mSelectionEnd.x = it.endHandleWndPos.x
                         mSelectionEnd.y = it.endHandleWndPos.y - 3
                         updateTextSelectHandleBounds()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                            if (prevText != it.text)
+                                performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
+                        }
                         // TODO: show/update text selection panel
                     }
                 }
