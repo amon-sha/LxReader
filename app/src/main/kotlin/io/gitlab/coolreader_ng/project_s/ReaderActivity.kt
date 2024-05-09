@@ -219,7 +219,25 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         override fun shareBookQuote(bookInfo: BookInfo, quote: String) {
-            // TODO: implement shareBookQuote
+            val title =
+                bookInfo.title ?: (bookInfo.fileInfo.fileName ?: getString(R.string.untitled))
+            val authors = bookInfo.authors
+            val subject = StringBuilder()
+            if (!authors.isNullOrEmpty()) {
+                val it = authors.iterator()
+                while (it.hasNext()) {
+                    subject.append(it.next())
+                    if (it.hasNext())
+                        subject.append(", ")
+                }
+                subject.append(" ")
+            }
+            subject.append(title)
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                setType("text/plain")
+                putExtra(Intent.EXTRA_SUBJECT, subject.toString())
+                putExtra(Intent.EXTRA_TEXT, quote)
+            }, null))
         }
 
         override fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo? {
