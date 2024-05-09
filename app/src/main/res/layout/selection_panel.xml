@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        style="@style/CommonPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/selection_panel_background"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <com.google.android.flexbox.FlexboxLayout
+                android:id="@+id/buttonsPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="4dp"
+                android:orientation="horizontal"
+                android:visibility="invisible"
+                app:alignContent="flex_start"
+                app:alignItems="flex_start"
+                app:flexWrap="wrap"
+                app:justifyContent="space_around">
+
+                <Button
+                    android:id="@+id/btnCopy"
+                    style="@style/PanelButtonBorderless"
+                    android:contentDescription="@string/copy_to_clipboard"
+                    app:icon="@drawable/ic_action_copy" />
+
+                <Button
+                    android:id="@+id/btnShare"
+                    style="@style/PanelButtonBorderless"
+                    android:contentDescription="@string/share"
+                    app:icon="@drawable/ic_action_share" />
+
+                <Button
+                    android:id="@+id/btnAddBookmark"
+                    style="@style/PanelButtonBorderless"
+                    android:contentDescription="@string/bookmark_add_new"
+                    app:icon="@drawable/ic_action_bookmark_add" />
+
+                <Button
+                    android:id="@+id/btnOpenDictionary"
+                    style="@style/PanelButtonBorderless"
+                    android:contentDescription="@string/translate"
+                    app:icon="@drawable/ic_action_translate" />
+
+                <Button
+                    android:id="@+id/btnCancel"
+                    style="@style/PanelButtonBorderless"
+                    android:contentDescription="@string/cancel"
+                    app:icon="@drawable/ic_action_cancel" />
+
+            </com.google.android.flexbox.FlexboxLayout>
+
+            <LinearLayout
+                android:id="@+id/textPanel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="visible">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/the_text_is_not_yet_selected" />
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:layout_marginRight="8dp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swSelectionStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_marginRight="4dp"
+            android:maxLines="2"
+            android:text="@string/stick_to_word_boundaries" />
+
+    </LinearLayout>
+
+</LinearLayout>

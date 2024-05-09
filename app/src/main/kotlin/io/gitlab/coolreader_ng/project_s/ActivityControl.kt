@@ -28,6 +28,8 @@ interface ActivityControl {
     fun showToast(resId: Int)
     fun showToast(resId: Int, vararg formatArgs: Any?)
     fun showBookInfo(bookInfo: BookInfo)
+    fun copyBookQuote(bookInfo: BookInfo, quote: String)
+    fun shareBookQuote(bookInfo: BookInfo, quote: String)
     fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo?
     fun lockOrientation()
     fun unlockOrientation()

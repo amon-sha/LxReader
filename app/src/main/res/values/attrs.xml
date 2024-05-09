@@ -6,4 +6,5 @@
     <attr name="toolbarBackground" format="reference|color" />
     <attr name="toolbarButtonColor" format="reference|color" />
     <attr name="progressIndicatorTint" format="reference|color" />
+    <attr name="selectPanelBackgroundColor" format="reference|color" />
 </resources>

@@ -11,6 +11,7 @@
         <item name="progressIndicatorTint">?attr/colorPrimary</item>
         <item name="toolbarBackground">@color/light_light_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
+        <item name="selectPanelBackgroundColor">#E8EBEBEB</item>
     </style>
 
     <style name="BaseAppTheme.Light" parent="Theme.Material3.Light.NoActionBar">
@@ -23,6 +24,7 @@
         <item name="progressIndicatorTint">?attr/colorPrimary</item>
         <item name="toolbarBackground">@color/light_light_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
+        <item name="selectPanelBackgroundColor">#E8EBEBEB</item>
     </style>
 
     <style name="BaseAppTheme.Dark" parent="Theme.Material3.Dark.NoActionBar">
@@ -35,6 +37,7 @@
         <item name="progressIndicatorTint">?attr/colorPrimary</item>
         <item name="toolbarBackground">@color/dark_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_light_selector</item>
+        <item name="selectPanelBackgroundColor">#E8404040</item>
     </style>
 
     <!-- B/W White theme -->
@@ -60,6 +63,7 @@
         <item name="progressIndicatorTint">@color/black</item>
         <item name="toolbarBackground">@color/white</item>
         <item name="toolbarButtonColor">@color/toolbutton_dark_gray_selector</item>
+        <item name="selectPanelBackgroundColor">#E8FFFFFF</item>
     </style>
 
     <!-- B/W Black theme -->
@@ -86,6 +90,7 @@
         <item name="toolbarBackground">@color/black</item>
         <!-- item name="toolbarButtonColor">@color/toolbutton_gray_selector</item -->
         <item name="toolbarButtonColor">@color/white</item>
+        <item name="selectPanelBackgroundColor">#E8000000</item>
     </style>
 
     <style name="AppTheme.Light" parent="BaseAppTheme.Light">

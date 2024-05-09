@@ -372,4 +372,9 @@
     <string name="_not_available_because_legacy_rendering_is_enabled_">(not available because legacy rendering is enabled)</string>
     <string name="___files_installed_">(%d files installed)</string>
     <string name="show_footnotes_at_bottom_of_page">Show footnotes at bottom of page</string>
+    <string name="copy_to_clipboard">Copy to clipboard</string>
+    <string name="share">Share</string>
+    <string name="translate">Translate</string>
+    <string name="the_text_is_not_yet_selected">The text is not yet selected</string>
+    <string name="stick_to_word_boundaries">Stick to word boundaries</string>
 </resources>

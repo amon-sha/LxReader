@@ -355,4 +355,9 @@
     <string name="_not_available_because_legacy_rendering_is_enabled_">(недоступно, так как включен устаревший рендеринг)</string>
     <string name="___files_installed_">(Установлено %d файл(а,ов))</string>
     <string name="show_footnotes_at_bottom_of_page">Показывать сноски внизу страницы</string>
+    <string name="copy_to_clipboard">Копировать в буфер обмена</string>
+    <string name="share">Поделиться</string>
+    <string name="translate">Перевести</string>
+    <string name="the_text_is_not_yet_selected">Текст ещё не выделен</string>
+    <string name="stick_to_word_boundaries">Прилипать к границам слов</string>
 </resources>

@@ -204,6 +204,14 @@ class ReaderActivity : AppCompatActivity() {
             showBookInfoImpl(bookInfo)
         }
 
+        override fun copyBookQuote(bookInfo: BookInfo, quote: String) {
+            // TODO: implement copyBookQuote
+        }
+
+        override fun shareBookQuote(bookInfo: BookInfo, quote: String) {
+            // TODO: implement shareBookQuote
+        }
+
         override fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo? {
             val destDir = getDir("books", MODE_PRIVATE)
             return Utils.saveBookDataToFile(destDir, bookInfo, data)

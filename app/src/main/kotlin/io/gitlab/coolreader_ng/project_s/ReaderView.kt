@@ -196,6 +196,7 @@ class ReaderView : SurfaceView, Recyclable {
     private lateinit var mBookmarksPopup: BookmarksPopup
     private lateinit var mStylePanelPopup: StylePanelPopup
     private lateinit var mReaderMenuPopup: ReaderMenuPopup
+    private lateinit var mSelectionPanelPopup: SelectionPanelPopup
     private var mShowBattery = true
     private var mShowTime = true
     private var mSettings = SRProperties()
@@ -213,7 +214,7 @@ class ReaderView : SurfaceView, Recyclable {
 
     /// Animation is in progress
     private val isAnimationInProgress: Boolean
-        get() = if (null != mAnimationThread) mAnimationThread!!.isAnimationActive else false
+        get() = mAnimationThread?.isAnimationActive == true
 
     // Reader View customizable options
     private var mAnimationAllowed = true
@@ -249,6 +250,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mInSelectionMode = false
     private var mSelectionStart = Point()
     private var mSelectionEnd = Point()
+    private var mSelectionStickyWordBoundaries = false
     private var mSelectionGestureCompleted = false
     private var mCurrentSelection: Selection? = null
     private var mTextSelectHandleLeftDrawable: Drawable? = null
@@ -313,7 +315,6 @@ class ReaderView : SurfaceView, Recyclable {
                         mSelectionEnd.y = e.y.toInt()
                         updateSelection(mSelectionStart, mSelectionEnd, true, true)
                         mSelectionGestureCompleted = true
-                        mInSelectionMode = false
                     }
                 } else {
                     mCurrentSelection?.let {
@@ -326,6 +327,7 @@ class ReaderView : SurfaceView, Recyclable {
                     if (null != action)
                         processReaderAction(action)
                 }
+                mInSelectionMode = false
             }
         }
 
@@ -450,7 +452,18 @@ class ReaderView : SurfaceView, Recyclable {
                                                 }
                                             }
                                         }
-                                    } else null)
+                                    } else {
+                                        {
+                                            synchronized(mAnimationLocker) {
+                                                // nullify to not prevent asyncDraw()
+                                                mCurrentAnimation = null
+                                            }
+                                            mCurrentSelection?.let {
+                                                if (it.isNotEmpty)
+                                                    asyncDrawPage()
+                                            }
+                                        }
+                                    })
                             }
                         }
                     }
@@ -509,7 +522,12 @@ class ReaderView : SurfaceView, Recyclable {
                 val newStartY =
                     e2.y.toInt() - (e1.y - mTextSelectionLeftHandleStartPos.y + 3).roundToInt()
                 mSelectionStart.y = newStartY
-                updateSelection(mSelectionStart, mSelectionEnd, false, false)
+                updateSelection(
+                    mSelectionStart,
+                    mSelectionEnd,
+                    mSelectionStickyWordBoundaries,
+                    false
+                )
                 return true
             } else if (mTextSelectionIsDraggingRightHandle) {
                 val newEndX =
@@ -518,7 +536,12 @@ class ReaderView : SurfaceView, Recyclable {
                     e2.y.toInt() - (e1.y - mTextSelectionRightHandleStartPos.y + 3).roundToInt()
                 mSelectionEnd.x = newEndX
                 mSelectionEnd.y = newEndY
-                updateSelection(mSelectionStart, mSelectionEnd, false, false)
+                updateSelection(
+                    mSelectionStart,
+                    mSelectionEnd,
+                    mSelectionStickyWordBoundaries,
+                    false
+                )
                 return true
             }
             if (mInSelectionMode) {
@@ -880,8 +903,18 @@ class ReaderView : SurfaceView, Recyclable {
                                             }
                                         }
                                     }
-                                } else
-                                    null)
+                                } else {
+                                    {
+                                        synchronized(mAnimationLocker) {
+                                            // nullify to not prevent asyncDraw()
+                                            mCurrentAnimation = null
+                                        }
+                                        mCurrentSelection?.let {
+                                            if (it.isNotEmpty)
+                                                asyncDrawPage()
+                                        }
+                                    }
+                                })
                         }
                     }
                 }
@@ -1633,6 +1666,53 @@ class ReaderView : SurfaceView, Recyclable {
         val readerMenuView = layoutInflater.inflate(R.layout.reader_menu, null)
         mReaderMenuPopup = ReaderMenuPopup(this, readerMenuView)
 
+        val selectionPanelView = layoutInflater.inflate(R.layout.selection_panel, null)
+        mSelectionPanelPopup = SelectionPanelPopup(this, selectionPanelView)
+        mSelectionPanelPopup.selectionPanelListener =
+            object : SelectionPanelPopup.SelectionPanelListener {
+                override fun onStickToWordBoundary(value: Boolean) {
+                    mSelectionStickyWordBoundaries = value
+                }
+
+                override fun onCopyToClipboard() {
+                    mCurrentSelection?.let { sel ->
+                        mBookInfo?.let { bi ->
+                            val text = sel.text
+                            if (!text.isNullOrEmpty()) {
+                                activityControl?.copyBookQuote(bi, text)
+                            }
+                        }
+                    }
+                    clearSelection()
+                }
+
+                override fun onShare() {
+                    mCurrentSelection?.let { sel ->
+                        mBookInfo?.let { bi ->
+                            val text = sel.text
+                            if (!text.isNullOrEmpty()) {
+                                activityControl?.shareBookQuote(bi, text)
+                            }
+                        }
+                    }
+                    clearSelection()
+                }
+
+                override fun onNewBookmark() {
+                    // TODO implement onNewBookmark
+                    clearSelection()
+                }
+
+                override fun onOpenDictionary() {
+                    // TODO implement onOpenDictionary
+                    clearSelection()
+                }
+
+                override fun onCancel() {
+                    clearSelection()
+                }
+            }
+
         // Setting up some default properties
         setAnimationAllowed(true)
         mPageAnimationType = PageAnimationType.Paper
@@ -1660,6 +1740,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mSystemGestureExclusionRects.clear()
                 }
                 updateSystemGestureExclusionRects()
+                mSelectionPanelPopup.hide()
             }
 
             override fun fail(e: Exception) {
@@ -1696,6 +1777,7 @@ class ReaderView : SurfaceView, Recyclable {
             }
 
             override fun done() {
+                var active = false
                 mCurrentSelection?.let {
                     if (it.isNotEmpty) {
                         mSelectionStart.x = it.startHandleWndPos.x
@@ -1706,9 +1788,10 @@ class ReaderView : SurfaceView, Recyclable {
                             if (prevText != it.text)
                                 performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE)
                         }
-                        // TODO: show/update text selection panel
+                        active = true
                     }
                 }
+                showSelectionPanel(active)
                 if (isUpdateEnd) {
                     val text = mCurrentSelection?.text
                     if (text?.isNotEmpty() == true) {
@@ -1859,6 +1942,16 @@ class ReaderView : SurfaceView, Recyclable {
         if (oldReaderMenuPopup.isShowing) {
             oldReaderMenuPopup.hide()
             mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+        }
+
+        val oldSelectionPanelPopup = mSelectionPanelPopup
+        val selectionPanelListener = oldSelectionPanelPopup.selectionPanelListener
+        val selectionPanelView = layoutInflater.inflate(R.layout.selection_panel, null)
+        mSelectionPanelPopup = SelectionPanelPopup(this, selectionPanelView)
+        mSelectionPanelPopup.selectionPanelListener = selectionPanelListener
+        if (oldSelectionPanelPopup.isShowing) {
+            oldSelectionPanelPopup.hide()
+            mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
         }
     }
 
@@ -2178,7 +2271,7 @@ class ReaderView : SurfaceView, Recyclable {
             log.error("animation thread is not created!")
             return
         }
-        log.debug("animatePageFlip(): dir=$dir")
+        log.debug("animatePageTurn(): dir=$dir")
         if (isAnimationUsed) {
             log.debug("other animation already in progress!")
             return
@@ -2751,6 +2844,10 @@ class ReaderView : SurfaceView, Recyclable {
             mReaderMenuPopup.hide()
             return true
         }
+        if (mSelectionPanelPopup.isShowing) {
+            mSelectionPanelPopup.hide()
+            return true
+        }
         // TODO: close/hide other popup windows (style dialog, etc.)
         if (mInSelectionMode || null != mCurrentSelection) {
             mInSelectionMode = false
@@ -2944,9 +3041,8 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_SHOW_DICTIONARY -> {}    // TODO: implement this
             ReaderCommand.DCMD_OPEN_PREVIOUS_BOOK -> {} // TODO: implement this
             ReaderCommand.DCMD_BOOK_INFO -> mBookInfo?.let {
-                if (mBookOpened) activityControl?.showBookInfo(
-                    it
-                )
+                if (mBookOpened)
+                    activityControl?.showBookInfo(it)
             }
 
             ReaderCommand.DCMD_USER_MANUAL -> {}    // TODO: implement this
@@ -2969,15 +3065,24 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_TOGGLE_TITLEBAR -> {}    // TODO: implement this
             ReaderCommand.DCMD_SHOW_POSITION_INFO_POPUP -> {}   // TODO: implement this
             ReaderCommand.DCMD_TOGGLE_SELECTION_MODE -> {
-                if (!mInSelectionMode) {
-                    // TODO: show selection panel
+                val hasSelection = mCurrentSelection?.isNotEmpty == true
+                if (!hasSelection) {
                     mCurrentSelection = Selection()
                     mInSelectionMode = true
+                    showSelectionPanel(false)
                 } else {
                     clearSelection()
-                    mInSelectionMode = false
                     mTextSelectionIsDraggingLeftHandle = false
                     mTextSelectionIsDraggingRightHandle = false
+                }
+            }
+
+            ReaderCommand.DCMD_START_SELECTION -> {
+                val hasSelection = mCurrentSelection?.isNotEmpty == true
+                if (!hasSelection) {
+                    mCurrentSelection = Selection()
+                    mInSelectionMode = true
+                    showSelectionPanel(false)
                 }
             }
 
@@ -3405,6 +3510,11 @@ class ReaderView : SurfaceView, Recyclable {
 
     private fun showReaderMenuPanel() {
         mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+    }
+
+    private fun showSelectionPanel(active: Boolean) {
+        mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
+        mSelectionPanelPopup.isSelectionActive = active
     }
 
     fun redraw() {
