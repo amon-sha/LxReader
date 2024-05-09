@@ -239,9 +239,10 @@ object ReaderActionRegistry {
     val START_SELECTION =
         ReaderAction(
             "START_SELECTION",
-            R.string.action_toggle_selection_mode,
+            R.string.action_select_text,
             ReaderCommand.DCMD_START_SELECTION,
-            0
+            0,
+            R.drawable.ic_action_select_text
         )
 
     @JvmField
@@ -249,7 +250,8 @@ object ReaderActionRegistry {
         "TOGGLE_SELECTION_MODE",
         R.string.action_toggle_selection_mode,
         ReaderCommand.DCMD_TOGGLE_SELECTION_MODE,
-        0
+        0,
+        R.drawable.ic_action_select_text
     )
 
     @JvmField
