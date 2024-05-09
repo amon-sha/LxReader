@@ -12,6 +12,11 @@
         android:title="@string/action_bookmarks"
         app:showAsAction="never" />
     <item
+        android:id="@+id/text_selection"
+        android:icon="@drawable/ic_action_select_text"
+        android:title="@string/select_text"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/toggle_fullscreen"
         android:icon="@drawable/ic_action_fullscreen"
         android:title="@string/action_toggle_fullscreen"

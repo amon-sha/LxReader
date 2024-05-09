@@ -1760,6 +1760,7 @@ class ReaderActivity : AppCompatActivity() {
             R.id.goto_ -> action = ReaderActionRegistry.SHOW_GO_PANEL
             R.id.bookmarks -> action = ReaderActionRegistry.BOOKMARKS
             R.id.toggle_fullscreen -> action = ReaderActionRegistry.TOGGLE_FULLSCREEN
+            R.id.text_selection -> action = ReaderActionRegistry.START_SELECTION
             //R.id.search -> action = ReaderActionRegistry.SEARCH
             R.id.library -> {
                 openLibraryImpl(1)
