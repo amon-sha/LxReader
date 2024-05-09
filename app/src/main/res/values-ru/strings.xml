@@ -360,4 +360,6 @@
     <string name="translate">Перевести</string>
     <string name="the_text_is_not_yet_selected">Текст ещё не выделен</string>
     <string name="stick_to_word_boundaries">Прилипать к границам слов</string>
+    <string name="quote_from__">Цитата из %s</string>
+    <string name="quote_copied_from__">Скопирована цитата из %s</string>
 </resources>

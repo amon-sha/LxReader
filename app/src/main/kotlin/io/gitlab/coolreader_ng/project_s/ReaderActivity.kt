@@ -26,6 +26,8 @@ package io.gitlab.coolreader_ng.project_s
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -205,7 +207,15 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         override fun copyBookQuote(bookInfo: BookInfo, quote: String) {
-            // TODO: implement copyBookQuote
+            val title =
+                bookInfo.title ?: (bookInfo.fileInfo.fileName ?: getString(R.string.untitled))
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = ClipData.newPlainText(getString(R.string.quote_from__, title), quote)
+            clipboard.setPrimaryClip(clip)
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+                // Only show a toast for Android 12 and lower.
+                showToast(R.string.quote_copied_from__, title)
+            }
         }
 
         override fun shareBookQuote(bookInfo: BookInfo, quote: String) {

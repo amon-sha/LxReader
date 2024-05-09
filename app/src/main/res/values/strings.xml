@@ -377,4 +377,6 @@
     <string name="translate">Translate</string>
     <string name="the_text_is_not_yet_selected">The text is not yet selected</string>
     <string name="stick_to_word_boundaries">Stick to word boundaries</string>
+    <string name="quote_from__">Quote from %s</string>
+    <string name="quote_copied_from__">Quote copied from %s</string>
 </resources>
