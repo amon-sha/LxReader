@@ -601,6 +601,27 @@ class LVDocViewWrapper {
         }
     }
 
+    /**
+     * Sets bookmarks for the currently open document/book.
+     * @param bookInfo book info with bookmarks that need to be set
+     */
+    fun setBookmarks(bookInfo: BookInfo) {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        val count = bookInfo.bookmarkCount
+        val bookmarks = if (count > 0) {
+            Array(count) { i -> bookInfo.getBookmark(i) }
+        } else {
+            null
+        }
+        synchronized(mSyncObject) {
+            setBookmarks_native(mNativeDataPointer, bookmarks)
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -691,6 +712,8 @@ class LVDocViewWrapper {
 
     private external fun clearSelection_native(instance: Long)
     private external fun docToWindowPoint_native(instance: Long, dst: Point, src: Point)
+
+    private external fun setBookmarks_native(instance: Long, bookmarks: Array<Bookmark>?)
 
     companion object {
         private val log = SRLog.create("doc")

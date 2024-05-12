@@ -306,6 +306,15 @@ JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_docToWindowPoint_1native
         (JNIEnv *env_, jobject, jlong, jobject, jobject);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setBookmarks_native
+ * Signature: (J[Lio/gitlab/coolreader_ng/project_s/Bookmark;)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setBookmarks_1native
+        (JNIEnv *env, jobject, jlong, jobjectArray);
+
 #ifdef __cplusplus
 }
 #endif

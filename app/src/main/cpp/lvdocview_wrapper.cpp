@@ -840,6 +840,48 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_docToWindowPoint_1nati
     dstPoint_y.set(point.y);
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setBookmarks_native
+ * Signature: (J[Lio/gitlab/coolreader_ng/project_s/Bookmark;)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setBookmarks_1native
+        (JNIEnv *env_, jobject, jlong instance, jobjectArray jbookmarks) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("docToWindowPoint_native: document is not opened");
+        return;
+    }
+    LVPtrVector<CRBookmark> bookmarks;
+    if (nullptr != jbookmarks) {
+        jsize len = env_->GetArrayLength(jbookmarks);
+        for (int i = 0; i < len; i++) {
+            jobject obj = env_->GetObjectArrayElement(jbookmarks, i);
+            CRObjectAccessor bmkAcc(env_, obj);
+            CRIntField type(bmkAcc, "type");
+            CRIntField percent(bmkAcc, "percent");
+            CRStringField startPos(bmkAcc, "startPos");
+            CRStringField endPos(bmkAcc, "endPos");
+            CRStringField titleText(bmkAcc, "titleText");
+            CRStringField posText(bmkAcc, "posText");
+            CRStringField commentText(bmkAcc, "commentText");
+            CRLongField timestamp(bmkAcc, "timeStamp");
+            CRBookmark *bookmark = new CRBookmark(startPos.get(), endPos.get());
+            bookmark->setType(type.get());
+            bookmark->setPercent(percent.get());
+            bookmark->setTitleText(titleText.get());
+            bookmark->setPosText(posText.get());
+            bookmark->setCommentText(commentText.get());
+            bookmark->setTimestamp((time_t) (timestamp.get() / 1000));
+            bookmarks.add(bookmark);
+            env_->DeleteLocalRef(obj);
+        }
+    }
+    docView->setBookmarkList(bookmarks);
+}
+
 #ifdef __cplusplus
 }
 #endif

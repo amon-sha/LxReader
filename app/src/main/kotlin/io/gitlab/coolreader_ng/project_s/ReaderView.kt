@@ -1216,6 +1216,7 @@ class ReaderView : SurfaceView, Recyclable {
                 success = mDoc.loadDocument(mmPathNameWA)
             }
             if (success) {
+                mDoc.setBookmarks(bookInfo)
                 // get title, authors, genres, language, etc.
                 log.verbose("updating loaded book info")
                 updateBookInfo(true)
@@ -1302,8 +1303,6 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             })
             // TODO: set book cover as screensaver on e-ink
-            // TODO: implement & uncomment
-            //highlightBookmarks()
             hideProgress()
             asyncDrawPage()
             //mActivity.showReader()
@@ -1638,12 +1637,18 @@ class ReaderView : SurfaceView, Recyclable {
 
             override fun onBookmarkChanged(bookmarks: List<Bookmark>) {
                 // Sync new bookmarks with mBookInfo
-                val lastPos = mBookInfo?.lastPosition
-                mBookInfo?.setBookmarks(bookmarks)
-                if (null != lastPos)
-                    mBookInfo?.addBookmark(lastPos)
+                mBookInfo?.let {
+                    val lastPos = it.lastPosition
+                    it.setBookmarks(bookmarks)
+                    if (null != lastPos)
+                        it.addBookmark(lastPos)
+                    BackgroundThread.postBackground {
+                        mDoc.setBookmarks(it)
+                        invalidateImageCache()
+                        asyncDrawPage()
+                    }
+                }
                 saveCurrentBookInfo()
-                // TODO: update/highlight bookmarks
             }
         }
 
@@ -1714,7 +1719,11 @@ class ReaderView : SurfaceView, Recyclable {
                                 activityControl?.showNewBookmarkFragment(bm) {
                                     if (bi.addBookmark(bm)) {
                                         saveCurrentBookInfo()
-                                        // TODO: update view: highlight new bookmark
+                                        BackgroundThread.postBackground {
+                                            mDoc.setBookmarks(bi)
+                                            invalidateImageCache()
+                                            asyncDrawPage()
+                                        }
                                     }
                                 }
                             }
