@@ -19,7 +19,6 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
@@ -167,14 +166,10 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                     holder.titleTextView.setHyphenatedText(mLangTag, item.titleText)
                     holder.posTextView.setHyphenatedText(mLangTag, item.posText)
                     if (Bookmark.TYPE_CORRECTION == item.type) {
-                        holder.titleTextView.visibility = View.GONE
                         holder.posTextView.paintFlags =
                             holder.posTextView.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                         holder.commentView.setHyphenatedText(mLangTag, item.commentText)
-                        holder.commentView.setTypeface(null, Typeface.BOLD)
                     } else if (Bookmark.TYPE_COMMENT == item.type) {
-                        holder.titleTextView.visibility = View.GONE
-                        holder.posTextView.setTypeface(null, Typeface.BOLD)
                         holder.commentView.visibility = View.GONE
                     } else {
                         // position
@@ -392,6 +387,14 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                         override fun onLongPressed(index: Int) {
                             // Toggle selection mode
                             isSelectionMode = !isSelectionMode
+                            if (isSelectionMode) {
+                                val item =
+                                    if (index >= 0 && index < mBookmarks.size) mBookmarks[index] else null
+                                if (null != item) {
+                                    item.viewProps.selected = true
+                                    mAdapter.notifyItemChanged(index)
+                                }
+                            }
                         }
                     }
             })
