@@ -240,6 +240,10 @@ class ReaderActivity : AppCompatActivity() {
             }, null))
         }
 
+        override fun showNewBookmarkFragment(bookmark: Bookmark, onAddCallback: (() -> Unit)?) {
+            showNewBookmarkFragmentImpl(bookmark, onAddCallback)
+        }
+
         override fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo? {
             val destDir = getDir("books", MODE_PRIVATE)
             return Utils.saveBookDataToFile(destDir, bookInfo, data)
@@ -1596,6 +1600,35 @@ class ReaderActivity : AppCompatActivity() {
         dialogFragment.arguments = args
         if (mIsLargeLayout) {
             dialogFragment.show(supportFragmentManager, "bookInfo")
+        } else {
+            val transaction = supportFragmentManager.beginTransaction()
+            transaction.setReorderingAllowed(true)
+            //transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            transaction.add(R.id.substituteFragmentView, dialogFragment)
+                .addToBackStack(null)
+            transaction.commit()
+        }
+    }
+
+    private fun showNewBookmarkFragmentImpl(
+        bookmark: Bookmark,
+        onAddCallback: (() -> Unit)? = null
+    ) {
+        val dialogFragment = NewBookmarkDialogFragment(bookmark)
+        dialogFragment.onActionsListener = object : NewBookmarkDialogFragment.OnActionsListener {
+            override fun onAddBookmark(bookmark: Bookmark) {
+                onAddCallback?.invoke()
+            }
+        }
+        val args = Bundle()
+        args.putBoolean("asDialog", mIsLargeLayout)
+        args.putInt(
+            "toolbar",
+            settings.getInt(PropNames.App.TOOLBAR_LOCATION, PropNames.App.TOOLBAR_LOCATION_NONE)
+        )
+        dialogFragment.arguments = args
+        if (mIsLargeLayout) {
+            dialogFragment.show(supportFragmentManager, "bookmark")
         } else {
             val transaction = supportFragmentManager.beginTransaction()
             transaction.setReorderingAllowed(true)

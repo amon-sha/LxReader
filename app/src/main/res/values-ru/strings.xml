@@ -362,4 +362,9 @@
     <string name="stick_to_word_boundaries">Прилипать к границам слов</string>
     <string name="quote_from__">Цитата из %s</string>
     <string name="quote_copied_from__">Скопирована цитата из %s</string>
+    <string name="comment_on_the_bookmark">Комментарий к закладке</string>
+    <string name="selection_text">Текст выделения</string>
+    <string name="comment">Комментарий</string>
+    <string name="correction">Исправление</string>
+    <string name="add">Добавить</string>
 </resources>

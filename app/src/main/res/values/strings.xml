@@ -379,4 +379,9 @@
     <string name="stick_to_word_boundaries">Stick to word boundaries</string>
     <string name="quote_from__">Quote from %s</string>
     <string name="quote_copied_from__">Quote copied from %s</string>
+    <string name="comment_on_the_bookmark">Comment on the bookmark</string>
+    <string name="selection_text">Selection text</string>
+    <string name="comment">Comment</string>
+    <string name="correction">Correction</string>
+    <string name="add">Add</string>
 </resources>

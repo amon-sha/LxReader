@@ -1699,7 +1699,27 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun onNewBookmark() {
-                    // TODO implement onNewBookmark
+                    mCurrentSelection?.let { sel ->
+                        mBookInfo?.let { bi ->
+                            val text = sel.text
+                            if (!text.isNullOrEmpty()) {
+                                val bm = Bookmark()
+                                bm.type = Bookmark.TYPE_COMMENT
+                                bm.startPos = sel.startXPtr
+                                bm.endPos = sel.endXPtr
+                                bm.titleText = sel.chapter
+                                bm.posText = text
+                                bm.percent = sel.percent
+                                bm.readingTime = bookReadingDuration
+                                activityControl?.showNewBookmarkFragment(bm) {
+                                    if (bi.addBookmark(bm)) {
+                                        saveCurrentBookInfo()
+                                        // TODO: update view: highlight new bookmark
+                                    }
+                                }
+                            }
+                        }
+                    }
                     clearSelection()
                 }
 
