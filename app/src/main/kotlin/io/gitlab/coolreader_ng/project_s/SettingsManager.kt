@@ -371,6 +371,7 @@ class SettingsManager(var context: Context) {
             PropNames.Engine.PROP_FALLBACK_FONT_FACES to "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; Noto Sans Arabic UI; Noto Sans Devanagari UI; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS",
             PropNames.Engine.PROP_PAGE_VIEW_MODE to "1",
             PropNames.Engine.PROP_FOOTNOTES to "1",
+            PropNames.Engine.PROP_HIGHLIGHT_COMMENT_BOOKMARKS to "1",
             PropNames.App.PAGE_ANIM_TYPE to "${ReaderView.PageAnimationType.Slide.ordinal}",
             PropNames.App.DOUBLE_TAP_SELECTION to "0",
             PropNames.App.DOUBLE_TAP_ACTIONS to "0",

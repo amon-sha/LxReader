@@ -61,6 +61,13 @@
             app:title="@string/fallback_fonts"
             app:useSimpleSummaryProvider="true" />
 
+        <ListPreference
+            app:entries="@array/show_bookmarks_titles"
+            app:entryValues="@array/show_bookmarks_values"
+            app:iconSpaceReserved="false"
+            app:key="pref_show_bookmarks"
+            app:title="Displaying bookmarks"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory

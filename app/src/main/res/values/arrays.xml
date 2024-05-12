@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string-array name="text_shaping">
         <item>@string/fast_rendering</item>
         <item>@string/full_features</item>
@@ -79,7 +79,7 @@
         <item>1</item>
         <item>2</item>
     </string-array>
-    <string-array name="screen_lock_titles" >
+    <string-array name="screen_lock_titles">
         <item>@string/as_in_the_system</item>
         <item>@string/_1_min</item>
         <item>@string/_2_min</item>
@@ -87,12 +87,22 @@
         <item>@string/_4_min</item>
         <item>@string/_5_min</item>
     </string-array>
-    <string-array name="screen_lock_values" >
+    <string-array name="screen_lock_values">
         <item>0</item>
         <item>1</item>
         <item>2</item>
         <item>3</item>
         <item>4</item>
         <item>5</item>
+    </string-array>
+    <string-array name="show_bookmarks_titles">
+        <item>@string/none</item>
+        <item>@string/highlighting</item>
+        <item>@string/underline</item>
+    </string-array>
+    <string-array name="show_bookmarks_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
     </string-array>
 </resources>

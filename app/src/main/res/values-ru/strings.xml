@@ -71,7 +71,7 @@
     <string name="progress_percents">%d %%</string>
     <string name="old_paper2">Старая бумага 2</string>
     <string name="old_paper2_portrait">Old paper 2 (portrait)</string>
-    <string name="solid_color">сплошной цвет</string>
+    <string name="solid_color">Одноцветный</string>
     <string name="action_contents">Содержкание</string>
     <string name="action_settings">Настройки</string>
     <string name="tree_item_state">Состояние элемента дерева (развернуто/свернуто)</string>
@@ -367,4 +367,6 @@
     <string name="comment">Комментарий</string>
     <string name="correction">Исправление</string>
     <string name="add">Добавить</string>
+    <string name="highlighting">Выделение цветом</string>
+    <string name="underline">Подчеркивание</string>
 </resources>

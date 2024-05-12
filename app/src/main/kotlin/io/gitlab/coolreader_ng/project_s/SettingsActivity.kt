@@ -89,6 +89,9 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_FALLBACK_FONTS -> res =
                     properties.getProperty(PropNames.Engine.PROP_FALLBACK_FONT_FACES, "")
 
+                PREF_KEY_SHOW_BOOKMARKS -> res =
+                    properties.getProperty(PropNames.Engine.PROP_HIGHLIGHT_COMMENT_BOOKMARKS, "1")
+
                 PREF_KEY_VIEW_MODE -> res =
                     properties.getProperty(PropNames.Engine.PROP_PAGE_VIEW_MODE, "1")
 
@@ -314,26 +317,17 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_LANG -> list.add(Pair(PropNames.App.LOCALE, value))
                 PREF_KEY_FULLSCREEN -> list.add(Pair(PropNames.App.FULLSCREEN, value))
                 PREF_KEY_TOOLBAR_POS -> list.add(Pair(PropNames.App.TOOLBAR_LOCATION, value))
-                PREF_KEY_SCREEN_ORIENTATION -> list.add(
-                    Pair(
-                        PropNames.App.SCREEN_ORIENTATION,
-                        value
-                    )
-                )
+                PREF_KEY_SCREEN_ORIENTATION ->
+                    list.add(Pair(PropNames.App.SCREEN_ORIENTATION, value))
 
-                PREF_KEY_LANDSCAPE_PAGES -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_LANDSCAPE_PAGES,
-                        value
-                    )
-                )
+                PREF_KEY_LANDSCAPE_PAGES ->
+                    list.add(Pair(PropNames.Engine.PROP_LANDSCAPE_PAGES, value))
 
-                PREF_KEY_FALLBACK_FONTS -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_FALLBACK_FONT_FACES,
-                        value
-                    )
-                )
+                PREF_KEY_FALLBACK_FONTS ->
+                    list.add(Pair(PropNames.Engine.PROP_FALLBACK_FONT_FACES, value))
+
+                PREF_KEY_SHOW_BOOKMARKS ->
+                    list.add(Pair(PropNames.Engine.PROP_HIGHLIGHT_COMMENT_BOOKMARKS, value))
 
                 PREF_KEY_VIEW_MODE -> list.add(Pair(PropNames.Engine.PROP_PAGE_VIEW_MODE, value))
                 PREF_KEY_PAGE_FLIP_ANIM_TYPE -> list.add(Pair(PropNames.App.PAGE_ANIM_TYPE, value))
@@ -376,230 +370,103 @@ class SettingsActivity : AppCompatActivity(),
                 }
 
                 PREF_KEY_SCREEN_LOCK -> list.add(Pair(PropNames.App.SCREEN_BACKLIGHT_LOCK, value))
-                PREF_KEY_GFF_SERIF_FONT -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_GENERIC_SERIF_FONT_FACE,
-                        value
-                    )
-                )
+                PREF_KEY_GFF_SERIF_FONT ->
+                    list.add(Pair(PropNames.Engine.PROP_GENERIC_SERIF_FONT_FACE, value))
 
-                PREF_KEY_GFF_SANS_SERIF_FONT -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_GENERIC_SANS_SERIF_FONT_FACE,
-                        value
-                    )
-                )
+                PREF_KEY_GFF_SANS_SERIF_FONT ->
+                    list.add(Pair(PropNames.Engine.PROP_GENERIC_SANS_SERIF_FONT_FACE, value))
 
-                PREF_KEY_GFF_CURSIVE_FONT -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_GENERIC_CURSIVE_FONT_FACE,
-                        value
-                    )
-                )
+                PREF_KEY_GFF_CURSIVE_FONT ->
+                    list.add(Pair(PropNames.Engine.PROP_GENERIC_CURSIVE_FONT_FACE, value))
 
-                PREF_KEY_GFF_FANTASY_FONT -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_GENERIC_FANTASY_FONT_FACE,
-                        value
-                    )
-                )
+                PREF_KEY_GFF_FANTASY_FONT ->
+                    list.add(Pair(PropNames.Engine.PROP_GENERIC_FANTASY_FONT_FACE, value))
 
-                PREF_KEY_GFF_MONOSPACE_FONT -> list.add(
-                    Pair(
-                        PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE,
-                        value
-                    )
-                )
+                PREF_KEY_GFF_MONOSPACE_FONT ->
+                    list.add(Pair(PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE, value))
 
                 PREF_KEY_DEBUG_ENABLE_LOG -> list.add(Pair(PropNames.App.LOGGING_ALWAYS, value))
-                PREF_KEY_TSA_ST_0 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_0 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0", value))
 
-                PREF_KEY_TSA_ST_1 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "1",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_1 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "1", value))
 
-                PREF_KEY_TSA_ST_2 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "2",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_2 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "2", value))
 
-                PREF_KEY_TSA_ST_3 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "3",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_3 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "3", value))
 
-                PREF_KEY_TSA_ST_4 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "4",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_4 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "4", value))
 
-                PREF_KEY_TSA_ST_5 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "5",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_5 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "5", value))
 
-                PREF_KEY_TSA_ST_6 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "6",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_6 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "6", value))
 
-                PREF_KEY_TSA_ST_7 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "7",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_7 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "7", value))
 
-                PREF_KEY_TSA_ST_8 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "8",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_ST_8 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "8", value))
 
-                PREF_KEY_TSA_LT_0 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.0",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_0 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.0", value))
 
-                PREF_KEY_TSA_LT_1 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.1",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_1 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.1", value))
 
-                PREF_KEY_TSA_LT_2 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.2",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_2 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.2", value))
 
-                PREF_KEY_TSA_LT_3 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.3",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_3 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.3", value))
 
-                PREF_KEY_TSA_LT_4 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.4",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_4 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.4", value))
 
-                PREF_KEY_TSA_LT_5 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.5",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_5 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.5", value))
 
-                PREF_KEY_TSA_LT_6 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.6",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_6 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.6", value))
 
-                PREF_KEY_TSA_LT_7 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.7",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_7 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.7", value))
 
-                PREF_KEY_TSA_LT_8 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.8",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_LT_8 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "long.8", value))
 
-                PREF_KEY_TSA_DT_0 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.0",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_0 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.0", value))
 
-                PREF_KEY_TSA_DT_1 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.1",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_1 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.1", value))
 
-                PREF_KEY_TSA_DT_2 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.2",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_2 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.2", value))
 
-                PREF_KEY_TSA_DT_3 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.3",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_3 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.3", value))
 
-                PREF_KEY_TSA_DT_4 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.4",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_4 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.4", value))
 
-                PREF_KEY_TSA_DT_5 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.5",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_5 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.5", value))
 
-                PREF_KEY_TSA_DT_6 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.6",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_6 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.6", value))
 
-                PREF_KEY_TSA_DT_7 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.7",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_7 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.7", value))
 
-                PREF_KEY_TSA_DT_8 -> list.add(
-                    Pair(
-                        PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8",
-                        value
-                    )
-                )
+                PREF_KEY_TSA_DT_8 ->
+                    list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8", value))
+
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
             }
@@ -819,6 +686,7 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_GFF_FANTASY_FONT = "pref_gff_fantasy_font"
         const val PREF_KEY_GFF_MONOSPACE_FONT = "pref_gff_monospace_font"
         const val PREF_KEY_FALLBACK_FONTS = "pref_fallback_fonts"
+        const val PREF_KEY_SHOW_BOOKMARKS = "pref_show_bookmarks"
         const val PREF_KEY_VIEW_MODE = "pref_viewMode"
         const val PREF_KEY_PAGE_FLIP_ANIM_TYPE = "pref_page_flip_anim_type"
         const val PREF_KEY_DOUBLE_TAP_MODE = "pref_dbltap_mode"
