@@ -39,8 +39,11 @@ import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
 import android.util.DisplayMetrics
+import android.view.Menu
 import android.view.WindowManager
 import androidx.annotation.ColorInt
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.forEach
 import androidx.recyclerview.widget.RecyclerView
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -870,5 +873,22 @@ object Utils {
         }
         drawable.bounds = backupBounds
         return area
+    }
+
+    fun applyToolBarColorForMenu(context: Context, menu: Menu) {
+        val a = context.obtainStyledAttributes(intArrayOf(R.attr.toolbarButtonColor))
+        val toolbarButtonColor = a.getColorStateList(0)
+        a.recycle()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            menu.forEach { item -> item.setIconTintList(toolbarButtonColor) }
+        } else {
+            menu.forEach { item ->
+                item.icon?.let {
+                    val drawable = DrawableCompat.wrap(it)
+                    DrawableCompat.setTintList(drawable, toolbarButtonColor)
+                    item.icon = drawable
+                }
+            }
+        }
     }
 }
