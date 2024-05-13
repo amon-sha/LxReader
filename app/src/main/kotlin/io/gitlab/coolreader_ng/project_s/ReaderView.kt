@@ -1758,7 +1758,12 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun onOpenDictionary() {
-                    // TODO implement onOpenDictionary
+                    mCurrentSelection?.let { sel ->
+                        val text = sel.text
+                        if (!text.isNullOrEmpty()) {
+                            activityControl?.openExternalDictionary(text)
+                        }
+                    }
                     clearSelection()
                 }
 

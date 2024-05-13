@@ -43,5 +43,6 @@ interface ActivityControl {
     fun openAboutDialog()
     fun openLibrary(pageNo: Int)
     fun openFileSelector()
+    fun openExternalDictionary(text: String)
     fun exitReader()
 }

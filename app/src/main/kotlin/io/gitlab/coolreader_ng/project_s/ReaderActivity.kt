@@ -299,6 +299,11 @@ class ReaderActivity : AppCompatActivity() {
             openFileSelectorImpl()
         }
 
+        override fun openExternalDictionary(text: String) {
+            // TODO: implement openExternalDictionary
+            log.debug("openExternalDictionary(): text = $text")
+        }
+
         override fun exitReader() {
             //finish()
             finishAffinity()
