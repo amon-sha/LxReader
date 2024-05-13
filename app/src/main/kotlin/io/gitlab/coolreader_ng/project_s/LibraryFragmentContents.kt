@@ -280,25 +280,7 @@ class LibraryFragmentContents(
             }
 
             override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val a =
-                        requireContext().obtainStyledAttributes(intArrayOf(R.attr.toolbarButtonColor))
-                    val colorOutline = a.getColorStateList(0)
-                    a.recycle()
-                    var count = 0
-                    menu?.let {
-                        for (i in 0 until it.size()) {
-                            val item = it.getItem(i)
-                            if (null != item.icon) {
-                                item.iconTintList = colorOutline
-                                count++
-                            }
-                        }
-                    }
-                    return count > 0
-                } else {
-                    // TODO: write fallback implementation
-                }
+                menu?.let { Utils.applyToolBarColorForMenu(requireContext(), it) }
                 return false
             }
 
