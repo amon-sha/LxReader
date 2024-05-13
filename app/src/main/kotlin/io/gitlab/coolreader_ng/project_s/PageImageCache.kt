@@ -25,7 +25,9 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Bitmap
 
+@UsedInJNI
 class PageImageCache {
+    @UsedInJNI
     @JvmField
     var bitmap: Bitmap? = null
 

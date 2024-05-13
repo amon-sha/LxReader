@@ -415,12 +415,13 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getArchiveItems_1nati
                         if (nullptr != jFileName) {
                             // TODO: uncomment exceptions handling after testing...
                             //env->ExceptionClear();
-                            jobject jtriplet = env->NewObject(pjcTriplet, pjmTriplet_Ctor,
-                                                              jFileName,
-                                                              env.toJavaLong(
-                                                                      (lInt64) item->GetSize()),
-                                                              env.toJavaLong(
-                                                                      (lInt64) item->GetPackSize()));
+                            jobject jtriplet = env->NewObject(
+                                    pjcTriplet,
+                                    pjmTriplet_Ctor,
+                                    jFileName,
+                                    env.toJavaLong((lInt64) item->GetSize()),
+                                    env.toJavaLong((lInt64) item->GetPackSize())
+                            );
                             //if (env->ExceptionCheck() == JNI_TRUE)
                             //    env->ExceptionClear();
                             //else {

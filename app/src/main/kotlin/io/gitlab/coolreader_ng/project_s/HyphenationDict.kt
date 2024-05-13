@@ -25,15 +25,23 @@ package io.gitlab.coolreader_ng.project_s
 
 import java.io.File
 
+@UsedInJNI
 data class HyphenationDict(
+    @UsedInJNI
     val code: String,
+    @UsedInJNI
     val type: Int,
+    @UsedInJNI
     val resourceId: Int,
+    @UsedInJNI
     val name: String,       // Human readable language name (English)
+    @UsedInJNI
     val languages: Array<LanguageItem>,
+    @UsedInJNI
     val isHidden: Boolean
 ) {
     // Skip this property in auto generated methods
+    @UsedInJNI
     var file: File? = null
         private set
 

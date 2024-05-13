@@ -26,7 +26,8 @@ package io.gitlab.coolreader_ng.project_s
 import android.os.Parcel
 import android.os.Parcelable
 
-class Bookmark() : Parcelable {
+@UsedInJNI
+class Bookmark @UsedInJNI constructor() : Parcelable {
     /**
      * Unique bookmark number. Does not refer to any external directories, this number is for internal use only.
      */
@@ -35,42 +36,50 @@ class Bookmark() : Parcelable {
     /**
      * Bookmark type. Code reference is present only in the program.
      */
+    @UsedInJNI
     var type = TYPE_UNSPECIFIED
 
     /**
      * The percentage read for this bookmark. In hundredths of a percent.
      */
+    @UsedInJNI
     var percent = 0
 
     /**
      * ldomXPointer to bookmark start
      */
+    @UsedInJNI
     var startPos: String? = null
 
     /**
      * ldomXPointer to bookmark end
      */
+    @UsedInJNI
     var endPos: String? = null
 
     /**
      * The name of the chapter in which this bookmark is located
      */
+    @UsedInJNI
     var titleText: String? = null
 
     /**
      * The text of the element of the book pointed to by this bookmark
      */
+    @UsedInJNI
     var posText: String? = null
 
     /**
      * Comment on this bookmark
      */
+    @UsedInJNI
     var commentText: String? = null
         private set
 
     /**
      * Bookmark creation time (timestamp)
      */
+    @UsedInJNI
     var timeStamp: Long = System.currentTimeMillis() // UTC timestamp
 
     /**
@@ -78,6 +87,7 @@ class Bookmark() : Parcelable {
      */
     var readingTime: Long = 0
 
+    @UsedInJNI
     constructor(v: Bookmark) : this() {
         id = v.id
         type = v.type

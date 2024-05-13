@@ -23,48 +23,60 @@
 
 package io.gitlab.coolreader_ng.project_s
 
-class PositionProperties constructor() : Cloneable {
+@UsedInJNI
+class PositionProperties() : Cloneable {
 
     // this position x-coordinate
+    @UsedInJNI
     var x: Int = 0
         private set
 
     // this position y-coordinate
+    @UsedInJNI
     var y: Int = 0
         private set
 
     // full document height
+    @UsedInJNI
     var fullHeight: Int = 0
         private set
 
     // page width
+    @UsedInJNI
     var pageWidth: Int = 0
         private set
 
     // page height
+    @UsedInJNI
     var pageHeight: Int = 0
         private set
 
     // Current page number (starting from 0)
+    @UsedInJNI
     var pageNo: Int = 0
         private set
 
     // Total page count
+    @UsedInJNI
     var pageCount: Int = 0
         private set
 
     // 1, 2 for page mode, 0 for scroll mode
+    @UsedInJNI
     var pageMode: Int = 0
         private set
 
     // number of non-whitespace characters per page
+    @UsedInJNI
     var charCount: Int = 0
         private set
 
     // number of images per page
+    @UsedInJNI
     var imageCount: Int = 0
         private set
 
+    @UsedInJNI
     constructor(v: PositionProperties) : this() {
         x = v.x
         y = v.y

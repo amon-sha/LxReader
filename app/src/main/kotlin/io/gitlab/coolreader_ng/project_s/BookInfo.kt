@@ -28,6 +28,7 @@ import android.os.Parcelable
 import java.io.File
 import java.util.Collections
 
+@UsedInJNI
 class BookInfo() : Parcelable {
 
     enum class ReadingStatus {
@@ -54,32 +55,38 @@ class BookInfo() : Parcelable {
     /**
      * File containing this book
      */
+    @UsedInJNI
     var fileInfo: FileInfo = FileInfo("")
         private set
 
     /**
      * Book title
      */
+    @UsedInJNI
     var title: String? = null
 
     /**
      * Book authors
      */
+    @UsedInJNI
     var authors: Set<String>? = null
 
     /**
      * Title of the book series
      */
+    @UsedInJNI
     var series: String? = null
 
     /**
      * Book number in the series.
      */
+    @UsedInJNI
     var seriesNumber: Int? = null
 
     /**
      * Keyword for EPUB or unknown genre codes for FB2
      */
+    @UsedInJNI
     var keywords: Set<String>? = null
 
     /**
@@ -95,16 +102,19 @@ class BookInfo() : Parcelable {
     /**
      * Primary language of the book (ISO-639-2 alpha2 or alpha3 or ISO-639-3).
      */
+    @UsedInJNI
     var language: String? = null
 
     /**
      * Annotation of the book and some of its parameters in an arbitrary form.
      */
+    @UsedInJNI
     var description: String? = null
 
     /**
      * book file format
      */
+    @UsedInJNI
     var format: DocumentFormat = DocumentFormat.NONE
 
     /**

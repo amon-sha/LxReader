@@ -18,4 +18,5 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+@UsedInJNI
 data class Triplet<T1, T2, T3> constructor(val field1: T1, val field2: T2, val field3: T3)

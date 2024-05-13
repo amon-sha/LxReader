@@ -23,43 +23,57 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+@UsedInJNI
 interface DocViewCallback {
     /// on starting file loading
+    @UsedInJNI
     fun onLoadFileStart(filename: String?)
 
     /// format detection finished
+    @UsedInJNI
     fun onLoadFileFormatDetected(fileFormat: DocumentFormat?): String?
 
     /// file loading is finished successfully - drawCoveTo() may be called there
+    @UsedInJNI
     fun onLoadFileEnd()
 
     /// first page is loaded from file an can be formatted for preview
+    @UsedInJNI
     fun onLoadFileFirstPagesReady()
 
     /// file progress indicator, called with values 0..100
+    @UsedInJNI
     fun onLoadFileProgress(percent: Int)
 
     /// document formatting started
+    @UsedInJNI
     fun onFormatStart()
 
     /// document formatting finished
+    @UsedInJNI
     fun onFormatEnd()
 
     /// format progress, called with values 0..100
+    @UsedInJNI
     fun onFormatProgress(percent: Int)
 
     /// format progress, called with values 0..100
+    @UsedInJNI
     fun onExportProgress(percent: Int)
 
     /// file load finiished with error
+    @UsedInJNI
     fun onLoadFileError(message: String?)
 
     /// Override to handle external links
+    @UsedInJNI
     fun onExternalLink(url: String?, nodeXPath: String?)
 
     /// Override to handle external links
+    @UsedInJNI
     fun onImageCacheClear()
 
     /// Override to handle reload request, return true if request is processed
+    @UsedInJNI
     fun onRequestReload(): Boolean
 }

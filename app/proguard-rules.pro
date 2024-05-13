@@ -131,7 +131,6 @@
 
 -keep class io.gitlab.coolreader_ng.project_s.PageImageCache {
     android.graphics.Bitmap bitmap;
-    io.gitlab.coolreader_ng.project_s.PositionProperties position;
 }
 
 -keep class io.gitlab.coolreader_ng.project_s.DocumentTOCItem {

@@ -30,9 +30,10 @@ import java.io.File
 import java.util.regex.Pattern
 import java.util.zip.ZipEntry
 
+@UsedInJNI
 class CREngineNGBinding {
 
-    enum class FontFamily(private val code: Int) {
+    enum class FontFamily(@UsedInJNI private val code: Int) {
         // In JNI, we cannot access the hidden "ordinal" field on all platforms,
         //  so we introduce our own "code" field to distinguish the values from each other.
         ANY(0),
@@ -134,6 +135,7 @@ class CREngineNGBinding {
         return res
     }
 
+    @UsedInJNI
     @SuppressWarnings("unused")        // used in jni
     fun loadHyphDictData(code: String?): ByteArray? {
         var data: ByteArray? = null
@@ -254,6 +256,7 @@ class CREngineNGBinding {
         // Current version of DOM parsing engine (See <crengine-ng>/include/lvtinydom_common.h)
         val DOM_VERSION_CURRENT: Int
 
+        @UsedInJNI
         @JvmStatic
         fun getArchiveItems(zipFileName: String?): ArrayList<ZipEntry> {
             var array: Array<Triplet<String?, Long?, Long?>?>?

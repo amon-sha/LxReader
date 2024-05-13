@@ -32,6 +32,7 @@ import java.util.Properties
  * Accessor for crengine-ng' LVDocView instance.
  * All operations on this LVDocView instance must be performed on a special 'BackgroundThread' thread.
  */
+@UsedInJNI
 class LVDocViewWrapper {
 
     enum class ContinuousOperationResult {
@@ -46,6 +47,7 @@ class LVDocViewWrapper {
     private var mWidth = 0
     private var mHeight = 0
 
+    @UsedInJNI
     @SuppressWarnings("unused") // used in jni
     private var jni_docviewCallback: DocViewCallback? = null
 

@@ -18,7 +18,10 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+@UsedInJNI
 data class LanguageItem(
+    @UsedInJNI
     val name: String,       // Human readable language name (English)
+    @UsedInJNI
     val langTag: String,    // language tag (BCP-47)
 )

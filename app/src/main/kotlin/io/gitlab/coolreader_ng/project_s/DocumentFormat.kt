@@ -23,6 +23,7 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+@UsedInJNI
 enum class DocumentFormat(
     val cssName: String,
     val cssResourceId: Int,
@@ -214,6 +215,7 @@ enum class DocumentFormat(
     }
 
     companion object {
+        @UsedInJNI
         @JvmStatic
         fun byId(i: Int): DocumentFormat {
             if (i >= 0 && i < entries.size)

@@ -23,13 +23,23 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+@UsedInJNI
 class DocumentTOCItem {
 
     // Main toc properties, filled in JNI
+    @UsedInJNI
     val level = 0
+
+    @UsedInJNI
     val page = 0
+
+    @UsedInJNI
     val percent = 0
+
+    @UsedInJNI
     val name: String? = null
+
+    @UsedInJNI
     val path: String? = null
 
     // index at its parent
@@ -68,6 +78,7 @@ class DocumentTOCItem {
         }
 
     // creates an empty child item and adds it, used in JNI
+    @UsedInJNI
     fun addEmptyChild(): DocumentTOCItem {
         if (mChildren == null)
             mChildren = ArrayList()

@@ -28,17 +28,22 @@ import android.os.Parcelable
 import java.io.File
 import java.util.zip.ZipEntry
 
+@UsedInJNI
 class FileInfo : Parcelable {
     // path to directory where file is located
+    @UsedInJNI
     var dirPath: String? = null
 
     // file name w/o path for normal file, with optional path for file inside archive
+    @UsedInJNI
     var fileName: String? = null
 
     // full path+filename
+    @UsedInJNI
     var pathName: String? = null
 
     // full file size
+    @UsedInJNI
     var size: Long = 0
 
     // File modification timestamp
@@ -46,11 +51,16 @@ class FileInfo : Parcelable {
 
     // File last access timestamp
     var lastAccessTime: Long = 0
+
+    @UsedInJNI
     var isArchive = false
     var isDirectory = false
+
+    @UsedInJNI
     var fingerprint: String? = null
 
     // archive file name with path
+    @UsedInJNI
     var archiveName: String? = null
 
     // file name inside archive, null if this object is not a file inside archive
@@ -58,6 +68,7 @@ class FileInfo : Parcelable {
         get() = if (isArchive && !isDirectory && pathName != null) pathName else null
 
     // The size of the archive, if the book file is in an archive. 0 otherwise.
+    @UsedInJNI
     var arcSize: Long = 0
 
     val isHidden: Boolean
@@ -75,6 +86,7 @@ class FileInfo : Parcelable {
         get() = if (archiveName != null) archiveName else pathName
 
     // Compressed size of the file in archive, if the book file is in an archive. 0 otherwise.
+    @UsedInJNI
     var packSize: Long = 0
 
     // username for online catalogs
