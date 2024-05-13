@@ -373,8 +373,13 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_checkBookmark_1native
         return JNI_FALSE;
     //CRLog::trace("checkBookmark_native - found bookmark of type %d", found->getType());
     CRIntField(acc, "type").set(found->getType());
+    CRIntField(acc, "percent").set(found->getPercent());
     CRStringField(acc, "startPos").set(found->getStartPos());
     CRStringField(acc, "endPos").set(found->getEndPos());
+    CRStringField(acc, "titleText").set(found->getTitleText());
+    CRStringField(acc, "posText").set(found->getPosText());
+    CRStringField(acc, "commentText").set(found->getCommentText());
+    CRLongField(acc, "timeStamp").set(found->getTimestamp() * 1000);
     return JNI_TRUE;
 }
 

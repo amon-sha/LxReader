@@ -240,8 +240,12 @@ class ReaderActivity : AppCompatActivity() {
             }, null))
         }
 
-        override fun showNewBookmarkFragment(bookmark: Bookmark, onAddCallback: (() -> Unit)?) {
-            showNewBookmarkFragmentImpl(bookmark, onAddCallback)
+        override fun showBookmarkEditFragment(
+            bookmark: Bookmark,
+            isNew: Boolean,
+            onCommitCallback: (() -> Unit)?
+        ) {
+            showBookmarkEditFragmentImpl(bookmark, isNew, onCommitCallback)
         }
 
         override fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo? {
@@ -1610,14 +1614,15 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun showNewBookmarkFragmentImpl(
+    private fun showBookmarkEditFragmentImpl(
         bookmark: Bookmark,
-        onAddCallback: (() -> Unit)? = null
+        isNew: Boolean,
+        onCommitCallback: (() -> Unit)? = null
     ) {
-        val dialogFragment = NewBookmarkDialogFragment(bookmark)
-        dialogFragment.onActionsListener = object : NewBookmarkDialogFragment.OnActionsListener {
+        val dialogFragment = BookmarkEditDialogFragment(bookmark)
+        dialogFragment.onActionsListener = object : BookmarkEditDialogFragment.OnActionsListener {
             override fun onAddBookmark(bookmark: Bookmark) {
-                onAddCallback?.invoke()
+                onCommitCallback?.invoke()
             }
         }
         val args = Bundle()
@@ -1626,6 +1631,7 @@ class ReaderActivity : AppCompatActivity() {
             "toolbar",
             settings.getInt(PropNames.App.TOOLBAR_LOCATION, PropNames.App.TOOLBAR_LOCATION_NONE)
         )
+        args.putBoolean("isEditMode", !isNew)
         dialogFragment.arguments = args
         if (mIsLargeLayout) {
             dialogFragment.show(supportFragmentManager, "bookmark")

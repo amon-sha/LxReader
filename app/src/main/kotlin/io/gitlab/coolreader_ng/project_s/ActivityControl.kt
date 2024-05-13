@@ -30,7 +30,12 @@ interface ActivityControl {
     fun showBookInfo(bookInfo: BookInfo)
     fun copyBookQuote(bookInfo: BookInfo, quote: String)
     fun shareBookQuote(bookInfo: BookInfo, quote: String)
-    fun showNewBookmarkFragment(bookmark: Bookmark, onAddCallback: (() -> Unit)? = null)
+    fun showBookmarkEditFragment(
+        bookmark: Bookmark,
+        isNew: Boolean,
+        onCommitCallback: (() -> Unit)? = null
+    )
+
     fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo?
     fun lockOrientation()
     fun unlockOrientation()

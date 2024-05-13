@@ -788,7 +788,32 @@ class ReaderView : SurfaceView, Recyclable {
                         startImageViewer(mmmImage!!)
                         completed = true
                     } else if (null != mmmBookmark) {
-                        // TODO: start bookmark edit dialog
+                        mmmBookmark?.let { bm ->
+                            mBookInfo?.let { bi ->
+                                var bi_bm: Bookmark? = null
+                                for (i in 0 until bi.bookmarkCount) {
+                                    val ibm = bi.getBookmark(i)
+                                    if (bm.equalUniqueKey(ibm))
+                                        bi_bm = ibm
+                                }
+                                if (null == bi_bm) {
+                                    bi.addBookmark(bm)
+                                    bi_bm = bm
+                                }
+                                val savedBm = Bookmark(bi_bm)
+                                activityControl?.showBookmarkEditFragment(bi_bm, false) {
+                                    if (savedBm != bi_bm) {
+                                        saveCurrentBookInfo()
+                                        BackgroundThread.postBackground {
+                                            mDoc.setBookmarks(bi)
+                                            invalidateImageCache()
+                                            asyncDrawPage()
+                                        }
+                                    }
+                                }
+                                completed = true
+                            }
+                        }
                     } else if (null != mmmLink) {
                         if (mmmLink!!.startsWith("#")) {
                             log.debug("go to $mmmLink")
@@ -1716,7 +1741,7 @@ class ReaderView : SurfaceView, Recyclable {
                                 bm.posText = text
                                 bm.percent = sel.percent
                                 bm.readingTime = bookReadingDuration
-                                activityControl?.showNewBookmarkFragment(bm) {
+                                activityControl?.showBookmarkEditFragment(bm, true) {
                                     if (bi.addBookmark(bm)) {
                                         saveCurrentBookInfo()
                                         BackgroundThread.postBackground {

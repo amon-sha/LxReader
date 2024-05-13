@@ -39,7 +39,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.google.android.material.textfield.TextInputEditText
 
-class NewBookmarkDialogFragment(private var bookmark: Bookmark? = null) : DialogFragment() {
+class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : DialogFragment() {
 
     interface OnActionsListener {
         fun onAddBookmark(bookmark: Bookmark)
@@ -59,8 +59,9 @@ class NewBookmarkDialogFragment(private var bookmark: Bookmark? = null) : Dialog
         val toolbarLocation =
             arguments?.getInt("toolbar", PropNames.App.TOOLBAR_LOCATION_NONE)
                 ?: PropNames.App.TOOLBAR_LOCATION_NONE
+        val isEditMode = arguments?.getBoolean("isEditMode") ?: false
 
-        val contentView = inflater.inflate(R.layout.newbookmark, container, false)
+        val contentView = inflater.inflate(R.layout.bookmark_edit, container, false)
 
         val appBarLayout = contentView.findViewById<AppBarLayout>(R.id.appBarLayout)
         val topAppBar = contentView.findViewById<MaterialToolbar>(R.id.topAppBar)
@@ -79,6 +80,13 @@ class NewBookmarkDialogFragment(private var bookmark: Bookmark? = null) : Dialog
         val a: TypedArray = contentView.context.obtainStyledAttributes(attrs)
         val actionBarSize = a.getDimensionPixelSize(0, 0)
         a.recycle()
+
+        if (isEditMode) {
+            topAppBar.menu.findItem(R.id.add).apply { setIcon(R.drawable.ic_action_ok) }
+            bottomAppBar.menu.findItem(R.id.add).apply { setIcon(R.drawable.ic_action_ok) }
+        }
+        Utils.applyToolBarColorForMenu(requireContext(), topAppBar.menu)
+        Utils.applyToolBarColorForMenu(requireContext(), bottomAppBar.menu)
 
         when (toolbarLocation) {
             PropNames.App.TOOLBAR_LOCATION_NONE -> {
