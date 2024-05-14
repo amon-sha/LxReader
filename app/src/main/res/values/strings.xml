@@ -386,4 +386,6 @@
     <string name="add">Add</string>
     <string name="highlighting">Highlighting</string>
     <string name="underline">Underline</string>
+    <string name="dictionary___not_installed">Dictionary \"%s\" not installed</string>
+    <string name="failed_to_start_dictionary__">Failed to start dictionary \"%s\"</string>
 </resources>

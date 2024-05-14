@@ -25,6 +25,7 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -300,8 +301,7 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         override fun openExternalDictionary(text: String) {
-            // TODO: implement openExternalDictionary
-            log.debug("openExternalDictionary(): text = $text")
+            openExternalDictionaryImpl(text)
         }
 
         override fun exitReader() {
@@ -380,6 +380,7 @@ class ReaderActivity : AppCompatActivity() {
     private val mDBServiceAccessor = DBServiceAccessor(this)
     private val mActivityControl = ReaderActivityControl()
     private var mODTOpenFileSelectorResultLauncher: ActivityResultLauncher<Intent>? = null
+    private var mExtDictionaryResultLauncher: ActivityResultLauncher<Intent>? = null
 
     override fun setTheme(resId: Int) {
         super.setTheme(resId)
@@ -562,6 +563,13 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
         }
+
+        // Register a callback to open external dictionary activity
+        mExtDictionaryResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                log.debug("external dictionary activity returns; resultCode=${it.resultCode}")
+                // TODO: implement result processing
+            }
     }
 
     override fun onPause() {
@@ -1672,6 +1680,27 @@ class ReaderActivity : AppCompatActivity() {
                 putExtra("parent", ReaderActivity::class.qualifiedName)
                 putExtra("pageNo", 1)
             })
+        }
+    }
+
+    private fun openExternalDictionaryImpl(text: String) {
+        log.debug("openExternalDictionaryImpl(): text = $text")
+        val dict = ExtDictionaryRegistry.currentDict
+        try {
+            val intent = ExtDictionaryRegistry.buildIntent(text)
+            mExtDictionaryResultLauncher?.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            log.error("Dictionary is not installed", e)
+            showToast(
+                getString(R.string.dictionary___not_installed, dict.name),
+                Toast.LENGTH_LONG
+            )
+        } catch (e: Exception) {
+            log.error("Failed to run dictionary", e)
+            showToast(
+                getString(R.string.failed_to_start_dictionary__, dict.name),
+                Toast.LENGTH_LONG
+            )
         }
     }
 

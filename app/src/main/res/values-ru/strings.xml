@@ -369,4 +369,6 @@
     <string name="add">Добавить</string>
     <string name="highlighting">Выделение цветом</string>
     <string name="underline">Подчеркивание</string>
+    <string name="dictionary___not_installed">Словарь \"%s\" не установлен</string>
+    <string name="failed_to_start_dictionary__">Не удалось запустить словарь \"%s\"</string>
 </resources>
