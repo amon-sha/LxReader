@@ -1135,6 +1135,11 @@ class ReaderActivity : AppCompatActivity() {
                 )
                 setToolbarLocationImpl(location)
             }
+
+            PropNames.App.DICTIONARY -> {
+                ExtDictionaryRegistry.currentDictId = value
+            }
+
             // TODO: implement other properties changes
         }
     }

@@ -304,6 +304,13 @@ class SettingsActivity : AppCompatActivity(),
                         PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8",
                         ReaderActionRegistry.NONE.id
                     )
+
+                PREF_KEY_DICTIONARY -> res =
+                    properties.getProperty(
+                        PropNames.App.DICTIONARY,
+                        ExtDictionaryRegistry.DEFAULT.id
+                    )
+
                 // TODO: other prefs
                 else -> res = ""
             }
@@ -466,6 +473,9 @@ class SettingsActivity : AppCompatActivity(),
 
                 PREF_KEY_TSA_DT_8 ->
                     list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8", value))
+
+                PREF_KEY_DICTIONARY ->
+                    list.add(Pair(PropNames.App.DICTIONARY, value))
 
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
@@ -722,6 +732,7 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TSA_DT_6 = "pref_tsa_dt_6"
         const val PREF_KEY_TSA_DT_7 = "pref_tsa_dt_7"
         const val PREF_KEY_TSA_DT_8 = "pref_tsa_dt_8"
+        const val PREF_KEY_DICTIONARY = "pref_dictionary"
         const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enablelog"
     }
 }

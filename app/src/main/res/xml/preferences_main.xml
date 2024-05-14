@@ -139,6 +139,19 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:key="category_dictionaries"
+        app:title="@string/dictionaries">
+
+        <!-- entries & entryValues for 'Dictionary' is set programmatically -->
+        <ListPreference
+            app:iconSpaceReserved="false"
+            app:key="pref_dictionary"
+            app:title="@string/dictionary"
+            app:useSimpleSummaryProvider="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:key="category_debug"
         app:title="@string/title_debug">
 

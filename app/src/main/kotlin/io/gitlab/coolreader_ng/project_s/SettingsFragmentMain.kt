@@ -110,6 +110,16 @@ class SettingsFragmentMain : PreferenceFragmentCompat(),
             tsaLTPreference?.isVisible = Utils.parseInt(newValue.toString(), 0) == 2
             return@setOnPreferenceChangeListener true
         }
+
+        val extDictPreference = findPreference<ListPreference>(SettingsActivity.PREF_KEY_DICTIONARY)
+        val extDictEntries = Array(ExtDictionaryRegistry.AVAILABLE_DICTIONARIES.size) { i ->
+            ExtDictionaryRegistry.AVAILABLE_DICTIONARIES[i].name
+        }
+        val extDictValues = Array(ExtDictionaryRegistry.AVAILABLE_DICTIONARIES.size) { i ->
+            ExtDictionaryRegistry.AVAILABLE_DICTIONARIES[i].id
+        }
+        extDictPreference?.entries = extDictEntries
+        extDictPreference?.entryValues = extDictValues
     }
 
     override fun setProperties(props: SRProperties) {
