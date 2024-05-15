@@ -359,8 +359,7 @@ class BookInfo() : Parcelable {
     private fun findBookmarkIndex(bm: Bookmark?): Int {
         if (bm == null)
             return -1
-        for (i in bookmarks.indices) {
-            val item = bookmarks[i]
+        for ((i, item) in bookmarks.withIndex()) {
             if (item.equalUniqueKey(bm))
                 return i
         }

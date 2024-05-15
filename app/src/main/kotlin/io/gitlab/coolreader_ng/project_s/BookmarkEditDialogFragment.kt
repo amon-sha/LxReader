@@ -37,12 +37,14 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 
 class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : DialogFragment() {
 
     interface OnActionsListener {
         fun onAddBookmark(bookmark: Bookmark)
+        fun onRemoveBookmark(bookmark: Bookmark)
     }
 
     var onActionsListener: OnActionsListener? = null
@@ -84,6 +86,9 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
         if (isEditMode) {
             topAppBar.menu.findItem(R.id.add).apply { setIcon(R.drawable.ic_action_ok) }
             bottomAppBar.menu.findItem(R.id.add).apply { setIcon(R.drawable.ic_action_ok) }
+        } else {
+            topAppBar.menu.findItem(R.id.delete).apply { isVisible = false }
+            bottomAppBar.menu.findItem(R.id.delete).apply { isVisible = false }
         }
         Utils.applyToolBarColorForMenu(requireContext(), topAppBar.menu)
         Utils.applyToolBarColorForMenu(requireContext(), bottomAppBar.menu)
@@ -147,6 +152,19 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
                         onActionsListener?.onAddBookmark(it)
                     }
                     closeAction()
+                    true
+                }
+
+                R.id.delete -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(requireContext().getString(R.string.confirmation))
+                        .setMessage(requireContext().getString(R.string.are_you_sure_you_want_to_delete_these_bookmarks_))
+                        .setNeutralButton(requireContext().getString(R.string.cancel), null)
+                        .setPositiveButton(requireContext().getString(R.string.yes)) { _, _ ->
+                            bookmark?.let { onActionsListener?.onRemoveBookmark(it) }
+                            closeAction()
+                        }
+                        .show()
                     true
                 }
 

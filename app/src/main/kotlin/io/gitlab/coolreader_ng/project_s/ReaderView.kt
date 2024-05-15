@@ -801,16 +801,31 @@ class ReaderView : SurfaceView, Recyclable {
                                     bi_bm = bm
                                 }
                                 val savedBm = Bookmark(bi_bm)
-                                activityControl?.showBookmarkEditFragment(bi_bm, false) {
-                                    if (savedBm != bi_bm) {
-                                        saveCurrentBookInfo()
-                                        BackgroundThread.postBackground {
-                                            mDoc.setBookmarks(bi)
-                                            invalidateImageCache()
-                                            asyncDrawPage()
+                                activityControl?.showBookmarkEditFragment(bi_bm, false,
+                                    object : BookmarkEditDialogFragment.OnActionsListener {
+                                        override fun onAddBookmark(bookmark: Bookmark) {
+                                            if (savedBm != bi_bm) {
+                                                saveCurrentBookInfo()
+                                                BackgroundThread.postBackground {
+                                                    mDoc.setBookmarks(bi)
+                                                    invalidateImageCache()
+                                                    asyncDrawPage()
+                                                }
+                                            }
                                         }
-                                    }
-                                }
+
+                                        override fun onRemoveBookmark(bookmark: Bookmark) {
+                                            val removed = bi.removeBookmark(bookmark) != null
+                                            if (removed) {
+                                                saveCurrentBookInfo()
+                                                BackgroundThread.postBackground {
+                                                    mDoc.setBookmarks(bi)
+                                                    invalidateImageCache()
+                                                    asyncDrawPage()
+                                                }
+                                            }
+                                        }
+                                    })
                                 completed = true
                             }
                         }
@@ -1741,16 +1756,22 @@ class ReaderView : SurfaceView, Recyclable {
                                 bm.posText = text
                                 bm.percent = sel.percent
                                 bm.readingTime = bookReadingDuration
-                                activityControl?.showBookmarkEditFragment(bm, true) {
-                                    if (bi.addBookmark(bm)) {
-                                        saveCurrentBookInfo()
-                                        BackgroundThread.postBackground {
-                                            mDoc.setBookmarks(bi)
-                                            invalidateImageCache()
-                                            asyncDrawPage()
+                                activityControl?.showBookmarkEditFragment(bm, true,
+                                    object : BookmarkEditDialogFragment.OnActionsListener {
+                                        override fun onAddBookmark(bookmark: Bookmark) {
+                                            if (bi.addBookmark(bm)) {
+                                                saveCurrentBookInfo()
+                                                BackgroundThread.postBackground {
+                                                    mDoc.setBookmarks(bi)
+                                                    invalidateImageCache()
+                                                    asyncDrawPage()
+                                                }
+                                            }
                                         }
-                                    }
-                                }
+
+                                        override fun onRemoveBookmark(bookmark: Bookmark) {
+                                        }
+                                    })
                             }
                         }
                     }

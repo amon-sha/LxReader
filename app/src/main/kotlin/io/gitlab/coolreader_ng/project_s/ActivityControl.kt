@@ -33,7 +33,7 @@ interface ActivityControl {
     fun showBookmarkEditFragment(
         bookmark: Bookmark,
         isNew: Boolean,
-        onCommitCallback: (() -> Unit)? = null
+        actionsListener: BookmarkEditDialogFragment.OnActionsListener
     )
 
     fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo?

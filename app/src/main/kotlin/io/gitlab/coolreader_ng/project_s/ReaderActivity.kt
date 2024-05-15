@@ -244,9 +244,9 @@ class ReaderActivity : AppCompatActivity() {
         override fun showBookmarkEditFragment(
             bookmark: Bookmark,
             isNew: Boolean,
-            onCommitCallback: (() -> Unit)?
+            actionsListener: BookmarkEditDialogFragment.OnActionsListener
         ) {
-            showBookmarkEditFragmentImpl(bookmark, isNew, onCommitCallback)
+            showBookmarkEditFragmentImpl(bookmark, isNew, actionsListener)
         }
 
         override fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo? {
@@ -1635,14 +1635,10 @@ class ReaderActivity : AppCompatActivity() {
     private fun showBookmarkEditFragmentImpl(
         bookmark: Bookmark,
         isNew: Boolean,
-        onCommitCallback: (() -> Unit)? = null
+        actionsListener: BookmarkEditDialogFragment.OnActionsListener
     ) {
         val dialogFragment = BookmarkEditDialogFragment(bookmark)
-        dialogFragment.onActionsListener = object : BookmarkEditDialogFragment.OnActionsListener {
-            override fun onAddBookmark(bookmark: Bookmark) {
-                onCommitCallback?.invoke()
-            }
-        }
+        dialogFragment.onActionsListener = actionsListener
         val args = Bundle()
         args.putBoolean("asDialog", mIsLargeLayout)
         args.putInt(
