@@ -10,6 +10,14 @@
         android:xlargeScreens="true" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name="androidx.multidex.MultiDexApplication"
@@ -165,7 +173,7 @@
             android:exported="false"
             android:label="@string/title_activity_library"
             android:launchMode="singleInstance"
-            android:screenOrientation="fullUser" >
+            android:screenOrientation="fullUser">
             <intent-filter>
                 <action android:name="io.gitlab.coolreader_ng.project_s.LibraryActivity" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -195,6 +203,17 @@
             android:name=".library.LibraryProcessingService"
             android:enabled="true"
             android:exported="false" />
+
+        <!-- TTS control service -->
+        <service
+            android:name=".tts.TTSControlService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </service>
 
     </application>
 

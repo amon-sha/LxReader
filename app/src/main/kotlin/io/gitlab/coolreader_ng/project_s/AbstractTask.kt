@@ -35,7 +35,7 @@ abstract class AbstractTask(private val name: String) : Runnable {
         try {
             work()
         } catch (e: Exception) {
-            log.error("$this: exception while running DB task in background", e)
+            log.error("$this: exception while running task in background", e)
         }
         log.verbose("$this finished in " + Utils.uptimeElapsed(ts) + " ms")
     }
