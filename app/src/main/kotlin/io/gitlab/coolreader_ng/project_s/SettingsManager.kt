@@ -458,8 +458,15 @@ class SettingsManager(var context: Context) {
             "${PropNames.App.KEY_ACTIONS_PRESS_BASE}double.${KeyEvent.KEYCODE_PAGE_UP}" to ReaderActionRegistry.NONE.id,
             "${PropNames.App.KEY_ACTIONS_PRESS_BASE}double.${KeyEvent.KEYCODE_PAGE_DOWN}" to ReaderActionRegistry.NONE.id,
         )
-        var ALL_PREFS =
-            MAIN + GFF + TAP_ACTIONS_ST + TAP_ACTIONS_LT + TAP_ACTIONS_DT + KEY_ACTIONS_ST + KEY_ACTIONS_LT + KEY_ACTIONS_DT
+        val TTS = mapOf(
+            PropNames.App.TTS_ENGINE to "com.google.android.tts",
+            PropNames.App.TTS_SPEED to "1.0",
+            PropNames.App.TTS_USE_DOC_LANG to "1",
+            PropNames.App.TTS_FORCE_LANGUAGE to "",
+            PropNames.App.TTS_VOICE to ""
+        )
+        var ALL_PREFS = MAIN + GFF + TAP_ACTIONS_ST + TAP_ACTIONS_LT + TAP_ACTIONS_DT +
+                KEY_ACTIONS_ST + KEY_ACTIONS_LT + KEY_ACTIONS_DT + TTS
             private set
 
         fun updateGFFDefaults() {

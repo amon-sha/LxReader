@@ -25,6 +25,7 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.res.Resources.NotFoundException
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -32,7 +33,9 @@ import android.graphics.Color
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -52,6 +55,11 @@ import io.gitlab.coolreader_ng.mygesturedetector.MyGestureDetector
 import io.gitlab.coolreader_ng.project_s.db.DBService
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
+import io.gitlab.coolreader_ng.project_s.tts.OnTTSCreatedListener
+import io.gitlab.coolreader_ng.project_s.tts.OnTTSStatusListener
+import io.gitlab.coolreader_ng.project_s.tts.TTSControlBinder
+import io.gitlab.coolreader_ng.project_s.tts.TTSControlService
+import io.gitlab.coolreader_ng.project_s.tts.TTSControlServiceAccessor
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -197,8 +205,10 @@ class ReaderView : SurfaceView, Recyclable {
     private lateinit var mStylePanelPopup: StylePanelPopup
     private lateinit var mReaderMenuPopup: ReaderMenuPopup
     private lateinit var mSelectionPanelPopup: SelectionPanelPopup
+    private lateinit var mTTSPanelPopup: TTSPanelPopup
     private var mShowBattery = true
     private var mShowTime = true
+    private var mOverriddenScrollMode = false
     private var mSettings = SRProperties()
 
     /// The animation is ready, it can be either running or not
@@ -264,6 +274,164 @@ class ReaderView : SurfaceView, Recyclable {
     private var mTextSelectionLeftHandleStartPos = Point()
     private var mTextSelectionRightHandleStartPos = Point()
     private var mSystemGestureExclusionRects = ArrayList<Rect>(2)
+
+    // TTS stuff
+    private var mTTSControlServiceAccessor: TTSControlServiceAccessor? = null
+    private var mTTSIsSpeaking = false
+    private var mTTSEngine = ""
+    private var mTTSVoice = ""
+    private var mTTSForceLang = ""
+    private var mTTSCurrentLanguage = ""
+    private var mTTSCurrentVoiceName = ""
+    private var mTTSUseDocLang = true
+    private var mTTSSpeechRate = 1f
+    private var mTTSSpeechRateIdx = 23
+    private var mTTSState = TTSControlService.State.STOPPED
+    private var mTTSVolume = 0
+    private var mTTSMaxVolume = 100
+    private var mTTSSelection: Selection? = null
+    private val mTTSIsActive
+        get() = mTTSPanelPopup.isShowing
+    private val mTTSDataLocker = Any()
+    private val mTTSStatusListener = object : OnTTSStatusListener {
+        override fun onUtteranceStart() {
+            mTTSIsSpeaking = true
+        }
+
+        override fun onUtteranceDone() {
+        }
+
+        override fun onError(errorCode: Int) {
+            BackgroundThread.postGUI { activityControl?.showToast(R.string.tts_failed) }
+        }
+
+        override fun onStateChanged(state: TTSControlService.State) {
+            mTTSState = state
+            mTTSIsSpeaking = when (state) {
+                TTSControlService.State.PLAYING -> {
+                    true
+                }
+
+                TTSControlService.State.PAUSED,
+                TTSControlService.State.STOPPED -> {
+                    false
+                }
+            }
+            BackgroundThread.postGUI {
+                mTTSPanelPopup.update(
+                    mTTSIsSpeaking,
+                    mTTSVolume,
+                    mTTSMaxVolume,
+                    mTTSSpeechRate
+                )
+            }
+        }
+
+        override fun onVolumeChanged(currentVolume: Int, maxVolume: Int) {
+            mTTSVolume = currentVolume
+            mTTSMaxVolume = maxVolume
+            BackgroundThread.postGUI {
+                mTTSPanelPopup.update(
+                    isSpeaking = mTTSIsSpeaking,
+                    mTTSVolume,
+                    mTTSMaxVolume,
+                    mTTSSpeechRate
+                )
+            }
+        }
+
+        override fun onSpeechRateChanged(speechRate: Float) {
+            mTTSSpeechRate = speechRate
+            mTTSSpeechRateIdx = Utils.findNearestIndex(TTS_SPEECH_RATE_VALUES, mTTSSpeechRate)
+            BackgroundThread.postGUI {
+                activityControl?.setSetting(PropNames.App.TTS_SPEED, mTTSSpeechRate, false)
+                mTTSPanelPopup.update(
+                    isSpeaking = mTTSIsSpeaking,
+                    mTTSVolume,
+                    mTTSMaxVolume,
+                    mTTSSpeechRate
+                )
+            }
+        }
+
+        override fun onAudioFocusLost() {
+        }
+
+        override fun onAudioFocusRestored() {
+        }
+
+        override fun onCurrentSentenceRequested(ttsbinder: TTSControlBinder) {
+            synchronized(mTTSDataLocker) {
+                mTTSSelection?.let {
+                    ttsbinder.say(it.text, null)
+                } ?: run {
+                    processEngineCommand(ReaderCommand.DCMD_SELECT_FIRST_SENTENCE, 0) {
+                        BackgroundThread.postBackground {
+                            synchronized(mTTSDataLocker) {
+                                mTTSSelection = mDoc.getSelection()
+                                mTTSSelection?.let {
+                                    BackgroundThread.postGUI {
+                                        if (mAnimationAllowed && mResizeAllowed)
+                                            animateScrollTo(it)
+                                        else
+                                            goToSelection(it)
+                                    }
+                                    ttsbinder.say(it.text, null)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun onNextSentenceRequested(ttsbinder: TTSControlBinder) {
+            processEngineCommand(ReaderCommand.DCMD_SELECT_NEXT_SENTENCE, 0) {
+                BackgroundThread.postBackground {
+                    synchronized(mTTSDataLocker) {
+                        mTTSSelection = mDoc.getSelection()
+                        mTTSSelection?.let {
+                            BackgroundThread.postGUI {
+                                if (mAnimationAllowed && mResizeAllowed)
+                                    animateScrollTo(it)
+                                else
+                                    goToSelection(it)
+                            }
+                            if (mTTSIsSpeaking) {
+                                ttsbinder.say(it.text, null)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun onPreviousSentenceRequested(ttsbinder: TTSControlBinder) {
+            processEngineCommand(ReaderCommand.DCMD_SELECT_PREV_SENTENCE, 0) {
+                BackgroundThread.postBackground {
+                    synchronized(mTTSDataLocker) {
+                        mTTSSelection = mDoc.getSelection()
+                        mTTSSelection?.let {
+                            BackgroundThread.postGUI {
+                                if (mAnimationAllowed && mResizeAllowed)
+                                    animateScrollTo(it)
+                                else
+                                    goToSelection(it)
+                            }
+                            if (mTTSIsSpeaking) {
+                                ttsbinder.say(it.text, null)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun onStopRequested(ttsbinder: TTSControlBinder) {
+            stopTTSAndClosePanel()
+        }
+
+    }
 
     private inner class SurfaceCallback : SurfaceHolder.Callback {
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -1064,7 +1232,7 @@ class ReaderView : SurfaceView, Recyclable {
         }
     } // class MyDocViewCallback
 
-    private inner class DrawPageTask(var doneRunnable: Runnable?) : EngineTask() {
+    private inner class DrawPageTask(var doneCallback: (() -> Unit)?) : EngineTask() {
         val id: Long
         var pic: PageImageCache? = null
         override fun work() {
@@ -1073,8 +1241,6 @@ class ReaderView : SurfaceView, Recyclable {
                 log.debug("skipping duplicate drawPage request")
                 return
             }
-            // TODO: uncomment block below
-            //nextHiliteId++
             synchronized(mAnimationLocker) {
                 if (mCurrentAnimation != null) {
                     log.debug("skipping drawPage request while animation is in progress")
@@ -1096,14 +1262,15 @@ class ReaderView : SurfaceView, Recyclable {
                     updateTextSelectHandleBounds()
                     drawOnSurface()
                     updateCurrentPositionStatus()
+                } else {
+                    log.error("Failed to get page image!")
                 }
             }
         }
 
         override fun done() {
-            BackgroundThread.ensureGUI()
-            doneRunnable?.run()
-            //scheduleGc();
+            //BackgroundThread.ensureGUI()
+            doneCallback?.invoke()
         }
 
         override fun fail(e: Exception) {
@@ -1793,6 +1960,88 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             }
 
+        val ttsPanelView = layoutInflater.inflate(R.layout.tts_panel, null)
+        mTTSPanelPopup = TTSPanelPopup(this, ttsPanelView)
+        mTTSPanelPopup.ttsPanelListener =
+            object : TTSPanelPopup.TTSPanelListener {
+                override fun onPlayPause() {
+                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_PAUSE))
+                }
+
+                override fun onClose() {
+                    stopTTSAndClosePanel()
+                }
+
+                override fun onPrev() {
+                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_PREV))
+                }
+
+                override fun onNext() {
+                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_NEXT))
+                }
+
+                override fun onDecVolume() {
+                    if (mTTSVolume > 0) {
+                        mTTSControlServiceAccessor?.runWithService(
+                            object : TTSControlServiceAccessor.Callback {
+                                override fun run(ttsbinder: TTSControlBinder) {
+                                    ttsbinder.setVolume(mTTSVolume - 1)
+                                }
+                            })
+                    }
+                }
+
+                override fun onIncVolume() {
+                    if (mTTSVolume < mTTSMaxVolume) {
+                        mTTSControlServiceAccessor?.runWithService(
+                            object : TTSControlServiceAccessor.Callback {
+                                override fun run(ttsbinder: TTSControlBinder) {
+                                    ttsbinder.setVolume(mTTSVolume + 1)
+                                }
+                            })
+                    }
+                }
+
+                override fun onSetVolume(volume: Int) {
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.setVolume(volume)
+                            }
+                        })
+                }
+
+                override fun onDecSpeechRate() {
+                    val idx = mTTSSpeechRateIdx - 1
+                    if (idx >= 0)
+                        onSetSpeechRate(TTS_SPEECH_RATE_VALUES[idx])
+                }
+
+                override fun onIncSpeechRate() {
+                    val idx = mTTSSpeechRateIdx + 1
+                    if (idx < TTS_SPEECH_RATE_VALUES.size)
+                        onSetSpeechRate(TTS_SPEECH_RATE_VALUES[idx])
+                }
+
+                override fun onSetSpeechRate(speechRate: Float) {
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.setSpeechRate(
+                                    Utils.findNearestValue(
+                                        TTS_SPEECH_RATE_VALUES,
+                                        speechRate
+                                    ), null
+                                )
+                            }
+                        })
+                }
+
+                override fun onOpenOptions() {
+                    //activityControl?.openSettings("io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS")
+                }
+            }
+
         // Setting up some default properties
         setAnimationAllowed(true)
         mPageAnimationType = PageAnimationType.Paper
@@ -1821,6 +2070,7 @@ class ReaderView : SurfaceView, Recyclable {
                 }
                 updateSystemGestureExclusionRects()
                 mSelectionPanelPopup.hide()
+                restoreViewMode()
             }
 
             override fun fail(e: Exception) {
@@ -1871,6 +2121,7 @@ class ReaderView : SurfaceView, Recyclable {
                         active = true
                     }
                 }
+                overrideToScrollViewMode()
                 showSelectionPanel(active)
                 if (isUpdateEnd) {
                     val text = mCurrentSelection?.text
@@ -2033,6 +2284,17 @@ class ReaderView : SurfaceView, Recyclable {
             oldSelectionPanelPopup.hide()
             mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
         }
+
+        val oldTTSPanelPopup = mTTSPanelPopup
+        val ttsPanelListener = oldTTSPanelPopup.ttsPanelListener
+        val ttsPanelView = layoutInflater.inflate(R.layout.tts_panel, null)
+        mTTSPanelPopup = TTSPanelPopup(this, ttsPanelView)
+        mTTSPanelPopup.ttsPanelListener = ttsPanelListener
+        if (oldTTSPanelPopup.isShowing) {
+            oldTTSPanelPopup.hide()
+            mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+            mTTSPanelPopup.update(mTTSIsSpeaking, mTTSVolume, mTTSMaxVolume, mTTSSpeechRate)
+        }
     }
 
     private fun setAnimationAllowed(allowed: Boolean) {
@@ -2086,14 +2348,23 @@ class ReaderView : SurfaceView, Recyclable {
         BackgroundThread.ensureGUI()
         val changedProps = settings.diff(mSettings)
         val currSettings = SRProperties(mSettings)
+        var ttsVoiceChanges = false
         for (prop in changedProps) {
             onAppSettingChanged(prop.key.toString(), prop.value.toString())
+            when (prop.key.toString()) {
+                PropNames.App.TTS_USE_DOC_LANG,
+                PropNames.App.TTS_FORCE_LANGUAGE,
+                PropNames.App.TTS_VOICE ->
+                    ttsVoiceChanges = true
+            }
         }
         val changedSettings = settings.diff(currSettings)
         currSettings.setAll(changedSettings)
         // make a deep copy
         mSettings = SRProperties(settings)
         BackgroundThread.postBackground { applySettings(currSettings) }
+        if (mTTSIsActive && ttsVoiceChanges)
+            setupTTSVoice()
     }
 
     private fun applySettings(props_: SRProperties) {
@@ -2135,6 +2406,7 @@ class ReaderView : SurfaceView, Recyclable {
         }
         // TODO: checkFontLanguageCompatibility
         mDoc.applySettings(props)
+        invalidateImageCache()
         asyncDrawPage()
     }
 
@@ -2198,6 +2470,50 @@ class ReaderView : SurfaceView, Recyclable {
                 mAnimationAllowed = mPageAnimationType != PageAnimationType.None
             }
 
+            PropNames.App.TTS_ENGINE -> {
+                mTTSEngine = value
+                if (mTTSIsActive) {
+                    // Apply TTS engine if changed
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.stop(null)
+                                ttsbinder.initTTS(mTTSEngine, object : OnTTSCreatedListener {
+                                    override fun onCreated() {
+                                        log.info("TTS engine changed to $mTTSEngine")
+                                    }
+
+                                    override fun onFailed() {
+                                        log.error("Failed to change TTS engine $mTTSEngine")
+                                        stopTTSAndClosePanel()
+                                    }
+
+                                    override fun onTimedOut() {
+                                        log.error("Failed to change TTS engine $mTTSEngine: timeout")
+                                        stopTTSAndClosePanel()
+                                    }
+                                })
+                            }
+                        })
+                }
+            }
+
+            PropNames.App.TTS_USE_DOC_LANG -> mTTSUseDocLang = Utils.parseBool(value)
+            PropNames.App.TTS_FORCE_LANGUAGE -> mTTSForceLang = value
+            PropNames.App.TTS_VOICE -> mTTSVoice = value
+
+            PropNames.App.TTS_SPEED -> {
+                mTTSSpeechRate = Utils.parseFloat(value, 1.0f, 0.3f, 3.5f)
+                if (mTTSIsActive) {
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.setSpeechRate(mTTSSpeechRate, null)
+                            }
+                        })
+                }
+            }
+
             // TODO: implement other property changes
         }
     }
@@ -2233,8 +2549,6 @@ class ReaderView : SurfaceView, Recyclable {
         mBookInfo?.let {
             if (mBookOpened && it.fileInfo.pathNameWA == fileInfo.pathNameWA) {
                 log.debug("trying to load already opened document, skipping")
-                // TODO: implement & uncomment
-                //mActivity.showReader()
                 doneRunnable?.run()
                 asyncDrawPage()
                 return false
@@ -2343,7 +2657,7 @@ class ReaderView : SurfaceView, Recyclable {
         })
     }
 
-    private fun animatePageTurn(dir: Int, onFinishHandler: Runnable?) {
+    private fun animatePageTurn(dir: Int, onCompleteCallback: (() -> Unit)?) {
         BackgroundThread.ensureGUI()
         if (!mBookOpened)
             return
@@ -2414,14 +2728,16 @@ class ReaderView : SurfaceView, Recyclable {
                 val finalOffset = offset
                 mAnimationThread!!.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
                     val cmd: ReaderCommand
-                    mCurrentAnimation = null
+                    synchronized(mAnimationLocker) {
+                        mCurrentAnimation = null
+                    }
                     if (isPageMode) {
                         cmd =
                             if (dir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
-                        processEngineCommand(cmd, 1, onFinishHandler)
+                        processEngineCommand(cmd, 1, onCompleteCallback)
                     } else {
                         cmd = ReaderCommand.DCMD_SCROLL_BY
-                        processEngineCommand(cmd, finalOffset, onFinishHandler)
+                        processEngineCommand(cmd, finalOffset, onCompleteCallback)
                     }
                 }
             }
@@ -2719,12 +3035,17 @@ class ReaderView : SurfaceView, Recyclable {
         return null
     }
 
-    internal fun asyncDrawPage(doneRunnable: Runnable? = null) {
+    internal fun asyncDrawPage(doneCallback: (() -> Unit)? = null) {
         if (!mInitialized)
             return
         log.verbose("asyncDrawPage(): submitting DrawPageTask")
         if (isAnimationUsed) {
             log.error("asyncDrawPage(): can't draw page while animation is used!")
+            doneCallback?.let {
+                BackgroundThread.postBackground {
+                    it.invoke()
+                }
+            }
             return
         }
         if (mBookOpened)
@@ -2736,7 +3057,7 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun done() {
-                    doneRunnable?.run()
+                    doneCallback?.invoke()
                 }
 
                 override fun fail(e: Exception) {
@@ -2745,7 +3066,7 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             })
         else
-            BackgroundThread.postEngineTask(DrawPageTask(doneRunnable))
+            BackgroundThread.postEngineTask(DrawPageTask(doneCallback))
     }
 
     private fun drawOnSurface() {
@@ -2928,6 +3249,11 @@ class ReaderView : SurfaceView, Recyclable {
             mSelectionPanelPopup.hide()
             return true
         }
+        if (mTTSPanelPopup.isShowing) {
+            mTTSPanelPopup.hide()
+            stopTTSAndClosePanel()
+            return true
+        }
         // TODO: close/hide other popup windows (style dialog, etc.)
         if (mInSelectionMode || null != mCurrentSelection) {
             mInSelectionMode = false
@@ -3103,13 +3429,13 @@ class ReaderView : SurfaceView, Recyclable {
         return action
     }
 
-    internal fun processReaderAction(action: ReaderAction, onComplete: Runnable? = null) {
+    internal fun processReaderAction(action: ReaderAction, onComplete: (() -> Unit)? = null) {
         BackgroundThread.ensureGUI()
         if (!action.isNone)
             processCommand(action.cmd, action.param, onComplete)
     }
 
-    private fun processCommand(cmd: ReaderCommand, param: Int, onComplete: Runnable?) {
+    private fun processCommand(cmd: ReaderCommand, param: Int, onComplete: (() -> Unit)?) {
         BackgroundThread.ensureGUI()
         log.info("process command " + cmd + if (param != 0) " ($param)" else " ")
         when (cmd) {
@@ -3126,7 +3452,8 @@ class ReaderView : SurfaceView, Recyclable {
             }
 
             ReaderCommand.DCMD_USER_MANUAL -> {}    // TODO: implement this
-            ReaderCommand.DCMD_TTS_PLAY -> {}   // TODO: implement this
+            ReaderCommand.DCMD_TTS_PLAY -> startTTS()
+
             ReaderCommand.DCMD_TOGGLE_DOCUMENT_STYLES -> {
                 if (mBookOpened)
                     toggleDocumentStyles()
@@ -3250,7 +3577,7 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
-    private fun processEngineCommand(cmd: ReaderCommand, param: Int, doneHandler: Runnable?) {
+    private fun processEngineCommand(cmd: ReaderCommand, param: Int, doneCallback: (() -> Unit)?) {
         log.debug("processEngineCommand($cmd, $param)")
         BackgroundThread.postEngineTask(object : EngineTask() {
             var res = false
@@ -3282,9 +3609,17 @@ class ReaderView : SurfaceView, Recyclable {
 
                         else -> {}
                     }
-                    if (isMoveCommand && mBookOpened)
+                    if (isMoveCommand && mBookOpened) {
                         mCanGoBack = mDoc.canGoBack()
-                    //invalidateImageCache()
+                        synchronized(mAnimationLocker) {
+                            if (null != mCurrentAnimation) {
+                                log.debug("Stopping animation, as this blocks engine commands...")
+                                mAnimationThread?.stopAnimation()
+                                mCurrentAnimation = null
+                            }
+                        }
+                        invalidateImageCache()
+                    }
                 }
             }
 
@@ -3292,19 +3627,22 @@ class ReaderView : SurfaceView, Recyclable {
                 if (res) {
                     if (mResizeAllowed) {
                         invalidate()
-                        asyncDrawPage(doneHandler)
-                        BackgroundThread.postBackground {
-                            updateCurrentPositionStatus()
-                            // prepare the image of the next page for smooth scrolling
-                            mCurrentPos?.let {
-                                val isPageView = it.pageMode != 0
-                                val offset = if (isPageView) 1 else mRenderHeight
-                                preparePageImage(offset)
+                        asyncDrawPage(doneCallback)
+                        if (isMoveCommand) {
+                            BackgroundThread.postBackground {
+                                updateCurrentPositionStatus()
+                                // prepare the image of the next page for smooth scrolling
+                                mCurrentPos?.let {
+                                    val isPageView = it.pageMode != 0
+                                    val offset = if (isPageView) 1 else mRenderHeight
+                                    preparePageImage(offset)
+                                }
                             }
                         }
                     } else {
                         log.debug("Skip redraw as the size most likely not actual")
                         // Will be redrawn when resizing is allowed
+                        doneCallback?.invoke()
                     }
                     if (isMoveCommand && mBookOpened)
                         scheduleSaveCurrentPositionBookmark(DEF_SAVE_POSITION_INTERVAL)
@@ -3313,7 +3651,7 @@ class ReaderView : SurfaceView, Recyclable {
 
             override fun fail(e: Exception) {
                 log.error(
-                    "Task " + this.javaClass.simpleName + " is failed with exception " + e.message,
+                    "Task ${this.javaClass.simpleName} is failed with exception ${e.message}",
                     e
                 )
             }
@@ -3510,6 +3848,122 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
+    private fun overrideToScrollViewMode() {
+        BackgroundThread.ensureGUI()
+        if (!mOverriddenScrollMode) {
+            mOverriddenScrollMode = true
+            BackgroundThread.postBackground {
+                mDoc.setForceScrollViewMode(true)
+                invalidateImageCache()
+                asyncDrawPage()
+            }
+        }
+    }
+
+    private fun restoreViewMode() {
+        BackgroundThread.ensureGUI()
+        if (mOverriddenScrollMode) {
+            mOverriddenScrollMode = false
+            BackgroundThread.postBackground {
+                mDoc.setForceScrollViewMode(false)
+                invalidateImageCache()
+                asyncDrawPage()
+            }
+        }
+    }
+
+    private fun goToSelection(sel: Selection) {
+        val pos = sel.startHandleDocPos.y - mRenderHeight / 10
+        processEngineCommand(ReaderCommand.DCMD_GO_POS, pos, null)
+    }
+
+    private fun animateScrollTo(sel: Selection) {
+        log.debug("animateScrollTo(): sel=$sel")
+        BackgroundThread.ensureGUI()
+        if (!mBookOpened)
+            return
+        if (!mAnimationAllowed || null == mAnimationThread) {
+            log.debug("animation disabled")
+            goToSelection(sel)
+            return
+        }
+        synchronized(mAnimationLocker) {
+            if (null != mCurrentAnimation) {
+                log.debug("other animation already in progress! Stopping it...")
+                mAnimationThread?.stopAnimation()
+                mCurrentAnimation = null
+                goToSelection(sel)
+                return
+            }
+        }
+        val newY = sel.startHandleDocPos.y - mRenderHeight / 10
+        BackgroundThread.postBackground {
+            // check/prepare current page image
+            val page1 = preparePageImage(0)
+            // check cached page1
+            if (page1?.bitmap == null || null == page1.position) {
+                log.error("page1 is null or incomplete!")
+                goToSelection(sel)
+                return@postBackground
+            }
+            val isPageMode = 0 != page1.position!!.pageMode
+            // check/prepare next page image
+            val offset: Int
+            val dir: Int
+            val dY = newY - page1.position!!.y
+            if (isPageMode) {
+                // page mode
+                log.error("page view != scroll!")
+                return@postBackground
+            } else {
+                // scroll mode
+                dir = if (dY < 0) -1 else 1
+                offset = if (dir > 0) mRenderHeight else -mRenderHeight
+            }
+            if (abs(dY) < mRenderHeight / 4 && newY >= page1.position!!.y) {
+                log.debug("animateScrollTo(): too small offset (dY=$dY), keeping as is")
+                invalidateImageCache()
+                asyncDrawPage()
+                return@postBackground
+            }
+            if (abs(dY) >= 2 * mRenderHeight / 3) {
+                log.debug("animateScrollTo(): too big offset, scrolling without animation...")
+                goToSelection(sel)
+                return@postBackground
+            }
+            val page2 = preparePageImage(offset)
+            // check cached page2
+            if (page2?.bitmap == null || null == page2.position) {
+                log.error("page2 is null or incomplete!")
+                goToSelection(sel)
+                return@postBackground
+            }
+            if (!page1.isCompatible(page2)) {
+                log.error("page1 & page2 not compatible!")
+                goToSelection(sel)
+                return@postBackground
+            }
+            if (page1 == page2 || page2.position == page1.position) {
+                log.error("page1 & page2 is equal!")
+                goToSelection(sel)
+                return@postBackground
+            }
+            synchronized(mAnimationLocker) {
+                mCurrentAnimation = ScrollAnimation(dir, page1, page2, dY)
+                //val speed =
+                //    (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
+                //log.debug("speed=$speed")
+                val speed = mRenderHeight / 240f
+                mAnimationThread?.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
+                    synchronized(mAnimationLocker) {
+                        mCurrentAnimation = null
+                    }
+                    processEngineCommand(ReaderCommand.DCMD_SCROLL_BY, dY, null)
+                }
+            }
+        }
+    }
+
     private fun showDocContents() {
         // 1. Firstly update contents
         BackgroundThread.postBackground {
@@ -3597,6 +4051,206 @@ class ReaderView : SurfaceView, Recyclable {
         mSelectionPanelPopup.isSelectionActive = active
     }
 
+    private fun showTTSPanel() {
+        mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+    }
+
+    private fun startTTSControlService() {
+        if (null == mTTSControlServiceAccessor)
+            mTTSControlServiceAccessor = TTSControlServiceAccessor(context)
+        // Start the foreground service to make this app also foreground,
+        // even if the main activity is in the background.
+        // https://developer.android.com/about/versions/oreo/background#services
+        val intent = Intent(
+            TTSControlService.TTS_CONTROL_ACTION_PREPARE,
+            Uri.EMPTY,
+            context,
+            TTSControlService::class.java
+        )
+        intent.putExtras(Bundle().apply {
+            putParcelable("bookInfo", mBookInfo)
+        })
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            context.startForegroundService(intent)
+        else
+            context.startService(intent)
+    }
+
+    private fun startTTS() {
+        startTTSControlService()
+        mTTSControlServiceAccessor?.bind(object : TTSControlServiceAccessor.Callback {
+            override fun run(ttsbinder: TTSControlBinder) {
+                ttsbinder.initTTS(mTTSEngine, object : OnTTSCreatedListener {
+                    override fun onCreated() {
+                        showTTSPanel()
+                        BackgroundThread.postGUI { overrideToScrollViewMode() }
+                        processEngineCommand(ReaderCommand.DCMD_SELECT_FIRST_SENTENCE, 0) {
+                            BackgroundThread.postBackground {
+                                synchronized(mTTSDataLocker) {
+                                    mTTSSelection = mDoc.getSelection()
+                                    mTTSSelection?.let {
+                                        BackgroundThread.postGUI {
+                                            if (mAnimationAllowed && mResizeAllowed)
+                                                animateScrollTo(it)
+                                            else
+                                                goToSelection(it)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        setupTTSVoice()
+                        ttsbinder.setStatusListener(mTTSStatusListener)
+                        ttsbinder.setSpeechRate(mTTSSpeechRate, null)
+                        ttsbinder.retrieveVolume(
+                            object : TTSControlService.VolumeResultCallback {
+                                override fun onResult(current: Int, max: Int) {
+                                    mTTSVolume = current
+                                    mTTSMaxVolume = max
+                                    mTTSPanelPopup.update(
+                                        mTTSIsSpeaking,
+                                        mTTSVolume,
+                                        mTTSMaxVolume,
+                                        mTTSSpeechRate
+                                    )
+                                }
+                            })
+                    }
+
+                    override fun onFailed() {
+                        BackgroundThread.postGUI {
+                            activityControl?.showToast(R.string.tts_init_failure)
+                            stopTTSAndClosePanel()
+                        }
+                    }
+
+                    override fun onTimedOut() {
+                        log.error("TTS engine \"$mTTSEngine\" init failure, disabling!")
+                        BackgroundThread.postGUI {
+                            activityControl?.showToast(
+                                R.string.tts_init_engine_failure,
+                                mTTSEngine
+                            )
+                            activityControl?.setSetting(PropNames.App.TTS_ENGINE, "", false)
+                            mTTSEngine = ""
+                            stopTTSAndClosePanel()
+                        }
+                    }
+                })
+            }
+        })
+    }
+
+    private fun setupTTSVoice() {
+        if (mTTSUseDocLang) {
+            val bookLang = mBookInfo?.language ?: ""
+            // set language for TTS based on book's language
+            if (bookLang.isNotEmpty()) {
+                log.debug("trying to set TTS language to \"$bookLang\"")
+                mTTSControlServiceAccessor?.runWithService(
+                    object : TTSControlServiceAccessor.Callback {
+                        override fun run(ttsbinder: TTSControlBinder) {
+                            ttsbinder.setLanguage(
+                                bookLang,
+                                object : TTSControlService.BooleanResultCallback {
+                                    override fun onResult(result: Boolean) {
+                                        mTTSCurrentLanguage = bookLang
+                                        mTTSCurrentVoiceName = ""
+                                        if (result)
+                                            log.debug("setting TTS language to \"$bookLang\" successful.");
+                                        else
+                                            log.error("Failed to set TTS language to \"$bookLang\".");
+                                    }
+                                })
+                        }
+                    }
+                )
+            } else {
+                log.error("Failed to detect book's language, will be used system default!")
+            }
+        } else {
+            val selectVoiceLambda =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    {
+                        if (mTTSVoice.isNotEmpty() && mTTSVoice != mTTSCurrentVoiceName) {
+                            mTTSControlServiceAccessor?.runWithService(
+                                object : TTSControlServiceAccessor.Callback {
+                                    override fun run(ttsbinder: TTSControlBinder) {
+                                        ttsbinder.setVoice(
+                                            mTTSVoice,
+                                            object : TTSControlService.BooleanResultCallback {
+                                                override fun onResult(result: Boolean) {
+                                                    mTTSCurrentVoiceName = mTTSVoice
+                                                    if (result) {
+                                                        log.debug("Set voice \"$mTTSVoice\" successful")
+                                                    } else {
+                                                        log.error("Failed to set voice \"$mTTSVoice\"!")
+                                                    }
+                                                }
+                                            })
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    {}
+                }
+            if (mTTSForceLang.isNotEmpty() && mTTSForceLang != mTTSCurrentLanguage) {
+                mTTSControlServiceAccessor?.runWithService(
+                    object : TTSControlServiceAccessor.Callback {
+                        override fun run(ttsbinder: TTSControlBinder) {
+                            // Select language
+                            ttsbinder.setLanguage(
+                                mTTSForceLang,
+                                object : TTSControlService.BooleanResultCallback {
+                                    override fun onResult(result: Boolean) {
+                                        mTTSCurrentLanguage = mTTSForceLang
+                                        mTTSCurrentVoiceName = ""
+                                        if (result) {
+                                            log.debug("Set language \"$mTTSForceLang\" successful")
+                                        } else {
+                                            log.error("Failed to set language \"$mTTSForceLang\"!")
+                                        }
+                                        // Then select Voice
+                                        selectVoiceLambda()
+                                    }
+                                })
+                        }
+                    }
+                )
+            } else {
+                selectVoiceLambda()
+            }
+        }
+    }
+
+    private fun stopTTSAndClosePanel() {
+        mTTSControlServiceAccessor?.runWithService(object : TTSControlServiceAccessor.Callback {
+            override fun run(ttsbinder: TTSControlBinder) {
+                ttsbinder.stop(object : TTSControlService.BooleanResultCallback {
+                    override fun onResult(result: Boolean) {
+                        BackgroundThread.postGUI {
+                            synchronized(mTTSDataLocker) {
+                                mTTSSelection = null
+                            }
+                            mTTSControlServiceAccessor?.unbind()
+                            val intent = Intent(context, TTSControlService::class.java)
+                            context.stopService(intent)
+                            restoreViewMode()
+                            clearSelection()
+                            mTTSIsSpeaking = false
+                            mTTSPanelPopup.hide()
+                            saveCurrentBookInfo()
+                            mTTSCurrentLanguage = ""
+                            mTTSCurrentVoiceName = ""
+                        }
+                    }
+                })
+            }
+        })
+    }
+
     fun redraw() {
         if (mResizeAllowed) {
             BackgroundThread.executeGUI {
@@ -3654,8 +4308,7 @@ class ReaderView : SurfaceView, Recyclable {
     fun onActivityPause() {
         mAnimationThread?.stopAnimation()
         BackgroundThread.postBackground {
-            val bmk = getCurrentPositionBookmark()
-            bmk?.let { savePositionBookmark(it) }
+            getCurrentPositionBookmark()?.let { savePositionBookmark(it) }
         }
         activityControl?.setSetting(PropNames.App.VIEW_ANIM_DURATION, mAnimAvgFrameTime, false)
     }
@@ -3702,5 +4355,12 @@ class ReaderView : SurfaceView, Recyclable {
         private const val DEF_ANIMATION_DURATION = 300 // animation duration (ms)
         private const val DONT_STRETCH_WHILE_DRAWING = true
         private const val CENTER_PAGE_INSTEAD_OF_RESIZING = true
+        private val TTS_SPEECH_RATE_VALUES = floatArrayOf(
+            0.30f, 0.33f, 0.36f, 0.39f, 0.42f, 0.45f, 0.48f, 0.51f, 0.54f, 0.57f,
+            0.60f, 0.63f, 0.66f, 0.69f, 0.72f, 0.75f, 0.78f, 0.81f, 0.84f, 0.87f,
+            0.90f, 0.93f, 0.96f, 1.00f, 1.10f, 1.20f, 1.30f, 1.40f, 1.50f, 1.60f,
+            1.70f, 1.80f, 1.90f, 2.00f, 2.10f, 2.20f, 2.30f, 2.40f, 2.50f, 2.60f,
+            2.70f, 2.80f, 2.90f, 3.00f, 3.10f, 3.20f, 3.30f, 3.40f, 3.50f
+        )
     }
 }
