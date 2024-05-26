@@ -136,9 +136,10 @@ class AnimationThread(surfaceHolder: SurfaceHolder?) : Thread("AnimationThread")
                 if (null != mAnimation) {
                     mIsAnimationActive.compareAndSet(false, true)
                     // 2. increase/advance animation
-                    if (mForwardDirection) mAnimation!!.autoIncrementPosition(mAcceleration) else mAnimation!!.autoDecrementPosition(
-                        mAcceleration
-                    )
+                    if (mForwardDirection)
+                        mAnimation!!.autoIncrementPosition(mAcceleration)
+                    else
+                        mAnimation!!.autoDecrementPosition(mAcceleration)
                     // 3. render frame
                     frameStartTime = System.currentTimeMillis()
                     var canvas: Canvas? = null
@@ -155,7 +156,8 @@ class AnimationThread(surfaceHolder: SurfaceHolder?) : Thread("AnimationThread")
                             if (!mAnimation!!.renderFrame(canvas)) {
                                 log.error("failed to render frame, stopping animation!")
                                 mAnimation!!.resetPosition()
-                                if (!mAnimation!!.renderFrame(canvas)) log.error("failed to render frame (in reset position)!")
+                                if (!mAnimation!!.renderFrame(canvas))
+                                    log.error("failed to render frame (in reset position)!")
                                 mAnimation = null
                             }
                         } else {
