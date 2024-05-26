@@ -17,6 +17,11 @@
         android:title="@string/select_text"
         app:showAsAction="never" />
     <item
+        android:id="@+id/read_aloud"
+        android:icon="@drawable/ic_action_read_aloud"
+        android:title="@string/action_read_aloud"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/toggle_fullscreen"
         android:icon="@drawable/ic_action_fullscreen"
         android:title="@string/action_toggle_fullscreen"
@@ -31,5 +36,10 @@
         android:id="@+id/settings"
         android:icon="@drawable/ic_action_preferences"
         android:title="@string/action_settings"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/exit"
+        android:icon="@drawable/ic_action_exit"
+        android:title="@string/action_exit"
         app:showAsAction="never" />
 </menu>

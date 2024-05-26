@@ -292,6 +292,16 @@ object ReaderActionRegistry {
             R.drawable.ic_action_library
         )
 
+    @JvmField
+    val TTS_PLAY =
+        ReaderAction(
+            "TTS_PLAY",
+            R.string.action_read_aloud,
+            ReaderCommand.DCMD_TTS_PLAY,
+            0,
+            R.drawable.ic_action_read_aloud
+        )
+
     val AVAILABLE_ACTIONS: Array<ReaderAction>
 
     fun findById(id: String?): ReaderAction {
@@ -320,6 +330,7 @@ object ReaderActionRegistry {
             NEXT_CHAPTER,
             PREV_CHAPTER,
             TOC,
+            TTS_PLAY,
             SHOW_GO_PANEL,
             BOOKMARKS,
             NEW_BOOKMARK_PAGE,

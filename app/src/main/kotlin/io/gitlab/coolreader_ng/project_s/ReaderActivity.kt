@@ -65,6 +65,7 @@ import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBService
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
+import io.gitlab.coolreader_ng.project_s.tts.TTSControlServiceAccessor
 import java.io.File
 import java.io.InputStream
 import java.util.Date
@@ -378,6 +379,7 @@ class ReaderActivity : AppCompatActivity() {
     private var mRequiredScreenLockTime = DEF_SCREEN_BACKLIGHT_TIMER_INTERVAL
     private val mBacklightControl = ScreenBacklightControl()
     private val mDBServiceAccessor = DBServiceAccessor(this)
+    private val mTTSServiceAccessor: TTSControlServiceAccessor? = null
     private val mActivityControl = ReaderActivityControl()
     private var mODTOpenFileSelectorResultLauncher: ActivityResultLauncher<Intent>? = null
     private var mExtDictionaryResultLauncher: ActivityResultLauncher<Intent>? = null
@@ -639,6 +641,7 @@ class ReaderActivity : AppCompatActivity() {
         super.onDestroy()
         unregisterReceiver(mAppSettingsReceiver)
         mDBServiceAccessor.unbind()
+        mTTSServiceAccessor?.unbind()
         // Even if the system kills this application without calling onDestroy(),
         // the child logcat process will also be killed.
         mEngineObjects?.logcatWriter?.stop()
@@ -1835,6 +1838,7 @@ class ReaderActivity : AppCompatActivity() {
             R.id.bookmarks -> action = ReaderActionRegistry.BOOKMARKS
             R.id.toggle_fullscreen -> action = ReaderActionRegistry.TOGGLE_FULLSCREEN
             R.id.text_selection -> action = ReaderActionRegistry.START_SELECTION
+            R.id.read_aloud -> action = ReaderActionRegistry.TTS_PLAY
             //R.id.search -> action = ReaderActionRegistry.SEARCH
             R.id.library -> {
                 openLibraryImpl(1)
@@ -1845,6 +1849,8 @@ class ReaderActivity : AppCompatActivity() {
                 showSettingsImpl()
                 return true
             }
+
+            R.id.exit -> action = ReaderActionRegistry.EXIT
         }
         if (null != action) {
             mReaderView?.processReaderAction(action)

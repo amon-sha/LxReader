@@ -116,6 +116,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         addActionButton(buttonsGroup, ReaderActionRegistry.GO_BACK)
         addActionButton(buttonsGroup, ReaderActionRegistry.NEW_BOOKMARK_PAGE)
         addActionButton(buttonsGroup, ReaderActionRegistry.BOOK_INFO)
+        addActionButton(buttonsGroup, ReaderActionRegistry.TTS_PLAY)
         addActionButton(buttonsGroup, ReaderActionRegistry.TOC)
         addActionButton(buttonsGroup, ReaderActionRegistry.BOOKMARKS)
         addActionButton(buttonsGroup, ReaderActionRegistry.SHOW_GO_PANEL)
