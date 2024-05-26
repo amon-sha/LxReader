@@ -20,8 +20,9 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Canvas
 import android.graphics.Rect
+import kotlin.math.min
 
-internal class ScrollAnimation constructor(dir: Int, page1: PageImageCache, page2: PageImageCache) :
+internal class ScrollAnimation(dir: Int, page1: PageImageCache, page2: PageImageCache, limitOffset: Int? = null) :
     AbstractAnimation() {
 
     private val mPage1: PageImageCache = page1
@@ -34,6 +35,7 @@ internal class ScrollAnimation constructor(dir: Int, page1: PageImageCache, page
     private val mDstRect1 = Rect()
     private val mSrcRect2 = Rect()
     private val mDstRect2 = Rect()
+    private var mLimitOffset: Int? = limitOffset
     private var mDone = false
 
     override val direction: Int = dir
@@ -59,6 +61,12 @@ internal class ScrollAnimation constructor(dir: Int, page1: PageImageCache, page
             mSpeed = MAX_SPEED
         }
         mPos = (mPos.toFloat() + mSpeed).toInt() //m_pos += 1;
+        mLimitOffset?.let { limit ->
+            if (mPos >= limit) {
+                mPos = limit
+                mDone = true
+            }
+        }
         if (mPos >= mPage2Height) {
             mPos = mPage2Height - 1
             mDone = true
@@ -84,12 +92,11 @@ internal class ScrollAnimation constructor(dir: Int, page1: PageImageCache, page
 
     override fun overridePosition(x: Int, y: Int) {
         // TODO: allow slight overflow of images
-        if (direction > 0)
-            mPos = -y
-        else
-            mPos = y
-        if (mPos < 0) mPos = 0
-        else if (mPos >= mPage2Height) mPos = mPage2Height - 1
+        mPos = if (direction > 0) -y else y
+        if (mPos < 0)
+            mPos = 0
+        else if (mPos >= mPage2Height)
+            mPos = mPage2Height - 1
     }
 
     override fun resetPosition() {
@@ -131,19 +138,23 @@ internal class ScrollAnimation constructor(dir: Int, page1: PageImageCache, page
 
     init {
         if (mPage2.position!!.y > mPage1.position!!.y) {
-            mPage1Height =
-                Math.min(mPage2.position!!.y - mPage1.position!!.y, mPage1.position!!.pageHeight)
-            mPage2Height = Math.min(
+            mPage1Height = min(
+                mPage2.position!!.y - mPage1.position!!.y,
+                mPage1.position!!.pageHeight
+            )
+            mPage2Height = min(
                 mPage2.position!!.fullHeight - mPage2.position!!.y,
                 mPage2.position!!.pageHeight
             )
         } else {
-            mPage1Height = Math.min(
+            mPage1Height = min(
                 mPage1.position!!.fullHeight - mPage1.position!!.y,
                 mPage1.position!!.pageHeight
             )
-            mPage2Height =
-                Math.min(mPage1.position!!.y - mPage2.position!!.y, mPage2.position!!.pageHeight)
+            mPage2Height = min(
+                mPage1.position!!.y - mPage2.position!!.y,
+                mPage2.position!!.pageHeight
+            )
         }
     }
 }
