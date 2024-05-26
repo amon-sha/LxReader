@@ -57,12 +57,24 @@ public:
 
     void cancelLongCachingOperation();
 
+    bool isForcedScrollViewMode() {
+        return m_forcedScrollViewMode;
+    }
+
+    bool setForceScrollViewMode(bool value);
+
+    void setPendingViewMode(LVDocViewMode mode) {
+        m_pendingViewMode = mode;
+    }
+
 private:
     LVDocView *m_doc;
     CRPropRef m_props;
     lUInt32 m_batteryIconColor;
     int m_batteryIconSize;
     CRTimerUtil m_timeoutControl;
+    bool m_forcedScrollViewMode;
+    LVDocViewMode m_pendingViewMode;
 };
 
 #endif // LVDOCVIEW_WRAPPER_PRIVATE_H

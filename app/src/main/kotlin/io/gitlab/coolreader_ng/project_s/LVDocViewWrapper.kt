@@ -362,6 +362,20 @@ class LVDocViewWrapper {
     }
 
     /**
+     * Sets the view mode for scrolling regardless of settings
+     * @param value true to set the scrolling mode, false to restore if it was previously changed
+     * @return true if view mode is changed
+     */
+    fun setForceScrollViewMode(value: Boolean): Boolean {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return false
+        }
+        return setForceScrollViewMode_native(mNativeDataPointer, value)
+    }
+
+    /**
      * If document uses cache file, save all data to it.
      * @return either CR_DONE, CR_TIMEOUT, CR_ERROR
      */
@@ -714,8 +728,8 @@ class LVDocViewWrapper {
 
     private external fun clearSelection_native(instance: Long)
     private external fun docToWindowPoint_native(instance: Long, dst: Point, src: Point)
-
     private external fun setBookmarks_native(instance: Long, bookmarks: Array<Bookmark>?)
+    private external fun setForceScrollViewMode_native(instance: Long, value: Boolean): Boolean
 
     companion object {
         private val log = SRLog.create("doc")

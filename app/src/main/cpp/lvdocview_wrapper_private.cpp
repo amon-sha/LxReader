@@ -37,6 +37,8 @@ LVDocViewWrapperPrivate::LVDocViewWrapperPrivate() {
     m_doc->setMinFontSize(8);
     m_doc->setMaxFontSize(320);
     m_doc->Resize(360, 640);
+    m_forcedScrollViewMode = false;
+    m_pendingViewMode = DVM_PAGES;  // doesn't affect anything here
 }
 
 LVDocViewWrapperPrivate::~LVDocViewWrapperPrivate() {
@@ -146,6 +148,28 @@ ContinuousOperationResult LVDocViewWrapperPrivate::updateCache(long timeout) {
 void LVDocViewWrapperPrivate::cancelLongCachingOperation() {
     // TODO: use mutex to lock critical section since this function called from another thread
     m_timeoutControl.cancel();
+}
+
+bool LVDocViewWrapperPrivate::setForceScrollViewMode(bool value) {
+    if (m_forcedScrollViewMode == value)
+        return false;
+    bool res = false;
+    if (value) {
+        if (DVM_SCROLL != m_doc->getViewMode()) {
+            m_pendingViewMode = DVM_PAGES;
+            m_doc->setViewMode(DVM_SCROLL);
+            res = true;
+        } else {
+            m_pendingViewMode = DVM_SCROLL;
+        }
+    } else {
+        if (m_pendingViewMode != m_doc->getViewMode()) {
+            m_doc->setViewMode(m_pendingViewMode);
+            res = true;
+        }
+    }
+    m_forcedScrollViewMode = value;
+    return res;
 }
 
 static void s_replaceColor(char *str, lUInt32 color) {

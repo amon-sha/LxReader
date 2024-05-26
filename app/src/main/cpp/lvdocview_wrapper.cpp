@@ -503,19 +503,36 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_getSettings_1native
  */
 JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applySettings_1native
-        (JNIEnv *env_, jobject this_, jlong instance, jobject props_) {
+        (JNIEnv *env_, jobject this_, jlong instance, jobject jProps) {
     auto *wrapper = (LVDocViewWrapperPrivate *) instance;
     auto *doc = wrapper->getDocView();
     CRJNIEnv env(env_);
     LVDocViewCallbackJNIBridge callback(env_, doc, this_);
-    CRPropRef props = env.fromJavaProperties(props_);
-    CRPropRef oldProps = doc->propsGetCurrent();
+    CRPropRef props = env.fromJavaProperties(jProps);
+    if (wrapper->isForcedScrollViewMode()) {
+        int intValue;
+        if (props->getInt(PROP_PAGE_VIEW_MODE, intValue)) {
+            LVDocViewMode viewMode = (LVDocViewMode) intValue;
+            wrapper->setPendingViewMode(viewMode);
+        }
+    }
     doc->propsUpdateDefaults(props);
+    if (wrapper->isForcedScrollViewMode()) {
+        // Remove PROP_PAGE_VIEW_MODE property
+        CRPropRef tmpProps = LVCreatePropsContainer();
+        for (int i = 0; i < props->getCount(); i++) {
+            const char *name = props->getName(i);
+            if (0 != lStr_cmp(name, PROP_PAGE_VIEW_MODE))
+                tmpProps->setString(name, props->getValue(i));
+        }
+        props = tmpProps;
+    }
+    //CRPropRef oldProps = doc->propsGetCurrent();
     //CRPropRef diff = oldProps ^ props;
     //CRPropRef unknown = doc->propsApply(diff);
     CRPropRef unknown = doc->propsApply(props);
     wrapper->updateBatteryIcons();
-    CRLog::trace("DocView_applySettingsInternal - done");
+    CRLog::trace("applySettings_native - done");
     return JNI_TRUE;
 }
 
@@ -856,7 +873,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setBookmarks_1native
     auto *wrapper = (LVDocViewWrapperPrivate *) instance;
     auto *docView = wrapper->getDocView();
     if (!docView->isDocumentOpened()) {
-        CRLog::debug("docToWindowPoint_native: document is not opened");
+        CRLog::debug("setBookmarks_native: document is not opened");
         return;
     }
     LVPtrVector<CRBookmark> bookmarks;
@@ -885,6 +902,23 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setBookmarks_1native
         }
     }
     docView->setBookmarkList(bookmarks);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setForceScrollViewMode_native
+ * Signature: (JZ)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setForceScrollViewMode_1native
+        (JNIEnv *, jobject, jlong instance, jboolean value) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::debug("setForceScrollViewMode_native: document is not opened");
+        return JNI_FALSE;
+    }
+    return wrapper->setForceScrollViewMode(value) ? JNI_TRUE : JNI_FALSE;
 }
 
 #ifdef __cplusplus
