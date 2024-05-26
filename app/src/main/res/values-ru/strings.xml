@@ -40,6 +40,7 @@
     <string name="action_recent_books_list">Последние книги</string>
     <string name="action_open_library">Библиотека</string>
     <string name="action_open_book">Открыть книгу</string>
+    <string name="action_read_aloud">Читать вслух</string>
     <string name="zoom_in_image">Увеличить изображение</string>
     <string name="zoom_image_100">Масщтаб изображения 100%</string>
     <string name="zoom_out_image">Уменьшить изображение</string>
@@ -373,4 +374,22 @@
     <string name="failed_to_start_dictionary__">Не удалось запустить словарь \"%s\"</string>
     <string name="dictionary">Словарь</string>
     <string name="dictionaries">Словари</string>
+    <string name="displaying_bookmarks">Отображение закладок</string>
+    <string name="start_reading">Начать чтение</string>
+    <string name="back_to_previous">Назад к предыдущему</string>
+    <string name="skip_to_next">Пропустить до следующего</string>
+    <string name="stop_and_close">Остановить и закрыть</string>
+    <string name="open_options">Открыть опции</string>
+    <string name="decrease_volume">Уменьшить громкость</string>
+    <string name="increase_volume">Увеличить громкость</string>
+    <string name="slide_to_change_volume">Двигайте для изменения громкости</string>
+    <string name="decrease_speech_rate">Уменьшить темп речи</string>
+    <string name="increase_speech_rate">Увеличить темп речи</string>
+    <string name="slide_to_change_speech_rate">Двигайте для изменения темпа речи</string>
+    <string name="initializing_TTS_">Инициализация TTS…</string>
+    <string name="tts_failed">Сбой синтеза речи</string>
+    <string name="tts_init_failure">Сбой инициализации TTS</string>
+    <string name="tts_init_engine_failure">Сбой инициализации движка TTS \"%s\", отключаем его…</string>
+    <string name="volume_arg">Громкость: %d%%</string>
+    <string name="rate_arg">Темп: %.2f</string>
 </resources>

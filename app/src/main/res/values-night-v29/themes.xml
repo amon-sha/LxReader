@@ -13,6 +13,7 @@
         <item name="toolbarBackground">@color/black</item>
         <item name="toolbarButtonColor">@color/toolbutton_light_selector</item>
         <item name="selectPanelBackgroundColor">#E8404040</item>
+        <item name="ttsPanelBackgroundColor">#E0404040</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">@color/black</item>
         <item name="android:windowLightStatusBar">false</item>

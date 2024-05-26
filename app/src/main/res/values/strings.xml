@@ -39,6 +39,7 @@
     <string name="action_recent_books_list">Recent books</string>
     <string name="action_open_library">Library</string>
     <string name="action_open_book">Open book</string>
+    <string name="action_read_aloud">Read aloud</string>
     <string name="zoom_in_image">Zoom in image</string>
     <string name="zoom_image_100">Zoom image to 100%</string>
     <string name="zoom_out_image">Zoom out image</string>
@@ -106,6 +107,8 @@
     <string name="stub_20_px" translatable="false">20 px</string>
     <string name="stub_12_pt" translatable="false">12 pt</string>
     <string name="stub_language" translatable="false">English</string>
+    <string name="stub_volume" translatable="false">Volume: 33%</string>
+    <string name="stub_speech_rate" translatable="false">Rate: 1.0</string>
     <string name="slide_to_specific_page">Slide to specific page</string>
     <string name="action_customize_display_style">Customize display style</string>
     <string name="action_show_menu">Show menu</string>
@@ -390,4 +393,22 @@
     <string name="failed_to_start_dictionary__">Failed to start dictionary \"%s\"</string>
     <string name="dictionary">Dictionary</string>
     <string name="dictionaries">Dictionaries</string>
+    <string name="displaying_bookmarks">Displaying bookmarks</string>
+    <string name="start_reading">Start reading</string>
+    <string name="back_to_previous">Back to previous</string>
+    <string name="skip_to_next">Skip to next</string>
+    <string name="stop_and_close">Stop and close</string>
+    <string name="open_options">Open options</string>
+    <string name="decrease_volume">Decrease volume</string>
+    <string name="increase_volume">Increase volume</string>
+    <string name="slide_to_change_volume">Slide to change volume</string>
+    <string name="decrease_speech_rate">Decrease speech rate</string>
+    <string name="increase_speech_rate">Increase speech rate</string>
+    <string name="slide_to_change_speech_rate">Slide to change speech rate</string>
+    <string name="initializing_TTS_">Initializing TTS…</string>
+    <string name="tts_failed">Failure of speech synthesis</string>
+    <string name="tts_init_failure">Failed to initialize TTS</string>
+    <string name="tts_init_engine_failure">TTS engine \"%s\" init failure, disabling it…</string>
+    <string name="volume_arg">Volume: %d%%</string>
+    <string name="rate_arg">Rate: %.2f</string>
 </resources>

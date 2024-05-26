@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clickable="true"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/glass"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
+
+    <LinearLayout
+        style="@style/CommonPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/ttsPanelBackgroundColor"
+        android:orientation="vertical">
+
+        <com.google.android.flexbox.FlexboxLayout
+            android:id="@+id/buttonsPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="4dp"
+            android:orientation="horizontal"
+            android:visibility="visible"
+            app:alignContent="flex_start"
+            app:alignItems="flex_start"
+            app:flexDirection="row"
+            app:flexWrap="nowrap"
+            app:justifyContent="space_between">
+
+            <Button
+                android:id="@+id/btnPlayPause"
+                style="@style/PanelButtonBorderless"
+                android:contentDescription="@string/start_reading"
+                app:icon="@drawable/ic_media_play" />
+
+            <Button
+                android:id="@+id/btnSkipToPrev"
+                style="@style/PanelButtonBorderless"
+                android:contentDescription="@string/back_to_previous"
+                app:icon="@drawable/ic_media_skip_prev" />
+
+            <Button
+                android:id="@+id/btnSkipToNext"
+                style="@style/PanelButtonBorderless"
+                android:contentDescription="@string/skip_to_next"
+                app:icon="@drawable/ic_media_skip_next" />
+
+            <Button
+                android:id="@+id/btnOptions"
+                style="@style/PanelButtonBorderless"
+                android:contentDescription="@string/open_options"
+                app:icon="@drawable/ic_action_preferences" />
+
+            <Button
+                android:id="@+id/btnStopAndClose"
+                style="@style/PanelButtonBorderless"
+                android:contentDescription="@string/stop_and_close"
+                app:icon="@drawable/ic_action_cancel" />
+
+        </com.google.android.flexbox.FlexboxLayout>
+
+        <com.google.android.material.divider.MaterialDivider
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:dividerInsetEnd="8dp"
+            app:dividerInsetStart="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_marginRight="4dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/layoutVolume"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnDecVolume"
+                        style="@style/PanelButtonBorderless"
+                        android:contentDescription="@string/decrease_volume"
+                        app:icon="@drawable/ic_action_dec" />
+
+                    <TextView
+                        android:id="@+id/tvVolume"
+                        style="@style/PanelLabel.Stretchable"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:gravity="center"
+                        android:text="@string/stub_volume"
+                        android:textAlignment="center"
+                        android:textSize="6pt" />
+
+                    <Button
+                        android:id="@+id/btnIncVolume"
+                        style="@style/PanelButtonBorderless"
+                        android:contentDescription="@string/increase_volume"
+                        app:icon="@drawable/ic_action_inc" />
+
+                </LinearLayout>
+
+                <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+                <!-- labelBehaviour changed in code on newer API -->
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/volumeSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/slide_to_change_volume"
+                    android:value="33.0"
+                    android:valueFrom="0.0"
+                    android:valueTo="100.0"
+                    app:labelBehavior="gone" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginLeft="4dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/layoutRate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnDecRate"
+                        style="@style/PanelButtonBorderless"
+                        android:contentDescription="@string/decrease_speech_rate"
+                        app:icon="@drawable/ic_action_dec" />
+
+                    <TextView
+                        android:id="@+id/tvSpeechRate"
+                        style="@style/PanelLabel.Stretchable"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:gravity="center_horizontal"
+                        android:text="@string/stub_speech_rate"
+                        android:textAlignment="center"
+                        android:textSize="6pt" />
+
+                    <Button
+                        android:id="@+id/btnIncRate"
+                        style="@style/PanelButtonBorderless"
+                        android:contentDescription="@string/increase_speech_rate"
+                        app:icon="@drawable/ic_action_inc" />
+
+                </LinearLayout>
+
+                <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+                <!-- labelBehaviour changed in code on newer API -->
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/rateSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/slide_to_change_speech_rate"
+                    android:value="50.0"
+                    android:valueFrom="0.0"
+                    android:valueTo="100.0"
+                    app:labelBehavior="gone" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

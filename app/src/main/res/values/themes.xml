@@ -12,6 +12,7 @@
         <item name="toolbarBackground">@color/light_light_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
         <item name="selectPanelBackgroundColor">#E8EBEBEB</item>
+        <item name="ttsPanelBackgroundColor">#E0EBEBEB</item>
     </style>
 
     <style name="BaseAppTheme.Light" parent="Theme.Material3.Light.NoActionBar">
@@ -25,6 +26,7 @@
         <item name="toolbarBackground">@color/light_light_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_gray_selector</item>
         <item name="selectPanelBackgroundColor">#E8EBEBEB</item>
+        <item name="ttsPanelBackgroundColor">#E0EBEBEB</item>
     </style>
 
     <style name="BaseAppTheme.Dark" parent="Theme.Material3.Dark.NoActionBar">
@@ -38,6 +40,7 @@
         <item name="toolbarBackground">@color/dark_gray</item>
         <item name="toolbarButtonColor">@color/toolbutton_light_selector</item>
         <item name="selectPanelBackgroundColor">#E8404040</item>
+        <item name="ttsPanelBackgroundColor">#E0404040</item>
     </style>
 
     <!-- B/W White theme -->
@@ -64,6 +67,7 @@
         <item name="toolbarBackground">@color/white</item>
         <item name="toolbarButtonColor">@color/toolbutton_dark_gray_selector</item>
         <item name="selectPanelBackgroundColor">#E8FFFFFF</item>
+        <item name="ttsPanelBackgroundColor">#E0FFFFFF</item>
     </style>
 
     <!-- B/W Black theme -->
@@ -91,6 +95,7 @@
         <!-- item name="toolbarButtonColor">@color/toolbutton_gray_selector</item -->
         <item name="toolbarButtonColor">@color/white</item>
         <item name="selectPanelBackgroundColor">#E8000000</item>
+        <item name="ttsPanelBackgroundColor">#E0000000</item>
     </style>
 
     <style name="AppTheme.Light" parent="BaseAppTheme.Light">
