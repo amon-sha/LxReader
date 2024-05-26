@@ -107,6 +107,26 @@ object Utils {
         return res
     }
 
+    fun parseFloat(str: String?, defValue: Float): Float {
+        return parseFloat(str, defValue, Float.MIN_VALUE, Float.MAX_VALUE)
+    }
+
+    fun parseFloat(str: String?, defValue: Float, minValue: Float, maxValue: Float): Float {
+        var res: Float
+        if (null == str)
+            return defValue
+        res = try {
+            str.toFloat()
+        } catch (e: NumberFormatException) {
+            defValue
+        }
+        if (res < minValue)
+            res = minValue
+        else if (res > maxValue)
+            res = maxValue
+        return res
+    }
+
     fun parseBool(str: String?, defValue: Boolean = false): Boolean {
         if (null == str)
             return defValue
