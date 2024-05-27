@@ -365,16 +365,17 @@ class ReaderView : SurfaceView, Recyclable {
                 mTTSSelection?.let {
                     ttsbinder.say(it.text, null)
                 } ?: run {
-                    processEngineCommand(ReaderCommand.DCMD_SELECT_FIRST_SENTENCE, 0) {
+                    processEngineCommand(
+                        ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,
+                        ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
+                        false
+                    ) {
                         BackgroundThread.postBackground {
                             synchronized(mTTSDataLocker) {
                                 mTTSSelection = mDoc.getSelection()
                                 mTTSSelection?.let {
                                     BackgroundThread.postGUI {
-                                        if (mAnimationAllowed && mResizeAllowed)
-                                            animateScrollTo(it)
-                                        else
-                                            goToSelection(it)
+                                        goToSelection(it)
                                     }
                                     ttsbinder.say(it.text, null)
                                 }
@@ -386,7 +387,11 @@ class ReaderView : SurfaceView, Recyclable {
         }
 
         override fun onNextSentenceRequested(ttsbinder: TTSControlBinder) {
-            processEngineCommand(ReaderCommand.DCMD_SELECT_NEXT_SENTENCE, 0) {
+            processEngineCommand(
+                ReaderCommand.DCMD_SELECT_NEXT_SENTENCE,
+                ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
+                false
+            ) {
                 BackgroundThread.postBackground {
                     synchronized(mTTSDataLocker) {
                         mTTSSelection = mDoc.getSelection()
@@ -407,7 +412,11 @@ class ReaderView : SurfaceView, Recyclable {
         }
 
         override fun onPreviousSentenceRequested(ttsbinder: TTSControlBinder) {
-            processEngineCommand(ReaderCommand.DCMD_SELECT_PREV_SENTENCE, 0) {
+            processEngineCommand(
+                ReaderCommand.DCMD_SELECT_PREV_SENTENCE,
+                ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
+                false
+            ) {
                 BackgroundThread.postBackground {
                     synchronized(mTTSDataLocker) {
                         mTTSSelection = mDoc.getSelection()
@@ -616,7 +625,7 @@ class ReaderView : SurfaceView, Recyclable {
                                                     }
                                                     mCurrentAnimation =
                                                         null // nullify to not prevent asyncDraw()
-                                                    processEngineCommand(cmd, param, null)
+                                                    processEngineCommand(cmd, param)
                                                 }
                                             }
                                         }
@@ -641,7 +650,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mmInScrollEvent = false
                     val cmd =
                         if (mmLastDir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
-                    processEngineCommand(cmd, 1, null)
+                    processEngineCommand(cmd, 1)
                 }
             }
             return true
@@ -1104,7 +1113,7 @@ class ReaderView : SurfaceView, Recyclable {
                                                 }
                                                 mCurrentAnimation =
                                                     null // nullify to not prevent asyncDraw()
-                                                processEngineCommand(cmd, param, null)
+                                                processEngineCommand(cmd, param)
                                                 scheduleSaveCurrentPositionBookmark(
                                                     DEF_SAVE_POSITION_INTERVAL
                                                 )
@@ -1131,7 +1140,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mmInScrollEvent = false
                     val cmd =
                         if (mmLastDir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
-                    processEngineCommand(cmd, 1, null)
+                    processEngineCommand(cmd, 1)
                 }
             }
             return true
@@ -1741,30 +1750,28 @@ class ReaderView : SurfaceView, Recyclable {
         if ((changedFlags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG) != 0) {
             val useDocStyles =
                 if (!newBookInfo.isFlagSet(BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG)) 1 else 0
-            processEngineCommand(ReaderCommand.DCMD_SET_INTERNAL_STYLES, useDocStyles, null)
+            processEngineCommand(ReaderCommand.DCMD_SET_INTERNAL_STYLES, useDocStyles)
         }
         if ((changedFlags and BookInfo.DONT_USE_DOCUMENT_FONTS_FLAG) != 0) {
             val useDocFonts =
                 if (!newBookInfo.isFlagSet(BookInfo.DONT_USE_DOCUMENT_FONTS_FLAG)) 1 else 0
-            processEngineCommand(ReaderCommand.DCMD_SET_DOC_FONTS, useDocFonts, null)
+            processEngineCommand(ReaderCommand.DCMD_SET_DOC_FONTS, useDocFonts)
         }
         if ((changedFlags and BookInfo.DONT_REFLOW_TXT_FILES_FLAG) != 0) {
             val autoTextFormat =
                 if (!newBookInfo.isFlagSet(BookInfo.DONT_REFLOW_TXT_FILES_FLAG)) 1 else 0
-            processEngineCommand(ReaderCommand.DCMD_SET_TEXT_FORMAT, autoTextFormat, null)
+            processEngineCommand(ReaderCommand.DCMD_SET_TEXT_FORMAT, autoTextFormat)
         }
         if (oldBookInfo.domVersion != newBookInfo.domVersion) {
             processEngineCommand(
                 ReaderCommand.DCMD_SET_REQUESTED_DOM_VERSION,
-                newBookInfo.domVersion,
-                null
+                newBookInfo.domVersion
             )
         }
         if (oldBookInfo.blockRenderingFlags != newBookInfo.blockRenderingFlags) {
             processEngineCommand(
                 ReaderCommand.DCMD_SET_RENDER_BLOCK_RENDERING_FLAGS,
-                newBookInfo.blockRenderingFlags,
-                null
+                newBookInfo.blockRenderingFlags
             )
         }
     }
@@ -1965,7 +1972,24 @@ class ReaderView : SurfaceView, Recyclable {
         mTTSPanelPopup.ttsPanelListener =
             object : TTSPanelPopup.TTSPanelListener {
                 override fun onPlayPause() {
-                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_PAUSE))
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.getState(object :
+                                    TTSControlService.RetrieveStateCallback {
+                                    override fun onResult(state: TTSControlService.State?) {
+                                        if (TTSControlService.State.PLAYING != state) {
+                                            mTTSSelection?.let {
+                                                ttsbinder.say(it.text, null)
+                                            }
+                                        } else {
+                                            ttsbinder.pause(null)
+                                        }
+                                    }
+                                })
+                            }
+                        }
+                    )
                 }
 
                 override fun onClose() {
@@ -1973,11 +1997,15 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun onPrev() {
-                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_PREV))
+                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_PREV).apply {
+                        setPackage(context.packageName)
+                    })
                 }
 
                 override fun onNext() {
-                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_NEXT))
+                    context.sendBroadcast(Intent(TTSControlService.TTS_CONTROL_ACTION_SKIP_NEXT).apply {
+                        setPackage(context.packageName)
+                    })
                 }
 
                 override fun onDecVolume() {
@@ -2734,10 +2762,10 @@ class ReaderView : SurfaceView, Recyclable {
                     if (isPageMode) {
                         cmd =
                             if (dir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
-                        processEngineCommand(cmd, 1, onCompleteCallback)
+                        processEngineCommand(cmd, 1, true, onCompleteCallback)
                     } else {
                         cmd = ReaderCommand.DCMD_SCROLL_BY
-                        processEngineCommand(cmd, finalOffset, onCompleteCallback)
+                        processEngineCommand(cmd, finalOffset, true, onCompleteCallback)
                     }
                 }
             }
@@ -2851,31 +2879,31 @@ class ReaderView : SurfaceView, Recyclable {
                 mDoc.resize(mRenderWidth, mRenderHeight)
             }
 
-            val currpos = mDoc.getPositionProps(null) ?: return null
-            mCurrentPos = currpos
-            val isPageView = currpos.pageMode != 0
-            var currposPageImage: PageImageCache? = null
-            // Here currpos can't be null
-            if (mCurrentPageCache != null && mCurrentPageCache?.position != null && mCurrentPageCache?.position == currpos)
-                currposPageImage = mCurrentPageCache
-            else if (mNextPageCache != null && mNextPageCache?.position != null && mNextPageCache?.position == currpos)
-                currposPageImage = mNextPageCache
+            val currPos = mDoc.getPositionProps(null) ?: return null
+            mCurrentPos = currPos
+            val isPageView = currPos.pageMode != 0
+            var currPosPageInCache: PageImageCache? = null
+            // Here currPos can't be null
+            if (mCurrentPageCache?.position == currPos)
+                currPosPageInCache = mCurrentPageCache
+            else if (mNextPageCache?.position == currPos)
+                currPosPageInCache = mNextPageCache
             if (off == 0) {
                 // Current page requested
-                if (null != currposPageImage) {
-                    if (mNextPageCache == currposPageImage) {
+                if (null != currPosPageInCache) {
+                    if (mNextPageCache == currPosPageInCache) {
                         // reorder pages
-                        val tmp: PageImageCache? = mNextPageCache
+                        val tmp = mNextPageCache
                         mNextPageCache = mCurrentPageCache
                         mCurrentPageCache = tmp
                     }
-                    // found ready page image
-                    return mCurrentPageCache
+                    // prepared page image found
+                    return currPosPageInCache
                 }
                 mCurrentPageCache?.recycle()
                 mCurrentPageCache = null
                 val pageImageCache = PageImageCache()
-                pageImageCache.position = currpos
+                pageImageCache.position = currPos
                 //pageImageCache.bitmap = factory.get(m_renderWidth, m_renderHeight)
                 pageImageCache.bitmap =
                     Bitmap.createBitmap(mRenderWidth, mRenderHeight, Bitmap.Config.ARGB_8888)
@@ -2895,18 +2923,20 @@ class ReaderView : SurfaceView, Recyclable {
                     off = -off
                 if (mDoc.processCommand(cmd, off)) {
                     // can move to next page
-                    val nextpos = mDoc.getPositionProps(null)
-                    var nextposCache: PageImageCache? = null
-                    if (mCurrentPageCache != null && mCurrentPageCache!!.position != null && mCurrentPageCache!!.position!! == nextpos)
-                        nextposCache = mCurrentPageCache
-                    else if (mNextPageCache != null && mNextPageCache!!.position != null && mNextPageCache!!.position!! == nextpos)
-                        nextposCache = mNextPageCache
-                    if (nextposCache == null) {
+                    val nextPos = mDoc.getPositionProps(null)
+                    var nextPosPageInCache: PageImageCache? = null
+                    if (null != nextPos) {
+                        if (mCurrentPageCache?.position == nextPos)
+                            nextPosPageInCache = mCurrentPageCache
+                        else if (mNextPageCache?.position == nextPos)
+                            nextPosPageInCache = mNextPageCache
+                    }
+                    if (nextPosPageInCache == null) {
                         // existing image not found in cache, overriding mNextPageInfo
                         mNextPageCache?.recycle()
                         mNextPageCache = null
                         val pic = PageImageCache()
-                        pic.position = nextpos
+                        pic.position = nextPos
                         //pic.bitmap = factory.get(m_renderWidth, m_renderHeight);
                         pic.bitmap = Bitmap.createBitmap(
                             mRenderWidth,
@@ -2920,29 +2950,31 @@ class ReaderView : SurfaceView, Recyclable {
                         )
                         mDoc.renderPageBitmap(pic.bitmap!!, mRenderBpp)
                         mNextPageCache = pic
-                        nextposCache = pic
+                        nextPosPageInCache = pic
                         //log.v("Prepared new current page image $mNextPageCache")
                     }
                     // return back to previous page
                     mDoc.processCommand(cmd_post, off)
-                    return nextposCache
+                    return nextPosPageInCache
                 }
             } else {
                 // SCROLL: next or prev page requested, with pixel offset specified
-                val y = currpos.y + off
+                val y = currPos.y + off
                 if (mDoc.processCommand(ReaderCommand.DCMD_GO_POS.nativeId, y)) {
-                    val nextpos = mDoc.getPositionProps(null)
-                    var nextposCache: PageImageCache? = null
-                    if (mCurrentPageCache != null && mCurrentPageCache!!.position != null && mCurrentPageCache!!.position!! == nextpos)
-                        nextposCache = mCurrentPageCache
-                    else if (mNextPageCache != null && mNextPageCache!!.position != null && mNextPageCache!!.position!! == nextpos)
-                        nextposCache = mNextPageCache
-                    if (nextposCache == null) {
+                    val nextPos = mDoc.getPositionProps(null)
+                    var nextPosPageInCache: PageImageCache? = null
+                    if (null != nextPos) {
+                        if (mCurrentPageCache?.position == nextPos)
+                            nextPosPageInCache = mCurrentPageCache
+                        else if (mNextPageCache?.position == nextPos)
+                            nextPosPageInCache = mNextPageCache
+                    }
+                    if (nextPosPageInCache == null) {
                         // existing image not found in cache, overriding mNextPageInfo
                         mNextPageCache?.recycle()
                         mNextPageCache = null
                         val pic = PageImageCache()
-                        pic.position = nextpos
+                        pic.position = nextPos
                         //pic.bitmap = factory.get(m_renderWidth, m_renderHeight)
                         pic.bitmap = Bitmap.createBitmap(
                             mRenderWidth,
@@ -2956,11 +2988,11 @@ class ReaderView : SurfaceView, Recyclable {
                         )
                         mDoc.renderPageBitmap(pic.bitmap!!, mRenderBpp)
                         mNextPageCache = pic
-                        nextposCache = pic
+                        nextPosPageInCache = pic
                     }
                     // return back to prev position
-                    mDoc.processCommand(ReaderCommand.DCMD_GO_POS.nativeId, currpos.y)
-                    return nextposCache
+                    mDoc.processCommand(ReaderCommand.DCMD_GO_POS.nativeId, currPos.y)
+                    return nextPosPageInCache
                 }
             }
         }
@@ -3500,12 +3532,14 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_ZOOM_OUT -> processEngineCommand(
                 ReaderCommand.DCMD_ZOOM_OUT,
                 param,
+                true,
                 onComplete
             )
 
             ReaderCommand.DCMD_ZOOM_IN -> processEngineCommand(
                 ReaderCommand.DCMD_ZOOM_IN,
                 param,
+                true,
                 onComplete
             )
 
@@ -3514,7 +3548,7 @@ class ReaderView : SurfaceView, Recyclable {
                     if (mAnimationAllowed && param == 1)
                         animatePageTurn(1, onComplete)
                     else
-                        processEngineCommand(cmd, param, onComplete)
+                        processEngineCommand(cmd, param, true, onComplete)
                 }
             }
 
@@ -3523,7 +3557,7 @@ class ReaderView : SurfaceView, Recyclable {
                     if (mAnimationAllowed && param == 1)
                         animatePageTurn(-1, onComplete)
                     else
-                        processEngineCommand(cmd, param, onComplete)
+                        processEngineCommand(cmd, param, true, onComplete)
                 }
             }
 
@@ -3533,12 +3567,12 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_SCROLL_BY,
             ReaderCommand.DCMD_GO_POS -> {
                 if (mBookOpened)
-                    processEngineCommand(cmd, param, onComplete)
+                    processEngineCommand(cmd, param, true, onComplete)
             }
 
             ReaderCommand.DCMD_GO_PAGE -> {
                 if (mBookOpened)
-                    processEngineCommand(cmd, param, onComplete)
+                    processEngineCommand(cmd, param, true, onComplete)
             }
 
             ReaderCommand.DCMD_OPEN_FILE -> activityControl?.openFileSelector()
@@ -3577,7 +3611,12 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
-    private fun processEngineCommand(cmd: ReaderCommand, param: Int, doneCallback: (() -> Unit)?) {
+    private fun processEngineCommand(
+        cmd: ReaderCommand,
+        param: Int,
+        invalidate: Boolean = true,
+        doneCallback: (() -> Unit)? = null
+    ) {
         log.debug("processEngineCommand($cmd, $param)")
         BackgroundThread.postEngineTask(object : EngineTask() {
             var res = false
@@ -3618,19 +3657,24 @@ class ReaderView : SurfaceView, Recyclable {
                                 mCurrentAnimation = null
                             }
                         }
-                        invalidateImageCache()
+                        if (invalidate)
+                            invalidateImageCache()
                     }
                 }
             }
 
             override fun done() {
                 if (res) {
-                    if (mResizeAllowed) {
-                        invalidate()
+                    if (isMoveCommand) {
+                        BackgroundThread.postBackground {
+                            updateCurrentPositionStatus()
+                        }
+                    }
+                    if (mResizeAllowed && invalidate) {
                         asyncDrawPage(doneCallback)
+                        /*
                         if (isMoveCommand) {
                             BackgroundThread.postBackground {
-                                updateCurrentPositionStatus()
                                 // prepare the image of the next page for smooth scrolling
                                 mCurrentPos?.let {
                                     val isPageView = it.pageMode != 0
@@ -3639,8 +3683,9 @@ class ReaderView : SurfaceView, Recyclable {
                                 }
                             }
                         }
+                         */
                     } else {
-                        log.debug("Skip redraw as the size most likely not actual")
+                        log.debug("Skip redrawing as it's not requested")
                         // Will be redrawn when resizing is allowed
                         doneCallback?.invoke()
                     }
@@ -3874,7 +3919,7 @@ class ReaderView : SurfaceView, Recyclable {
 
     private fun goToSelection(sel: Selection) {
         val pos = sel.startHandleDocPos.y - mRenderHeight / 10
-        processEngineCommand(ReaderCommand.DCMD_GO_POS, pos, null)
+        processEngineCommand(ReaderCommand.DCMD_GO_POS, pos)
     }
 
     private fun animateScrollTo(sel: Selection) {
@@ -3906,12 +3951,11 @@ class ReaderView : SurfaceView, Recyclable {
                 goToSelection(sel)
                 return@postBackground
             }
-            val isPageMode = 0 != page1.position!!.pageMode
             // check/prepare next page image
             val offset: Int
             val dir: Int
             val dY = newY - page1.position!!.y
-            if (isPageMode) {
+            if (0 != page1.position!!.pageMode) {
                 // page mode
                 log.error("page view != scroll!")
                 return@postBackground
@@ -3949,7 +3993,7 @@ class ReaderView : SurfaceView, Recyclable {
                 return@postBackground
             }
             synchronized(mAnimationLocker) {
-                mCurrentAnimation = ScrollAnimation(dir, page1, page2, dY)
+                mCurrentAnimation = ScrollAnimation(dir, page1, page2, abs(dY))
                 //val speed =
                 //    (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 //log.debug("speed=$speed")
@@ -3958,7 +4002,7 @@ class ReaderView : SurfaceView, Recyclable {
                     synchronized(mAnimationLocker) {
                         mCurrentAnimation = null
                     }
-                    processEngineCommand(ReaderCommand.DCMD_SCROLL_BY, dY, null)
+                    processEngineCommand(ReaderCommand.DCMD_SCROLL_BY, dY)
                 }
             }
         }
@@ -4077,23 +4121,29 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun startTTS() {
+        BackgroundThread.executeGUI {
+            activityControl?.showToast(R.string.initializing_TTS_)
+        }
         startTTSControlService()
         mTTSControlServiceAccessor?.bind(object : TTSControlServiceAccessor.Callback {
             override fun run(ttsbinder: TTSControlBinder) {
                 ttsbinder.initTTS(mTTSEngine, object : OnTTSCreatedListener {
                     override fun onCreated() {
-                        showTTSPanel()
-                        BackgroundThread.postGUI { overrideToScrollViewMode() }
-                        processEngineCommand(ReaderCommand.DCMD_SELECT_FIRST_SENTENCE, 0) {
+                        BackgroundThread.postGUI {
+                            showTTSPanel()
+                            overrideToScrollViewMode()
+                        }
+                        processEngineCommand(
+                            ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,
+                            ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
+                            false
+                        ) {
                             BackgroundThread.postBackground {
                                 synchronized(mTTSDataLocker) {
                                     mTTSSelection = mDoc.getSelection()
                                     mTTSSelection?.let {
                                         BackgroundThread.postGUI {
-                                            if (mAnimationAllowed && mResizeAllowed)
-                                                animateScrollTo(it)
-                                            else
-                                                goToSelection(it)
+                                            goToSelection(it)
                                         }
                                     }
                                 }

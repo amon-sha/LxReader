@@ -134,4 +134,10 @@ enum class ReaderCommand constructor(val nativeId: Int) {
     DCMD_GOOGLEDRIVE_SYNC(2100),
 
     DCMD_SAVE_LOGCAT(2200);
+
+    companion object {
+        // Flags for the DCMD_SELECT_* command family parameter
+        // Do not change view position when text selection changes
+        const val DCMD_SELECT_FLAG_DONT_CHANGE_POS = 0x80000
+    }
 }
