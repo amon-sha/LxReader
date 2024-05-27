@@ -4123,6 +4123,7 @@ class ReaderView : SurfaceView, Recyclable {
     private fun startTTS() {
         BackgroundThread.executeGUI {
             activityControl?.showToast(R.string.initializing_TTS_)
+            activityControl?.lockOrientation()
         }
         startTTSControlService()
         mTTSControlServiceAccessor?.bind(object : TTSControlServiceAccessor.Callback {
@@ -4294,6 +4295,7 @@ class ReaderView : SurfaceView, Recyclable {
                             saveCurrentBookInfo()
                             mTTSCurrentLanguage = ""
                             mTTSCurrentVoiceName = ""
+                            activityControl?.unlockOrientation()
                         }
                     }
                 })
