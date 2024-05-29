@@ -292,7 +292,6 @@ class ReaderView : SurfaceView, Recyclable {
     private var mTTSSelection: Selection? = null
     private val mTTSIsActive
         get() = mTTSPanelPopup.isShowing
-    private val mTTSDataLocker = Any()
     private val mTTSStatusListener = object : OnTTSStatusListener {
         override fun onUtteranceStart() {
             mTTSIsSpeaking = true
@@ -361,25 +360,21 @@ class ReaderView : SurfaceView, Recyclable {
         }
 
         override fun onCurrentSentenceRequested(ttsbinder: TTSControlBinder) {
-            synchronized(mTTSDataLocker) {
-                mTTSSelection?.let {
-                    ttsbinder.say(it.text, null)
-                } ?: run {
-                    processEngineCommand(
-                        ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,
-                        ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
-                        false
-                    ) {
-                        BackgroundThread.postBackground {
-                            synchronized(mTTSDataLocker) {
-                                mTTSSelection = mDoc.getSelection()
-                                mTTSSelection?.let {
-                                    BackgroundThread.postGUI {
-                                        goToSelection(it)
-                                    }
-                                    ttsbinder.say(it.text, null)
-                                }
+            mTTSSelection?.let {
+                ttsbinder.say(it.text, null)
+            } ?: run {
+                processEngineCommand(
+                    ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,
+                    ReaderCommand.DCMD_SELECT_FLAG_DONT_CHANGE_POS,
+                    false
+                ) {
+                    BackgroundThread.postBackground {
+                        mTTSSelection = mDoc.getSelection()
+                        mTTSSelection?.let {
+                            BackgroundThread.postGUI {
+                                goToSelection(it)
                             }
+                            ttsbinder.say(it.text, null)
                         }
                     }
                 }
@@ -393,18 +388,16 @@ class ReaderView : SurfaceView, Recyclable {
                 false
             ) {
                 BackgroundThread.postBackground {
-                    synchronized(mTTSDataLocker) {
-                        mTTSSelection = mDoc.getSelection()
-                        mTTSSelection?.let {
-                            BackgroundThread.postGUI {
-                                if (mAnimationAllowed && mResizeAllowed)
-                                    animateScrollTo(it)
-                                else
-                                    goToSelection(it)
-                            }
-                            if (mTTSIsSpeaking) {
-                                ttsbinder.say(it.text, null)
-                            }
+                    mTTSSelection = mDoc.getSelection()
+                    mTTSSelection?.let {
+                        BackgroundThread.postGUI {
+                            if (mAnimationAllowed && mResizeAllowed)
+                                animateScrollTo(it)
+                            else
+                                goToSelection(it)
+                        }
+                        if (mTTSIsSpeaking) {
+                            ttsbinder.say(it.text, null)
                         }
                     }
                 }
@@ -418,18 +411,16 @@ class ReaderView : SurfaceView, Recyclable {
                 false
             ) {
                 BackgroundThread.postBackground {
-                    synchronized(mTTSDataLocker) {
-                        mTTSSelection = mDoc.getSelection()
-                        mTTSSelection?.let {
-                            BackgroundThread.postGUI {
-                                if (mAnimationAllowed && mResizeAllowed)
-                                    animateScrollTo(it)
-                                else
-                                    goToSelection(it)
-                            }
-                            if (mTTSIsSpeaking) {
-                                ttsbinder.say(it.text, null)
-                            }
+                    mTTSSelection = mDoc.getSelection()
+                    mTTSSelection?.let {
+                        BackgroundThread.postGUI {
+                            if (mAnimationAllowed && mResizeAllowed)
+                                animateScrollTo(it)
+                            else
+                                goToSelection(it)
+                        }
+                        if (mTTSIsSpeaking) {
+                            ttsbinder.say(it.text, null)
                         }
                     }
                 }
@@ -4155,12 +4146,10 @@ class ReaderView : SurfaceView, Recyclable {
                             false
                         ) {
                             BackgroundThread.postBackground {
-                                synchronized(mTTSDataLocker) {
-                                    mTTSSelection = mDoc.getSelection()
-                                    mTTSSelection?.let {
-                                        BackgroundThread.postGUI {
-                                            goToSelection(it)
-                                        }
+                                mTTSSelection = mDoc.getSelection()
+                                mTTSSelection?.let {
+                                    BackgroundThread.postGUI {
+                                        goToSelection(it)
                                     }
                                 }
                             }
@@ -4296,10 +4285,10 @@ class ReaderView : SurfaceView, Recyclable {
             override fun run(ttsbinder: TTSControlBinder) {
                 ttsbinder.stop(object : TTSControlService.BooleanResultCallback {
                     override fun onResult(result: Boolean) {
+                        BackgroundThread.postBackground {
+                            mTTSSelection = null
+                        }
                         BackgroundThread.postGUI {
-                            synchronized(mTTSDataLocker) {
-                                mTTSSelection = null
-                            }
                             mTTSControlServiceAccessor?.unbind()
                             val intent = Intent(context, TTSControlService::class.java)
                             context.stopService(intent)
