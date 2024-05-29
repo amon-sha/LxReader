@@ -1688,7 +1688,20 @@ class ReaderActivity : AppCompatActivity() {
     private fun openFileSelectorImpl() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             mODTOpenFileSelectorResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                // TODO: add all supported mime types
+                // add all supported mime types
+                val list = ArrayList<String>()
+                for (format in DocumentFormat.entries) {
+                    list.addAll(format.mimeFormats)
+                }
+                // Books inside zip-archives
+                list.add("application/zip")
+                // Android open document activity does not support all required mime types
+                list.add("application/octet-stream")
+                // Mime type replacement for ".chm"
+                list.add("chemical/x-chemdraw")
+                // Mime type replacement for ".pdb"
+                list.add("chemical/x-pdb")
+                putExtra(Intent.EXTRA_MIME_TYPES, list.toTypedArray())
                 type = "*/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
             })
