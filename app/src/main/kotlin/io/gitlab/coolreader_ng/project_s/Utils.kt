@@ -891,4 +891,60 @@ object Utils {
             }
         }
     }
+
+    fun localeToLangTag(locale: Locale): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            return locale.toLanguageTag()
+        } else {
+            val stringBuilder = StringBuilder()
+            stringBuilder.append(locale.language)
+            if (locale.country.isNotEmpty())
+                stringBuilder.append("-${locale.country}")
+            if (locale.variant.isNotEmpty())
+                stringBuilder.append("-${locale.variant}")
+            return stringBuilder.toString()
+        }
+    }
+
+    fun langTagToLocale(langTag: String): Locale {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            return Locale.forLanguageTag(langTag)
+        } else {
+            var language = ""
+            var country = ""
+            var variant = ""
+            var tail = langTag
+            if (tail.isNotEmpty()) {
+                // Language
+                var delimPos = tail.indexOf('-')
+                if (delimPos < 0)
+                    delimPos = tail.indexOf('_')
+                if (delimPos > 0) {
+                    language = tail.substring(0, delimPos)
+                    tail = tail.substring(delimPos)
+                } else {
+                    language = tail
+                    tail = ""
+                }
+            }
+            if (tail.isNotEmpty()) {
+                // Country
+                var delimPos = tail.indexOf('-')
+                if (delimPos < 0)
+                    delimPos = tail.indexOf('_')
+                if (delimPos > 0) {
+                    country = tail.substring(0, delimPos)
+                    tail = tail.substring(delimPos)
+                } else {
+                    country = tail
+                    tail = ""
+                }
+            }
+            if (tail.isNotEmpty()) {
+                // Variant
+                variant = tail
+            }
+            return Locale(language, country, variant)
+        }
+    }
 }
