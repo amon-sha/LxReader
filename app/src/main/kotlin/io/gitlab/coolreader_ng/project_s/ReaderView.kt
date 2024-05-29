@@ -1442,6 +1442,7 @@ class ReaderView : SurfaceView, Recyclable {
                 val currSettings = SRProperties(mSettings)
                 applySettings(currSettings)
                 mDoc.requestRender()
+                mToc = mDoc.getTOC()
                 log.verbose("requesting page image, to render")
                 preparePageImage(0)
                 if (null == mmDocBinaryData) {
