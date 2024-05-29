@@ -257,7 +257,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mCanGoBack = false
 
     // Text selection stuff
-    private var mInSelectionMode = false
+    private var mInStartSelectionMode = false
     private var mSelectionStart = Point()
     private var mSelectionEnd = Point()
     private var mSelectionStickyWordBoundaries = false
@@ -486,7 +486,7 @@ class ReaderView : SurfaceView, Recyclable {
 
         private fun singleTapImpl(e: MotionEvent) {
             if (isInAllowedArea(e)) {
-                if (mInSelectionMode) {
+                if (mInStartSelectionMode) {
                     if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
                         mSelectionEnd.x = e.x.toInt()
                         mSelectionEnd.y = e.y.toInt()
@@ -504,7 +504,7 @@ class ReaderView : SurfaceView, Recyclable {
                     if (null != action)
                         processReaderAction(action)
                 }
-                mInSelectionMode = false
+                mInStartSelectionMode = false
             }
         }
 
@@ -549,7 +549,7 @@ class ReaderView : SurfaceView, Recyclable {
             // return false to ignore entire gesture
 
             // Don't filter events by coordinates, since links processing will be broken
-            if (mInSelectionMode) {
+            if (mInStartSelectionMode) {
                 if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
                     mSelectionStart.x = e.x.toInt()
                     mSelectionStart.y = e.y.toInt()
@@ -578,14 +578,14 @@ class ReaderView : SurfaceView, Recyclable {
         }
 
         override fun onUp(e: MotionEvent): Boolean {
-            if (mInSelectionMode) {
+            if (mInStartSelectionMode) {
                 if (!mTextSelectionIsDraggingLeftHandle && !mTextSelectionIsDraggingRightHandle) {
                     if (!mSelectionGestureCompleted) {
                         mSelectionEnd.x = e.x.toInt()
                         mSelectionEnd.y = e.y.toInt()
                         updateSelection(mSelectionStart, mSelectionEnd, true, true)
                         mSelectionGestureCompleted = true
-                        mInSelectionMode = false
+                        mInStartSelectionMode = false
                         return true
                     }
                 }
@@ -721,7 +721,7 @@ class ReaderView : SurfaceView, Recyclable {
                 )
                 return true
             }
-            if (mInSelectionMode) {
+            if (mInStartSelectionMode) {
                 if (!mSelectionGestureCompleted) {
                     //mSelectionStart.x = e1.x.toInt()
                     //mSelectionStart.y = e1.y.toInt()
@@ -1035,7 +1035,7 @@ class ReaderView : SurfaceView, Recyclable {
                                 mSelectionEnd.y = e.y.toInt()
                                 updateSelection(mSelectionStart, mSelectionEnd, true, true)
                                 mSelectionGestureCompleted = true
-                                mInSelectionMode = false
+                                mInStartSelectionMode = false
                                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
                                     // On Android 8.1+ haptic feedback performed in updateSelection()
                                     completed = true
@@ -1064,7 +1064,7 @@ class ReaderView : SurfaceView, Recyclable {
             //log.debug("onFling(): e1=$e1")
             //log.debug("onFling(): e2=$e2")
             //log.debug("onFling(): velocityX=$velocityX; velocityY=$velocityY")
-            if (mInSelectionMode && !mSelectionGestureCompleted) {
+            if (mInStartSelectionMode && !mSelectionGestureCompleted) {
                 return true
             }
             if (isAnimationAllowed) {
@@ -2097,6 +2097,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mSystemGestureExclusionRects.clear()
                 }
                 updateSystemGestureExclusionRects()
+                mInStartSelectionMode = false
                 mSelectionPanelPopup.hide()
                 restoreViewMode()
             }
@@ -3016,7 +3017,6 @@ class ReaderView : SurfaceView, Recyclable {
             if (mInvalidateImages)
                 return null
             val currpos = mCurrentPos ?: return null
-            val isPageView = currpos.pageMode != 0
             var currposPageImage: PageImageCache? = null
             // Here currpos can't be null
             if (mCurrentPageCache?.position != null && mCurrentPageCache?.position == currpos)
@@ -3277,18 +3277,14 @@ class ReaderView : SurfaceView, Recyclable {
             mReaderMenuPopup.hide()
             return true
         }
-        if (mSelectionPanelPopup.isShowing) {
-            mSelectionPanelPopup.hide()
-            return true
-        }
         if (mTTSPanelPopup.isShowing) {
             mTTSPanelPopup.hide()
             stopTTSAndClosePanel()
             return true
         }
         // TODO: close/hide other popup windows (style dialog, etc.)
-        if (mInSelectionMode || null != mCurrentSelection) {
-            mInSelectionMode = false
+        if (mInStartSelectionMode || null != mCurrentSelection || mSelectionPanelPopup.isShowing) {
+            mInStartSelectionMode = false
             mTextSelectionIsDraggingLeftHandle = false
             mTextSelectionIsDraggingRightHandle = false
             clearSelection()
@@ -3507,7 +3503,7 @@ class ReaderView : SurfaceView, Recyclable {
                 val hasSelection = mCurrentSelection?.isNotEmpty == true
                 if (!hasSelection) {
                     mCurrentSelection = Selection()
-                    mInSelectionMode = true
+                    mInStartSelectionMode = true
                     showSelectionPanel(false)
                 } else {
                     clearSelection()
@@ -3520,7 +3516,7 @@ class ReaderView : SurfaceView, Recyclable {
                 val hasSelection = mCurrentSelection?.isNotEmpty == true
                 if (!hasSelection) {
                     mCurrentSelection = Selection()
-                    mInSelectionMode = true
+                    mInStartSelectionMode = true
                     showSelectionPanel(false)
                 }
             }
@@ -3900,7 +3896,7 @@ class ReaderView : SurfaceView, Recyclable {
             BackgroundThread.postBackground {
                 mDoc.setForceScrollViewMode(true)
                 invalidateImageCache()
-                asyncDrawPage()
+                asyncDrawPage { mCurrentSelection?.let { ensureSelectionVisible(it) } }
             }
         }
     }
@@ -3914,6 +3910,23 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage()
             }
+        }
+    }
+
+    private fun ensureSelectionVisible(sel: Selection) {
+        var visible = false
+        synchronized(mPageImageLocker) {
+            mCurrentPos?.let {
+                if ((sel.startHandleDocPos.y >= it.y && sel.startHandleDocPos.y < (it.y + it.pageHeight)) ||
+                    (sel.endHandleDocPos.y >= it.y && sel.endHandleDocPos.y < (it.y + it.pageHeight))
+                )
+                    visible = true
+            }
+        }
+        if (!visible) {
+            //log.debug("Selection outside of visible area, scrolling to it...")
+            val pos = sel.startHandleDocPos.y - mRenderHeight / 10
+            processEngineCommand(ReaderCommand.DCMD_GO_POS, pos)
         }
     }
 
