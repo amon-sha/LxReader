@@ -158,3 +158,10 @@
     java.lang.String chapter;
     int percent;
 }
+
+# Settings child fragments:
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentGenericFontFamilies { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTSAST { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTSALT { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTSADT { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS { <init>(...); }
