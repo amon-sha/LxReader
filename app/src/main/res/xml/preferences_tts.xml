@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- entries & entryValues for TTS Engine is set programmatically -->
+    <ListPreference
+        app:entries="@array/empty_list"
+        app:entryValues="@array/empty_list"
+        app:iconSpaceReserved="false"
+        app:key="pref_tts_engine"
+        app:title="@string/options_tts_engine"
+        app:useSimpleSummaryProvider="false" />
+    <SwitchPreferenceCompat
+        app:iconSpaceReserved="false"
+        app:key="pref_tts_autoset_language"
+        app:singleLineTitle="false"
+        app:title="@string/options_tts_autoset_language" />
+    <!-- entries & entryValues for TTS language is set programmatically -->
+    <ListPreference
+        app:entries="@array/empty_list"
+        app:entryValues="@array/empty_list"
+        app:iconSpaceReserved="false"
+        app:key="pref_tts_language"
+        app:title="@string/options_tts_language"
+        app:useSimpleSummaryProvider="false" />
+    <!-- entries & entryValues for TTS voice is set programmatically -->
+    <ListPreference
+        app:entries="@array/empty_list"
+        app:entryValues="@array/empty_list"
+        app:iconSpaceReserved="false"
+        app:key="pref_tts_voice"
+        app:title="@string/options_tts_voice"
+        app:useSimpleSummaryProvider="false" />
+</PreferenceScreen>

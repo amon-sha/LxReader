@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="empty_list">
+    </string-array>
     <string-array name="text_shaping">
         <item>@string/fast_rendering</item>
         <item>@string/full_features</item>

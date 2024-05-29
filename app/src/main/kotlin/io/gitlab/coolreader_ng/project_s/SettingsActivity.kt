@@ -311,6 +311,16 @@ class SettingsActivity : AppCompatActivity(),
                         ExtDictionaryRegistry.DEFAULT.id
                     )
 
+                PREF_KEY_TTS_ENGINE -> res = properties.getProperty(PropNames.App.TTS_ENGINE, "")
+
+                PREF_KEY_TTS_AUTOSET_LANGUAGE -> res =
+                    properties.getProperty(PropNames.App.TTS_USE_DOC_LANG, "1")
+
+                PREF_KEY_TTS_LANGUAGE -> res =
+                    properties.getProperty(PropNames.App.TTS_FORCE_LANGUAGE, "")
+
+                PREF_KEY_TTS_VOICE -> res = properties.getProperty(PropNames.App.TTS_VOICE, "")
+
                 // TODO: other prefs
                 else -> res = ""
             }
@@ -477,6 +487,11 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_DICTIONARY ->
                     list.add(Pair(PropNames.App.DICTIONARY, value))
 
+                PREF_KEY_TTS_ENGINE -> list.add(Pair(PropNames.App.TTS_ENGINE, value))
+                PREF_KEY_TTS_AUTOSET_LANGUAGE -> list.add(Pair(PropNames.App.TTS_USE_DOC_LANG, value))
+                PREF_KEY_TTS_LANGUAGE -> list.add(Pair(PropNames.App.TTS_FORCE_LANGUAGE, value))
+                PREF_KEY_TTS_VOICE -> list.add(Pair(PropNames.App.TTS_VOICE, value))
+
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
             }
@@ -497,6 +512,7 @@ class SettingsActivity : AppCompatActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         var toolbarLocation = PropNames.App.TOOLBAR_LOCATION_NONE
+        var goToFragment: String? = null
         intent?.let {
             mParentActivityName = it.getStringExtra("parent")
             val settings = it.getBundleExtra("settings")
@@ -507,6 +523,7 @@ class SettingsActivity : AppCompatActivity(),
                 setTheme(SettingsManager.Theme.valueOf(theme).themeId)
             }
             toolbarLocation = it.getIntExtra("toolbar", PropNames.App.TOOLBAR_LOCATION_NONE)
+            goToFragment = it.getStringExtra("fragment")
         }
         mPrevProperties = SRProperties(mProperties)
 
@@ -612,6 +629,22 @@ class SettingsActivity : AppCompatActivity(),
         }
         mTopAppBar.setOnMenuItemClickListener(onMenuItemClickListener)
         bottomAppBar.setOnMenuItemClickListener(onMenuItemClickListener)
+
+        goToFragment?.let { fragmentClassName ->
+            if (fragmentClassName.isNotEmpty()) {
+                val fragment = supportFragmentManager.fragmentFactory.instantiate(
+                    classLoader,
+                    fragmentClassName
+                )
+                if (fragment is SettingsFragmentStorageHolder)
+                    fragment.setProperties(mProperties)
+                // Replace the existing Fragment with the new Fragment
+                val transaction = supportFragmentManager.beginTransaction()
+                transaction.setReorderingAllowed(true)
+                transaction.replace(R.id.settings_container, fragment)
+                transaction.commit()
+            }
+        }
     }
 
     override fun onPreferenceStartFragment(
@@ -734,5 +767,10 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TSA_DT_8 = "pref_tsa_dt_8"
         const val PREF_KEY_DICTIONARY = "pref_dictionary"
         const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enablelog"
+        const val PREF_KEY_TTS = "pref_tts_entry"
+        const val PREF_KEY_TTS_ENGINE = "pref_tts_engine"
+        const val PREF_KEY_TTS_AUTOSET_LANGUAGE = "pref_tts_autoset_language"
+        const val PREF_KEY_TTS_LANGUAGE = "pref_tts_language"
+        const val PREF_KEY_TTS_VOICE = "pref_tts_voice"
     }
 }

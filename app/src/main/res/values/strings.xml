@@ -411,4 +411,12 @@
     <string name="tts_init_engine_failure">TTS engine \"%s\" init failure, disabling it…</string>
     <string name="volume_arg">Volume: %d%%</string>
     <string name="rate_arg">Rate: %.2f</string>
+    <string name="options_tts_engine">TTS Engine</string>
+    <string name="options_tts_autoset_language">Auto set TTS language by the language of the document</string>
+    <string name="options_tts_language">Language</string>
+    <string name="options_tts_voice">Voice</string>
+    <string name="read_aloud">Read Aloud</string>
+    <string name="read_aloud_settings">Read Aloud Settings</string>
+    <string name="value_not_set">Not set</string>
+    <string name="invalid_value">Invalid value</string>
 </resources>

@@ -2066,7 +2066,7 @@ class ReaderView : SurfaceView, Recyclable {
                 }
 
                 override fun onOpenOptions() {
-                    //activityControl?.openSettings("io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS")
+                    activityControl?.openSettings("io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS")
                 }
             }
 

@@ -285,8 +285,8 @@ class ReaderActivity : AppCompatActivity() {
             }
         }
 
-        override fun openSettings() {
-            showSettingsImpl()
+        override fun openSettings(fragmentClassName: String?) {
+            showSettingsImpl(fragmentClassName)
         }
 
         override fun openAboutDialog() {
@@ -1549,7 +1549,7 @@ class ReaderActivity : AppCompatActivity() {
     }
      */
 
-    private fun showSettingsImpl() {
+    private fun showSettingsImpl(fragmentClassName: String? = null) {
         // We cant use startActivityForResult or registerForActivityResult()
         //  since with launchMode="singleInstance" the onActivityResult() callback (and ActivityResultContract family)
         //  is called right after startActivityForResult() on old APIs and we lost the result.
@@ -1563,6 +1563,7 @@ class ReaderActivity : AppCompatActivity() {
                 "toolbar",
                 settings.getInt(PropNames.App.TOOLBAR_LOCATION, PropNames.App.TOOLBAR_LOCATION_NONE)
             )
+            fragmentClassName?.let { putExtra("fragment", fragmentClassName) }
         })
     }
 

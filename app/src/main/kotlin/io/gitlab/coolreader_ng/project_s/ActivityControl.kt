@@ -39,7 +39,7 @@ interface ActivityControl {
     fun saveDataToFile(bookInfo: BookInfo, data: ByteArray): BookInfo?
     fun lockOrientation()
     fun unlockOrientation()
-    fun openSettings()
+    fun openSettings(fragmentClassName: String? = null)
     fun openAboutDialog()
     fun openLibrary(pageNo: Int)
     fun openFileSelector()
