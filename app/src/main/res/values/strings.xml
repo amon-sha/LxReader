@@ -293,6 +293,7 @@
     <string name="failed_to_save_info_">Failed to save information!</string>
     <string name="information_saved">Information saved</string>
     <string name="version_s">Version: %s</string>
+    <string name="build_type_s">Build Type: %s</string>
     <string name="title_activity_about">About</string>
     <string name="title_activity_library">Library</string>
     <string name="tab_recent">Recent</string>

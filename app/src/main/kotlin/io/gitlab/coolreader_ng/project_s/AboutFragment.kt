@@ -179,6 +179,7 @@ class AboutFragment : Fragment(), AbleBackwards {
         val bottomAppBar = view.findViewById<BottomAppBar>(R.id.bottomAppBar)
         val nestedScrollView = view.findViewById<NestedScrollView>(R.id.nestedScrollView)
         val viewVersion = view.findViewById<TextView>(R.id.viewProgVersion)
+        val viewBuildType = view.findViewById<TextView>(R.id.viewBuildType)
         mWebView = view.findViewById(R.id.webView)
 
         when (mToolBarLocation) {
@@ -204,6 +205,7 @@ class AboutFragment : Fragment(), AbleBackwards {
             }
         }
         viewVersion.text = getString(R.string.version_s, mReplacementMap[RPL_APP_VERSION])
+        viewBuildType.text = getString(R.string.build_type_s, BuildConfig.BUILD_TYPE)
 
         mWebView.setBackgroundColor(Color.TRANSPARENT)
         mWebView.webViewClient = AboutWebViewClient()

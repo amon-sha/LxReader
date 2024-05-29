@@ -274,6 +274,7 @@
     <string name="failed_to_save_info_">Сбой при сохранении информации!</string>
     <string name="information_saved">Информация сохранена</string>
     <string name="version_s">Версия: %s</string>
+    <string name="build_type_s">Тип сборки: %s</string>
     <string name="title_activity_about">О программе</string>
     <string name="title_activity_library">Библиотека</string>
     <string name="tab_recent">Недавние</string>
