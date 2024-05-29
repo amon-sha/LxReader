@@ -4124,6 +4124,7 @@ class ReaderView : SurfaceView, Recyclable {
         BackgroundThread.executeGUI {
             activityControl?.showToast(R.string.initializing_TTS_)
             activityControl?.lockOrientation()
+            activityControl?.requestPostNotificationPermissions()
         }
         startTTSControlService()
         mTTSControlServiceAccessor?.bind(object : TTSControlServiceAccessor.Callback {

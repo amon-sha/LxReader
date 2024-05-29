@@ -44,5 +44,6 @@ interface ActivityControl {
     fun openLibrary(pageNo: Int)
     fun openFileSelector()
     fun openExternalDictionary(text: String)
+    fun requestPostNotificationPermissions()
     fun exitReader()
 }

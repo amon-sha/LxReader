@@ -23,6 +23,7 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -305,6 +306,10 @@ class ReaderActivity : AppCompatActivity() {
             openExternalDictionaryImpl(text)
         }
 
+        override fun requestPostNotificationPermissions() {
+            requestPostNotificationPermissions_impl()
+        }
+
         override fun exitReader() {
             //finish()
             finishAffinity()
@@ -383,6 +388,7 @@ class ReaderActivity : AppCompatActivity() {
     private val mActivityControl = ReaderActivityControl()
     private var mODTOpenFileSelectorResultLauncher: ActivityResultLauncher<Intent>? = null
     private var mExtDictionaryResultLauncher: ActivityResultLauncher<Intent>? = null
+    private var mPostNotificationResultLauncher: ActivityResultLauncher<String>? = null
 
     override fun setTheme(resId: Int) {
         super.setTheme(resId)
@@ -563,6 +569,14 @@ class ReaderActivity : AppCompatActivity() {
                         log.debug("activity ACTION_OPEN_DOCUMENT returns; file uri: $uri")
                         uri?.let { fileUri -> processUri(fileUri) }
                     }
+                }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Register a callback for request post notification result
+            mPostNotificationResultLauncher =
+                registerForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
+                    log.info("post notification request permission result: $result")
                 }
         }
 
@@ -1706,6 +1720,29 @@ class ReaderActivity : AppCompatActivity() {
                 getString(R.string.failed_to_start_dictionary__, dict.name),
                 Toast.LENGTH_LONG
             )
+        }
+    }
+
+    fun requestPostNotificationPermissions_impl() {
+        // Check or request permission to post notification
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            // before API 33 (before Android 13)
+            // already allowed after application installation
+        } else {
+            // API 33+ (Android 13+)
+            val postNotificationsPermissionCheck =
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            var needPerm = ""
+            if (PackageManager.PERMISSION_GRANTED != postNotificationsPermissionCheck) {
+                needPerm = Manifest.permission.POST_NOTIFICATIONS
+            } else {
+                log.info("POST_NOTIFICATIONS permission already granted.")
+            }
+            if (needPerm.isNotEmpty()) {
+                log.info("POST_NOTIFICATIONS DENIED, requesting from user...")
+                // request permission from user
+                mPostNotificationResultLauncher?.launch(needPerm)
+            }
         }
     }
 
