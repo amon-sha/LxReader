@@ -324,6 +324,15 @@ JNIEXPORT jboolean JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setForceScrollViewMode_1native
         (JNIEnv *, jobject, jlong, jboolean);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setDecimalPointChar_native
+ * Signature: (JC)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1native
+        (JNIEnv *, jobject, jlong, jchar);
+
 #ifdef __cplusplus
 }
 #endif

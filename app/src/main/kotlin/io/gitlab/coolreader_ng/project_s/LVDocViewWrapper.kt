@@ -638,6 +638,21 @@ class LVDocViewWrapper {
         }
     }
 
+    /**
+     * Set decimal separator char.
+     * @param decimalPointChar decimal separator char
+     */
+    fun setDecimalPointChar(decimalPointChar: Char) {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        synchronized(mSyncObject) {
+            setDecimalPointChar_native(mNativeDataPointer, decimalPointChar)
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -730,6 +745,7 @@ class LVDocViewWrapper {
     private external fun docToWindowPoint_native(instance: Long, dst: Point, src: Point)
     private external fun setBookmarks_native(instance: Long, bookmarks: Array<Bookmark>?)
     private external fun setForceScrollViewMode_native(instance: Long, value: Boolean): Boolean
+    private external fun setDecimalPointChar_native(instance: Long, decimalPointChar: Char)
 
     companion object {
         private val log = SRLog.create("doc")

@@ -66,6 +66,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.UnsupportedEncodingException
+import java.text.DecimalFormatSymbols
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -1777,8 +1778,10 @@ class ReaderView : SurfaceView, Recyclable {
         isFocusable = true
         isFocusableInTouchMode = true
         mDoc.setDocViewCallback(MyDocViewCallback())
+        val symbols = DecimalFormatSymbols(SettingsManager.activeLang.locale)
         BackgroundThread.postBackground {
             mDoc.createDocView()
+            mDoc.setDecimalPointChar(symbols.decimalSeparator)
             mInitialized = true
         }
         updateTextSelectHandleAssets()
@@ -3293,6 +3296,10 @@ class ReaderView : SurfaceView, Recyclable {
         // Recreate all popups to use the new theme on them
         updatePopupsForTheme()
         updateTextSelectHandleAssets()
+        val symbols = DecimalFormatSymbols(SettingsManager.activeLang.locale)
+        BackgroundThread.postBackground {
+            mDoc.setDecimalPointChar(symbols.decimalSeparator)
+        }
     }
 
     /**

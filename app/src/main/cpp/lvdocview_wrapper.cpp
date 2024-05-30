@@ -921,6 +921,19 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setForceScrollViewMode
     return wrapper->setForceScrollViewMode(value) ? JNI_TRUE : JNI_FALSE;
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    setDecimalPointChar_native
+ * Signature: (JC)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1native
+        (JNIEnv *, jobject, jlong instance, jchar jChar) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    docView->setDecimalPointChar((lChar32) jChar);
+}
+
 #ifdef __cplusplus
 }
 #endif
