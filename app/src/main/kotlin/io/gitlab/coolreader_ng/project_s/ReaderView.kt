@@ -211,6 +211,16 @@ class ReaderView : SurfaceView, Recyclable {
     private var mShowTime = true
     private var mOverriddenScrollMode = false
     private var mSettings = SRProperties()
+    private val haveAnyOpenPopups: Boolean
+        get() {
+            return mDocContentPopup.isShowing ||
+                    mGoPanelPopup.isShowing ||
+                    mBookmarksPopup.isShowing ||
+                    mStylePanelPopup.isShowing ||
+                    mReaderMenuPopup.isShowing ||
+                    mSelectionPanelPopup.isShowing ||
+                    mTTSPanelPopup.isShowing
+        }
 
     /// The animation is ready, it can be either running or not
     private val isAnimationUsed: Boolean
@@ -244,9 +254,13 @@ class ReaderView : SurfaceView, Recyclable {
         }
     private var mIsLongTapForActionsAllowed = false
     private var mIsLongTapForSelectionStart = false
-    private var mSingleTapActions = arrayOfNulls<ReaderAction?>(9)
-    private var mLongTapActions = arrayOfNulls<ReaderAction?>(9)
-    private var mDoubleTapActions = arrayOfNulls<ReaderAction?>(9)
+    private val mSingleTapActions = arrayOfNulls<ReaderAction?>(9)
+    private val mLongTapActions = arrayOfNulls<ReaderAction?>(9)
+    private val mDoubleTapActions = arrayOfNulls<ReaderAction?>(9)
+    private val mKeySinglePressActions = HashMap<Int, ReaderAction?>()
+    private val mKeyLongPressActions = HashMap<Int, ReaderAction?>()
+    private var mAllowVolumeKeys = true
+    private var mHandleLongKeyPress = false
     private var mBookReadingStartTime = 0L
     private var bookReadingDuration = 0L
         get() {
@@ -2458,14 +2472,39 @@ class ReaderView : SurfaceView, Recyclable {
             }
             if (tapZone in 0..8) {
                 when (tapType) {
-                    SettingsManager.PressOrTapType.NORMAL -> mSingleTapActions[tapZone] =
-                        ReaderActionRegistry.findById(value)
+                    SettingsManager.PressOrTapType.NORMAL ->
+                        mSingleTapActions[tapZone] = ReaderActionRegistry.findById(value)
 
-                    SettingsManager.PressOrTapType.LONG -> mLongTapActions[tapZone] =
-                        ReaderActionRegistry.findById(value)
+                    SettingsManager.PressOrTapType.LONG ->
+                        mLongTapActions[tapZone] = ReaderActionRegistry.findById(value)
 
-                    SettingsManager.PressOrTapType.DOUBLE -> mDoubleTapActions[tapZone] =
-                        ReaderActionRegistry.findById(value)
+                    SettingsManager.PressOrTapType.DOUBLE ->
+                        mDoubleTapActions[tapZone] = ReaderActionRegistry.findById(value)
+                }
+            }
+            return
+        }
+        if (key.startsWith(PropNames.App.KEY_ACTIONS_PRESS_BASE)) {
+            var keyType = SettingsManager.PressOrTapType.NORMAL
+            var keyCodeS = key.substring(PropNames.App.KEY_ACTIONS_PRESS_BASE.length)
+            if (keyCodeS.startsWith("long.")) {
+                keyType = SettingsManager.PressOrTapType.LONG
+                keyCodeS = keyCodeS.substring(5)
+            }
+            val keyCode = try {
+                keyCodeS.toInt()
+            } catch (e: Exception) {
+                -1
+            }
+            if (keyCode > 0) {
+                when (keyType) {
+                    SettingsManager.PressOrTapType.NORMAL ->
+                        mKeySinglePressActions[keyCode] = ReaderActionRegistry.findById(value)
+
+                    SettingsManager.PressOrTapType.LONG ->
+                        mKeyLongPressActions[keyCode] = ReaderActionRegistry.findById(value)
+
+                    else -> {}
                 }
             }
             return
@@ -2481,6 +2520,12 @@ class ReaderView : SurfaceView, Recyclable {
                 Utils.parseBool(value)
 
             PropNames.App.LONG_TAP_SELECTION -> mIsLongTapForSelectionStart =
+                Utils.parseBool(value)
+
+            PropNames.App.KEY_ACTIONS_ENABLE_VOLUME_KEYS -> mAllowVolumeKeys =
+                Utils.parseBool(value)
+
+            PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS -> mHandleLongKeyPress =
                 Utils.parseBool(value)
 
             PropNames.App.VIEW_ANIM_DURATION -> mAnimAvgFrameTime =
@@ -3374,6 +3419,7 @@ class ReaderView : SurfaceView, Recyclable {
             // TODO: investigate if we need to resize here...
             startBookReadingStats()
             BackgroundThread.postGUI({ enableResizeEvents(true) }, 500)
+            requestFocus()
         } else {
             stopBookReadingStats()
             enableResizeEvents(false)
@@ -3406,22 +3452,78 @@ class ReaderView : SurfaceView, Recyclable {
         return mGestureDetector.onTouchEvent(event)
     }
 
+    private fun isVolumeKey(keyCode: Int): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP,
+            KeyEvent.KEYCODE_VOLUME_DOWN -> true
+
+            else -> false
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (null == event)
             return false
         activityControl?.onUserActivity()
         mImageViewer?.let { return it.onKeyDown(keyCode, event) }
-        // TODO: implement this key event handler
+        if (haveAnyOpenPopups)
+            return false
+        if (isVolumeKey(keyCode) && !mAllowVolumeKeys)
+            return false
+        val action = mKeySinglePressActions[keyCode]
+        if (null != action) {
+            if (mHandleLongKeyPress)
+                event.startTracking()
+            else if (event.repeatCount > 0)
+                processReaderAction(action)
+            return true
+        }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (null == event)
             return false
-        activityControl?.onUserActivity()
         mImageViewer?.let { return it.onKeyUp(keyCode, event) }
-        // TODO: implement this key event handler
+        if (haveAnyOpenPopups)
+            return false
+        if (isVolumeKey(keyCode) && !mAllowVolumeKeys)
+            return false
+        if (mHandleLongKeyPress) {
+            if ((event.isTracking && !event.isCanceled)) {
+                val action = mKeySinglePressActions[keyCode]
+                if (null != action) {
+                    processReaderAction(action)
+                    return true
+                }
+            }
+        } else {
+            if (0 == event.repeatCount) {
+                val action = mKeySinglePressActions[keyCode]
+                if (null != action) {
+                    processReaderAction(action)
+                    return true
+                }
+            }
+        }
         return super.onKeyUp(keyCode, event)
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent?): Boolean {
+        if (null == event)
+            return false
+        activityControl?.onUserActivity()
+        mImageViewer?.let { return false }
+        if (haveAnyOpenPopups)
+            return false
+        if (isVolumeKey(keyCode) && !mAllowVolumeKeys)
+            return false
+        val action = mKeyLongPressActions[keyCode]
+        if (null != action) {
+            processReaderAction(action)
+            return true
+        }
+        return false
     }
 
     private fun getActionNoByCoord(x: Int, y: Int): Int {

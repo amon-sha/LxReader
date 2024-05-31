@@ -71,6 +71,14 @@ object PropNames {
         //  app.key.action.press.long.82 = action for long press of key with code 82
         const val KEY_ACTIONS_PRESS_BASE = "app.key.action.press."
 
+        // Whether or not it is possible to use the volume keys.
+        // Boolean value
+        const val KEY_ACTIONS_ENABLE_VOLUME_KEYS = "app.keys.volume.keys.enabled"
+
+        // Handle long press of hardware keys
+        // Boolean value
+        const val KEY_ACTIONS_HANDLE_LONG_PRESS = "app.keys.handle.long.press"
+
         // Brightness control with a swipe gesture
         const val FLICK_BACKLIGHT_CONTROL = "app.screen.backlight.control.flick"
 

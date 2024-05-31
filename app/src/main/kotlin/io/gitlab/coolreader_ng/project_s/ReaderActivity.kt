@@ -490,6 +490,7 @@ class ReaderActivity : AppCompatActivity() {
             it.readerToolbar = mReaderToolbar
             it.dbServiceAcc = mDBServiceAccessor
             it.genresCollection = GenresCollection.getInstance(this)
+            it.requestFocus()
             engineObjects.addRecyclable(it)
             val layoutParams =
                 LinearLayout.LayoutParams(
