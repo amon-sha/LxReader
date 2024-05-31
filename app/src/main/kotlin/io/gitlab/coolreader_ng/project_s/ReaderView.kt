@@ -999,16 +999,22 @@ class ReaderView : SurfaceView, Recyclable {
                             }
                         }
                     } else if (null != mmmLink) {
-                        if (mmmLink!!.startsWith("#")) {
-                            log.debug("go to $mmmLink")
-                            BackgroundThread.postBackground {
-                                mDoc.goLink(mmmLink!!)
-                                mCanGoBack = mDoc.canGoBack()
-                                asyncDrawPage()
+                        mmmLink?.let { link ->
+                            if (link.startsWith("#")) {
+                                log.debug("go to $link")
+                                BackgroundThread.postBackground {
+                                    mDoc.goLink(link)
+                                    mCanGoBack = mDoc.canGoBack()
+                                    asyncDrawPage()
+                                }
+                                completed = true
+                            } else {
+                                // Follow external link
+                                if (link.startsWith("http://") || link.startsWith("https://")) {
+                                    activityControl?.openURL(link, true)
+                                    completed = true
+                                }
                             }
-                            completed = true
-                        } else {
-                            // TODO: follow external link
                         }
                     } else {
                         if (isInAllowedArea(e)) {

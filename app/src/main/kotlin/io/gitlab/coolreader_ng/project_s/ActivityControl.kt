@@ -45,5 +45,6 @@ interface ActivityControl {
     fun openFileSelector()
     fun openExternalDictionary(text: String)
     fun requestPostNotificationPermissions()
+    fun openURL(url: String, confirmation: Boolean)
     fun exitReader()
 }

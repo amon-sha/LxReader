@@ -310,6 +310,10 @@ class ReaderActivity : AppCompatActivity() {
             requestPostNotificationPermissions_impl()
         }
 
+        override fun openURL(url: String, confirmation: Boolean) {
+            openURLImpl(url, confirmation)
+        }
+
         override fun exitReader() {
             //finish()
             finishAffinity()
@@ -1756,6 +1760,27 @@ class ReaderActivity : AppCompatActivity() {
                 // request permission from user
                 mPostNotificationResultLauncher?.launch(needPerm)
             }
+        }
+    }
+
+    fun openURLImpl(url: String, confirmation: Boolean) {
+        val lambdaOpenURL = {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: Exception) {
+                log.error("openURL(): url=$url; $e")
+            }
+        }
+        if (confirmation) {
+            val dialog = MessageDialog(R.string.confirmation)
+            dialog.setMessage(getString(R.string.confirm_following_link__s, url))
+            dialog.setButton(MessageDialog.StandardButtons.Cancel)
+            dialog.setButton(MessageDialog.StandardButtons.Continue) {
+                lambdaOpenURL()
+            }
+            dialog.showDialog(this)
+        } else {
+            lambdaOpenURL()
         }
     }
 
