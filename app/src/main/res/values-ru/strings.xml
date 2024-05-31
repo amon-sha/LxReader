@@ -50,6 +50,7 @@
     <string name="question_storage_permissions_fm">Отсутствуют права для доступа к хранилищу. Пожалуйста разрешите использование внешнего хранилища в следующем диалоговом окне. Это необходимо для работы встроенного файлового менеджера. Это также необходимо для использования пользовательских шрифтов.</string>
     <string name="storage_permissions">Права хранилища</string>
     <string name="yes">Да</string>
+    <string name="continue_">Продолжить</string>
     <string name="no">Нет</string>
     <string name="close">Закрыть</string>
     <string name="apply">Применить</string>

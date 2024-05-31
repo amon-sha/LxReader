@@ -36,6 +36,7 @@ class MessageDialog() {
         Ok,
         Cancel,
         Yes,
+        Continue,
         No,
         Close,
         Apply,
@@ -175,6 +176,9 @@ class MessageDialog() {
 
                     StandardButtons.Yes -> bld =
                         bld.setPositiveButton(R.string.yes) { _, _ -> button.runnable?.run() }
+
+                    StandardButtons.Continue -> bld =
+                        bld.setPositiveButton(R.string.continue_) { _, _ -> button.runnable?.run() }
 
                     StandardButtons.No -> bld =
                         bld.setNegativeButton(R.string.no) { _, _ -> button.runnable?.run() }

@@ -49,6 +49,7 @@
     <string name="question_storage_permissions_fm">No storage permissions. Please allow the use of external storage in the next dialog. This is necessary for the internal file manager to work. This is also required to use custom fonts.</string>
     <string name="storage_permissions">Storage permissions</string>
     <string name="yes">Yes</string>
+    <string name="continue_">Continue</string>
     <string name="no">No</string>
     <string name="close">Close</string>
     <string name="apply">Apply</string>
