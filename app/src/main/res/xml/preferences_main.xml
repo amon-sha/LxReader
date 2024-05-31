@@ -128,6 +128,33 @@
             app:summary="@string/tap_to_customize"
             app:title="@string/touch_screen_actions_double_tap" />
 
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            app:key="pref_allow_volume_keys"
+            app:singleLineTitle="false"
+            app:title="@string/allow_volume_keys" />
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            app:key="pref_handle_long_key_press"
+            app:singleLineTitle="false"
+            app:title="@string/handle_long_key_press" />
+
+        <Preference
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentKeysSP"
+            app:iconSpaceReserved="false"
+            app:key="keys_actions_sp"
+            app:summary="@string/tap_to_customize"
+            app:title="@string/keys_actions" />
+
+        <Preference
+            app:fragment="io.gitlab.coolreader_ng.project_s.SettingsFragmentKeysLP"
+            app:iconSpaceReserved="false"
+            app:isPreferenceVisible="false"
+            app:key="keys_actions_lp"
+            app:summary="@string/tap_to_customize"
+            app:title="@string/keys_actions_long_press" />
+
         <ListPreference
             app:entries="@array/screen_lock_titles"
             app:entryValues="@array/screen_lock_values"

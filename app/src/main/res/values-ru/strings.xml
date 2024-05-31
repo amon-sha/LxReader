@@ -403,4 +403,20 @@
     <string name="value_not_set">Не установлено</string>
     <string name="invalid_value">Недопустимое значение</string>
     <string name="confirm_following_link__s">Подтвердите переход по ссылке %s</string>
+    <string name="allow_volume_keys">Разрешить использовать клавиши громкости</string>
+    <string name="handle_long_key_press">Обрабатывать долгое нажатие клавиш</string>
+    <string name="keys_actions">Действия клавиш</string>
+    <string name="keys_actions_long_press">Действия клавиш (долгое нажатие)</string>
+    <string name="key_menu">Меню</string>
+    <string name="key_back">Назад</string>
+    <string name="key_left">Влево</string>
+    <string name="key_right">Вправо</string>
+    <string name="key_up">Вверх</string>
+    <string name="key_down">Вниз</string>
+    <string name="key_search">Поиск</string>
+    <string name="key_page_up">Page Up</string>
+    <string name="key_page_down">Page Down</string>
+    <string name="key_volume_up">Увеличить громкость</string>
+    <string name="key_volume_down">Уменьшить громкость</string>
+    <string name="key_camera">Камера</string>
 </resources>

@@ -111,6 +111,17 @@ class SettingsFragmentMain : PreferenceFragmentCompat(),
             return@setOnPreferenceChangeListener true
         }
 
+        val kaLTPreference = findPreference<Preference>(SettingsActivity.PREF_KEY_KEYS_LP)
+        kaLTPreference?.isVisible =
+            mProperties.getBool(PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS, false)
+
+        val handleLongKeyPressPreference =
+            findPreference<Preference>(SettingsActivity.PREF_KEY_HANDLE_LONG_KEY_PRESS)
+        handleLongKeyPressPreference?.setOnPreferenceChangeListener { _, newValue ->
+            kaLTPreference?.isVisible = Utils.parseBool(newValue.toString(), false)
+            return@setOnPreferenceChangeListener true
+        }
+
         val extDictPreference = findPreference<ListPreference>(SettingsActivity.PREF_KEY_DICTIONARY)
         val extDictEntries = Array(ExtDictionaryRegistry.AVAILABLE_DICTIONARIES.size) { i ->
             ExtDictionaryRegistry.AVAILABLE_DICTIONARIES[i].name

@@ -21,6 +21,7 @@ package io.gitlab.coolreader_ng.project_s
 import android.content.Intent
 import android.content.res.TypedArray
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -121,6 +122,12 @@ class SettingsActivity : AppCompatActivity(),
                         else -> "0"   // unsupported
                     }
                 }
+
+                PREF_KEY_ALLOW_VOLUME_KEYS -> res =
+                    properties.getProperty(PropNames.App.KEY_ACTIONS_ENABLE_VOLUME_KEYS, "1")
+
+                PREF_KEY_HANDLE_LONG_KEY_PRESS -> res =
+                    properties.getProperty(PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS, "0")
 
                 PREF_KEY_SCREEN_LOCK -> res =
                     properties.getProperty(PropNames.App.SCREEN_BACKLIGHT_LOCK, "1")
@@ -305,6 +312,150 @@ class SettingsActivity : AppCompatActivity(),
                         ReaderActionRegistry.NONE.id
                     )
 
+                PREF_KEY_KEYS_SP_MENU -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_MENU}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_BACK -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_BACK}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_LEFT -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_LEFT}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_RIGHT -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_RIGHT}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_SEARCH -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_SEARCH}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_PAGE_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_PAGE_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_PAGE_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_PAGE_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_VOLUME_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_VOLUME_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_VOLUME_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_VOLUME_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_SP_CAMERA -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_CAMERA}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_MENU -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_MENU}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_BACK -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_BACK}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_LEFT -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_LEFT}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_RIGHT -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_RIGHT}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_SEARCH -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_SEARCH}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_PAGE_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_PAGE_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_PAGE_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_PAGE_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_VOLUME_UP -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_VOLUME_UP}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_VOLUME_DOWN -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_VOLUME_DOWN}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
+                PREF_KEY_KEYS_LP_CAMERA -> res =
+                    properties.getProperty(
+                        "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_CAMERA}",
+                        ReaderActionRegistry.NONE.id
+                    )
+
                 PREF_KEY_DICTIONARY -> res =
                     properties.getProperty(
                         PropNames.App.DICTIONARY,
@@ -385,6 +536,12 @@ class SettingsActivity : AppCompatActivity(),
                         }
                     }
                 }
+
+                PREF_KEY_ALLOW_VOLUME_KEYS ->
+                    list.add(Pair(PropNames.App.KEY_ACTIONS_ENABLE_VOLUME_KEYS, value))
+
+                PREF_KEY_HANDLE_LONG_KEY_PRESS ->
+                    list.add(Pair(PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS, value))
 
                 PREF_KEY_SCREEN_LOCK -> list.add(Pair(PropNames.App.SCREEN_BACKLIGHT_LOCK, value))
                 PREF_KEY_GFF_SERIF_FONT ->
@@ -484,11 +641,209 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_TSA_DT_8 ->
                     list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "double.8", value))
 
+                PREF_KEY_KEYS_SP_MENU ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_MENU}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_BACK ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_BACK}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_LEFT ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_LEFT}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_RIGHT ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_RIGHT}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_DPAD_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_SEARCH ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_SEARCH}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_PAGE_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_PAGE_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_PAGE_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_PAGE_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_VOLUME_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_VOLUME_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_VOLUME_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_VOLUME_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_SP_CAMERA ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}${KeyEvent.KEYCODE_CAMERA}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_MENU ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_MENU}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_BACK ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_BACK}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_LEFT ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_LEFT}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_RIGHT ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_RIGHT}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_DPAD_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_SEARCH ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_SEARCH}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_PAGE_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_PAGE_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_PAGE_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_PAGE_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_VOLUME_UP ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_VOLUME_UP}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_VOLUME_DOWN ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_VOLUME_DOWN}",
+                            value
+                        )
+                    )
+
+                PREF_KEY_KEYS_LP_CAMERA ->
+                    list.add(
+                        Pair(
+                            "${PropNames.App.KEY_ACTIONS_PRESS_BASE}long.${KeyEvent.KEYCODE_CAMERA}",
+                            value
+                        )
+                    )
+
                 PREF_KEY_DICTIONARY ->
                     list.add(Pair(PropNames.App.DICTIONARY, value))
 
                 PREF_KEY_TTS_ENGINE -> list.add(Pair(PropNames.App.TTS_ENGINE, value))
-                PREF_KEY_TTS_AUTOSET_LANGUAGE -> list.add(Pair(PropNames.App.TTS_USE_DOC_LANG, value))
+                PREF_KEY_TTS_AUTOSET_LANGUAGE -> list.add(
+                    Pair(
+                        PropNames.App.TTS_USE_DOC_LANG,
+                        value
+                    )
+                )
+
                 PREF_KEY_TTS_LANGUAGE -> list.add(Pair(PropNames.App.TTS_FORCE_LANGUAGE, value))
                 PREF_KEY_TTS_VOICE -> list.add(Pair(PropNames.App.TTS_VOICE, value))
 
@@ -734,6 +1089,8 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_PAGE_FLIP_ANIM_TYPE = "pref_page_flip_anim_type"
         const val PREF_KEY_DOUBLE_TAP_MODE = "pref_dbltap_mode"
         const val PREF_KEY_LONG_TAP_MODE = "pref_longtap_mode"
+        const val PREF_KEY_ALLOW_VOLUME_KEYS = "pref_allow_volume_keys"
+        const val PREF_KEY_HANDLE_LONG_KEY_PRESS = "pref_handle_long_key_press"
         const val PREF_KEY_SCREEN_LOCK = "pref_screen_lock_duration"
         const val PREF_KEY_TSA_ST = "touch_screen_actions_st"
         const val PREF_KEY_TSA_LT = "touch_screen_actions_lt"
@@ -765,6 +1122,32 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TSA_DT_6 = "pref_tsa_dt_6"
         const val PREF_KEY_TSA_DT_7 = "pref_tsa_dt_7"
         const val PREF_KEY_TSA_DT_8 = "pref_tsa_dt_8"
+        const val PREF_KEY_KEYS_SP = "keys_actions_sp"
+        const val PREF_KEY_KEYS_LP = "keys_actions_lp"
+        const val PREF_KEY_KEYS_SP_MENU = "pref_keys_sp_menu"
+        const val PREF_KEY_KEYS_SP_BACK = "pref_keys_sp_back"
+        const val PREF_KEY_KEYS_SP_LEFT = "pref_keys_sp_left"
+        const val PREF_KEY_KEYS_SP_RIGHT = "pref_keys_sp_right"
+        const val PREF_KEY_KEYS_SP_UP = "pref_keys_sp_up"
+        const val PREF_KEY_KEYS_SP_DOWN = "pref_keys_sp_down"
+        const val PREF_KEY_KEYS_SP_SEARCH = "pref_keys_sp_search"
+        const val PREF_KEY_KEYS_SP_PAGE_UP = "pref_keys_sp_page_up"
+        const val PREF_KEY_KEYS_SP_PAGE_DOWN = "pref_keys_sp_page_down"
+        const val PREF_KEY_KEYS_SP_VOLUME_UP = "pref_keys_sp_volume_up"
+        const val PREF_KEY_KEYS_SP_VOLUME_DOWN = "pref_keys_sp_volume_down"
+        const val PREF_KEY_KEYS_SP_CAMERA = "pref_keys_sp_camera"
+        const val PREF_KEY_KEYS_LP_MENU = "pref_keys_lp_menu"
+        const val PREF_KEY_KEYS_LP_BACK = "pref_keys_lp_back"
+        const val PREF_KEY_KEYS_LP_LEFT = "pref_keys_lp_left"
+        const val PREF_KEY_KEYS_LP_RIGHT = "pref_keys_lp_right"
+        const val PREF_KEY_KEYS_LP_UP = "pref_keys_lp_up"
+        const val PREF_KEY_KEYS_LP_DOWN = "pref_keys_lp_down"
+        const val PREF_KEY_KEYS_LP_SEARCH = "pref_keys_lp_search"
+        const val PREF_KEY_KEYS_LP_PAGE_UP = "pref_keys_lp_page_up"
+        const val PREF_KEY_KEYS_LP_PAGE_DOWN = "pref_keys_lp_page_down"
+        const val PREF_KEY_KEYS_LP_VOLUME_UP = "pref_keys_lp_volume_up"
+        const val PREF_KEY_KEYS_LP_VOLUME_DOWN = "pref_keys_lp_volume_down"
+        const val PREF_KEY_KEYS_LP_CAMERA = "pref_keys_lp_camera"
         const val PREF_KEY_DICTIONARY = "pref_dictionary"
         const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enablelog"
         const val PREF_KEY_TTS = "pref_tts_entry"

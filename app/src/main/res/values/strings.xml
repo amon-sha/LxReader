@@ -422,4 +422,20 @@
     <string name="value_not_set">Not set</string>
     <string name="invalid_value">Invalid value</string>
     <string name="confirm_following_link__s">Confirm following link %s</string>
+    <string name="allow_volume_keys">Allow volume keys</string>
+    <string name="handle_long_key_press">Handle long key press</string>
+    <string name="keys_actions">Keys actions</string>
+    <string name="keys_actions_long_press">Keys actions (long press)</string>
+    <string name="key_menu">Menu</string>
+    <string name="key_back">Back</string>
+    <string name="key_left">Left</string>
+    <string name="key_right">Right</string>
+    <string name="key_up">Up</string>
+    <string name="key_down">Down</string>
+    <string name="key_search">Search</string>
+    <string name="key_page_up">Page Up</string>
+    <string name="key_page_down">Page Down</string>
+    <string name="key_volume_up">Volume Up</string>
+    <string name="key_volume_down">Volume Down</string>
+    <string name="key_camera">Camera</string>
 </resources>

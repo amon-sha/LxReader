@@ -165,3 +165,5 @@
 -keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTSALT { <init>(...); }
 -keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTSADT { <init>(...); }
 -keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentKeysSP { <init>(...); }
+-keep class io.gitlab.coolreader_ng.project_s.SettingsFragmentKeysLP { <init>(...); }

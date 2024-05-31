@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <!-- entries & entryValues for all actions is set programmatically -->
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_menu"
+        app:title="@string/key_menu"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_back"
+        app:title="@string/key_back"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_left"
+        app:title="@string/key_left"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_right"
+        app:title="@string/key_right"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_up"
+        app:title="@string/key_up"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_down"
+        app:title="@string/key_down"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_search"
+        app:title="@string/key_search"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_page_up"
+        app:title="@string/key_page_up"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_page_down"
+        app:title="@string/key_page_down"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_volume_up"
+        app:title="@string/key_volume_up"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_volume_down"
+        app:title="@string/key_volume_down"
+        app:useSimpleSummaryProvider="true" />
+    <ListPreference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="pref_keys_lp_camera"
+        app:title="@string/key_camera"
+        app:useSimpleSummaryProvider="true" />
+</PreferenceScreen>
