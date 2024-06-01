@@ -190,33 +190,45 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
         bookId?.let { id ->
             try {
                 db.beginTransaction()
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookCoverTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookCoverTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookCoverTable.TABLE_NAME,
+                    "${DBContract.BookCoverTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookmarkTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookmarkTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookmarkTable.TABLE_NAME,
+                    "${DBContract.BookmarkTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookAuthorTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookAuthorTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookAuthorTable.TABLE_NAME,
+                    "${DBContract.BookAuthorTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookKeywordTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookKeywordTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookKeywordTable.TABLE_NAME,
+                    "${DBContract.BookKeywordTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookGenreTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookGenreTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookGenreTable.TABLE_NAME,
+                    "${DBContract.BookGenreTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookUnsupportedGenreTable.TABLE_NAME} " +
-                            "WHERE ${DBContract.BookUnsupportedGenreTable.COLUMN_NAME_BOOK}=$id"
+                db.delete(
+                    DBContract.BookUnsupportedGenreTable.TABLE_NAME,
+                    "${DBContract.BookUnsupportedGenreTable.COLUMN_NAME_BOOK}=?",
+                    arrayOf("$id")
                 )
-                db.execSQL(
-                    "DELETE FROM ${DBContract.BookTable.TABLE_NAME} " +
-                            "WHERE ${BaseColumns._ID}=$id"
+                db.delete(
+                    DBContract.BookTable.TABLE_NAME,
+                    "${BaseColumns._ID}=?",
+                    arrayOf("$id")
+                )
+                db.delete(
+                    DBContract.CurrentBookTable.TABLE_NAME,
+                    "${DBContract.CurrentBookTable.COLUMN_NAME_FILEPATH}=?",
+                    arrayOf(bookInfo.fileInfo.pathNameWA)
                 )
                 db.setTransactionSuccessful()
                 res = true
@@ -414,6 +426,30 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             loadBookmarks(bi)
         }
         return resList
+    }
+
+    /**
+     * Remove book from recent list
+     * @param bookInfo book info to remove from recent list
+     */
+    fun removeBooksFromRecent(bookInfo: BookInfo): Boolean {
+        var res = false
+        val bookId = getBookId(bookInfo)
+        bookId?.let { id ->
+            try {
+                res = db.update(
+                    DBContract.BookTable.TABLE_NAME,
+                    ContentValues(1).apply {
+                        put(DBContract.BookTable.COLUMN_NAME_LAST_VISITED_TIME, 0)
+                    },
+                    "${BaseColumns._ID}=?",
+                    arrayOf("$id")
+                ) > 0
+            } catch (e: Exception) {
+                log.error("removeBooksFromRecent():", e)
+            }
+        }
+        return res
     }
 
     /**
@@ -815,6 +851,21 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             res = db.insertOrThrow(DBContract.CurrentBookTable.TABLE_NAME, null, values) >= 0
         } catch (e: SQLException) {
             log.error("setCurrentBook() error", e)
+        }
+        if (!res) {
+            // Possible unique constraint failed, trying to update
+            try {
+                db.update(
+                    DBContract.CurrentBookTable.TABLE_NAME,
+                    ContentValues(1).apply {
+                        put(DBContract.CurrentBookTable.COLUMN_NAME_TIME, timestamp)
+                    },
+                    "${DBContract.CurrentBookTable.COLUMN_NAME_FILEPATH}=?",
+                    arrayOf(filePath)
+                ) > 0
+            } catch (e: Exception) {
+                log.error("setCurrentBook() error", e)
+            }
         }
         return res
     }

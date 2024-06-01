@@ -145,6 +145,29 @@ class DBServiceBinder(val service: DBService) : Binder() {
     }
 
     /**
+     * Remove book from recent list
+     * @param bookInfo book info to remove from recent list
+     * @param callback callback to run at the end of remove process
+     *
+     * The callback will be called regardless of result.
+     */
+    fun removeBooksFromRecent(bookInfo: BookInfo, callback: DBService.BooleanResultCallback) {
+        service.removeBooksFromRecent(bookInfo, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Remove multiple books from recent list
+     * @param books books collection to be deleted
+     * @param callback callback to run at the end of operation
+     */
+    fun removeMultipleBooksFromRecent(
+        books: Collection<BookInfo>,
+        callback: DBService.BooksOperationCallback? = null
+    ) {
+        service.removeMultipleBooksFromRecent(books, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
      * Load filtered book list (with bookmarks)
      * @param sorting book sorting attribute
      * @param filters book filters collection

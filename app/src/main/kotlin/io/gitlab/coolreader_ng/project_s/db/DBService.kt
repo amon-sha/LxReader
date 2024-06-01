@@ -498,6 +498,71 @@ class DBService : AbstractService("db") {
     }
 
     /**
+     * Remove book from recent list
+     * @param bookInfo book info to remove from recent list
+     * @param callback callback to run at the end of remove process
+     * @param callerHandler handler to run callback
+     *
+     * The callback will be called regardless of result.
+     */
+    fun removeBooksFromRecent(
+        bookInfo: BookInfo,
+        callback: BooleanResultCallback,
+        callerHandler: Handler
+    ) {
+        var res = false
+        postTask(object : AbstractTask("removeBooksFromRecent") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { res = it.removeBooksFromRecent(bookInfo) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        postTask(object : AbstractTask("removeBooksFromRecent.result") {
+            override fun work() {
+                sendTask(callerHandler) { callback.onResult(res) }
+            }
+        })
+    }
+
+    /**
+     * Remove multiple books from recent list
+     * @param books books collection to be deleted
+     * @param callback callback to run at the end of operation
+     * @param callerHandler handler to run callback
+     */
+    fun removeMultipleBooksFromRecent(
+        books: Collection<BookInfo>,
+        callback: BooksOperationCallback?,
+        callerHandler: Handler
+    ) {
+        var result: HashMap<BookInfo, Boolean>? = null
+        postTask(object : AbstractTask("removeMultipleBooksFromRecent") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let {
+                        if (books.isNotEmpty()) {
+                            val resultMap = HashMap<BookInfo, Boolean>(books.size)
+                            for (book in books) {
+                                resultMap[book] = it.removeBooksFromRecent(book)
+                            }
+                            result = resultMap
+                        }
+                    } ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        callback?.let {
+            postTask(object : AbstractTask("removeMultipleBooksFromRecent.result") {
+                override fun work() {
+                    sendTask(callerHandler) { it.onBooksProcessed(result) }
+                }
+            })
+        }
+    }
+
+    /**
      * Load filtered book list (with bookmarks)
      * @param sorting book sorting attribute
      * @param filters book filters collection

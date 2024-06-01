@@ -22,8 +22,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.view.ActionMode
 import androidx.fragment.app.FragmentTransaction
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -31,6 +35,8 @@ import androidx.recyclerview.widget.RecyclerView
 import io.gitlab.coolreader_ng.project_s.db.DBService
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
+import io.gitlab.coolreader_ng.project_s.extensions.disableAllMenuItems
+import io.gitlab.coolreader_ng.project_s.extensions.enableAllMenuItems
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 
 class LibraryFragmentRecent(
@@ -46,6 +52,7 @@ class LibraryFragmentRecent(
     private lateinit var mRecyclerView: RecyclerView
     private lateinit var mProgressView: View
     private lateinit var mProgressPopup: ProgressPopup
+    private var mActionMode: ActionMode? = null
 
     override fun onUpdateViewImpl() {
         showProgress()
@@ -98,11 +105,91 @@ class LibraryFragmentRecent(
 
         mProgressPopup = ProgressPopup(contentView, mProgressView)
 
+        var initialPosAtSelection = -1
+        val actionModeCallback = object : ActionMode.Callback {
+            override fun onCreateActionMode(mode: ActionMode?, menu: Menu?): Boolean {
+                mode?.menuInflater?.inflate(R.menu.library_contents_action_bar, menu)
+                return true
+            }
+
+            override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean {
+                menu?.let { Utils.applyToolBarColorForMenu(requireContext(), it) }
+                return false
+            }
+
+            override fun onActionItemClicked(mode: ActionMode?, item: MenuItem?): Boolean {
+                when (item?.itemId) {
+                    R.id.deselect -> {
+                        mAdapter.clearSelection()
+                        return true
+                    }
+
+                    R.id.delete -> {
+                        val list = mAdapter.selectedItems
+                        if (list.isNotEmpty()) {
+                            val dialog =
+                                MessageDialog(
+                                    R.string.confirmation,
+                                    R.string.are_you_sure_you_want_to_remove_these_books_from_recent_list_
+                                )
+                            dialog.setButton(MessageDialog.StandardButtons.No)
+                            dialog.setButton(MessageDialog.StandardButtons.Cancel)
+                            dialog.setButton(MessageDialog.StandardButtons.Yes) {
+                                showProgress()
+                                removeBooksFromRecent(list) {
+                                    hideProgress()
+                                    mode?.finish()
+                                }
+                            }
+                            dialog.showDialog(requireContext())
+                        }
+                        return true
+                    }
+                }
+                return false
+            }
+
+            override fun onDestroyActionMode(mode: ActionMode?) {
+                mAdapter.isSelectionMode = false
+            }
+        }
+
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
         mAdapter = LibraryBookListViewAdapter(requireContext(), bookCoverManager, mBookList)
         mAdapter.onBookInfoRunnable = object : LibraryBookListViewAdapter.BookRunnable {
             override fun run(bookInfo: BookInfo) {
                 showBookInfoImpl(bookInfo)
+            }
+        }
+        mAdapter.onSelectionModeChangedListener = object :
+            LibraryBookListViewAdapter.OnSelectionModeChanged {
+            override fun onSelectionModeChanged(selectionMode: Boolean) {
+                if (selectionMode) {
+                    val parentActivity =
+                        if (activity is AppCompatActivity) (activity as AppCompatActivity) else null
+                    if (null != parentActivity) {
+                        mActionMode = parentActivity.startSupportActionMode(actionModeCallback)
+                        mAdapter.setSelectedItem(initialPosAtSelection, true)
+                    } else {
+                        log.error("Invalid parent activity!")
+                    }
+                } else {
+                    mActionMode = null
+                    initialPosAtSelection = -1
+                }
+            }
+        }
+        mAdapter.onSelectionChangedListener = object :
+            LibraryBookListViewAdapter.OnSelectionChanged {
+            override fun onSelectionChanged(selectedItems: Collection<BookInfo>) {
+                val count = selectedItems.size
+                if (count > 0) {
+                    mActionMode?.enableAllMenuItems()
+                    mActionMode?.title = requireContext().getString(R.string._n_items, count)
+                } else {
+                    mActionMode?.disableAllMenuItems()
+                    mActionMode?.title = requireContext().getString(R.string.no_selection)
+                }
             }
         }
         mRecyclerView.layoutManager = LinearLayoutManager(context)
@@ -113,16 +200,25 @@ class LibraryFragmentRecent(
                 DividerItemDecoration.VERTICAL
             )
         )
-        mRecyclerView.addOnItemTouchListener(RecyclerViewSimpleItemOnClickListener(requireContext()).also {
-            it.onItemSelectedListener =
-                object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
-                    override fun onItemSelected(index: Int) {
-                        val bookInfo =
-                            if (index >= 0 && index < mBookList.size) mBookList[index] else null
-                        bookInfo?.let { bi -> openBookInReaderViewImpl(bi) }
+        mRecyclerView.addOnItemTouchListener(
+            RecyclerViewSimpleItemOnClickListener(
+                requireContext(),
+                true
+            ).also {
+                it.onItemSelectedListener =
+                    object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
+                        override fun onItemSelected(index: Int) {
+                            val bookInfo =
+                                if (index >= 0 && index < mBookList.size) mBookList[index] else null
+                            bookInfo?.let { bi -> openBookInReaderViewImpl(bi) }
+                        }
+
+                        override fun onLongPressed(index: Int) {
+                            initialPosAtSelection = index
+                            mAdapter.isSelectionMode = true
+                        }
                     }
-                }
-        })
+            })
     }
 
     private fun showBookInfoImpl(bookInfo: BookInfo) {
@@ -194,6 +290,52 @@ class LibraryFragmentRecent(
         }
     }
 
+    private fun removeBooksFromRecent(list: Collection<BookInfo>, onCompleteCallback: () -> Unit) {
+        if (list.isNotEmpty()) {
+            dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+                override fun run(binder: DBServiceBinder) {
+                    binder.removeMultipleBooksFromRecent(list,
+                        object : DBService.BooksOperationCallback {
+                            override fun onBooksProcessed(result: Map<BookInfo, Boolean>?) {
+                                BackgroundThread.postGUI {
+                                    val removeRecentFailedList = ArrayList<BookInfo>()
+                                    result?.let {
+                                        for ((book, delRes) in it) {
+                                            if (!delRes)
+                                                removeRecentFailedList.add(book)
+                                        }
+                                    }
+                                    if (removeRecentFailedList.isNotEmpty()) {
+                                        val message2 =
+                                            StringBuilder(
+                                                requireContext().getString(
+                                                    R.string.the_following_books_could_not_be_removed_from_the_recent_list_
+                                                )
+                                            )
+                                        message2.append("\n")
+                                        val iter = removeRecentFailedList.iterator()
+                                        while (iter.hasNext()) {
+                                            val book = iter.next()
+                                            message2.append("\"${book.fileInfo.pathNameWA}\"")
+                                            if (iter.hasNext())
+                                                message2.append("\n")
+                                        }
+                                        val dialog2 = MessageDialog(R.string.error)
+                                        dialog2.setMessage(message2.toString())
+                                        dialog2.setButton(MessageDialog.StandardButtons.Ok)
+                                        dialog2.showDialog(requireContext())
+                                    }
+                                    onCompleteCallback()
+                                    // Update list if at least one file was deleted
+                                    onUpdateViewImpl()
+                                }
+                            }
+                        })
+                }
+            })
+        }
+    }
+
     private fun showProgress() {
         mProgressPopup.isIndeterminate = true
         mProgressPopup.x = 0
@@ -225,5 +367,9 @@ class LibraryFragmentRecent(
             override fun settingsIsSet(settings: SRProperties?) {
             }
         }
+    }
+
+    companion object {
+        private val log = SRLog.create("library.recent")
     }
 }

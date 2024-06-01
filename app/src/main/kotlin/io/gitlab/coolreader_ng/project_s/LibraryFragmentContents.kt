@@ -46,6 +46,8 @@ import com.google.android.material.search.SearchView
 import io.gitlab.coolreader_ng.project_s.db.DBService
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
+import io.gitlab.coolreader_ng.project_s.extensions.disableAllMenuItems
+import io.gitlab.coolreader_ng.project_s.extensions.enableAllMenuItems
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.io.Serial
 import kotlin.math.roundToInt
@@ -98,22 +100,6 @@ class LibraryFragmentContents(
             private const val serialVersionUID: Long = -430898399294081615L
         }
 
-    }
-
-    fun ActionMode.disableAllMenuItems() {
-        menu?.let {
-            for (i in 0 until it.size()) {
-                it.getItem(i).isEnabled = false
-            }
-        }
-    }
-
-    fun ActionMode.enableAllMenuItems() {
-        menu?.let {
-            for (i in 0 until it.size()) {
-                it.getItem(i).isEnabled = true
-            }
-        }
     }
 
     private var mIsLargeLayout = false

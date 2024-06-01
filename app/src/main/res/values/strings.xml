@@ -332,8 +332,10 @@
     <string name="no_selection">No selection</string>
     <string name="_n_items">%d items</string>
     <string name="are_you_sure_you_want_to_delete_these_books_">Are you sure want to delete these books?</string>
+    <string name="are_you_sure_you_want_to_remove_these_books_from_recent_list_">Are you sure you want to remove these books from recent list?</string>
     <string name="following_files_could_not_be_deleted_">The following files could not be deleted:</string>
     <string name="failed_to_delete_info_about_following_files_">Failed to delete information about the following files:</string>
+    <string name="the_following_books_could_not_be_removed_from_the_recent_list_">The following books could not be removed from the recent list:</string>
     <string name="save_book_information">Save information about book(s)</string>
     <string name="file_is_missing_it_may_have_been_deleted">The file is missing, it may have been deleted.</string>
     <string name="file_is_unavailable_may_not_have_read_permissions">The file is unavailable and may not have read permissions.</string>

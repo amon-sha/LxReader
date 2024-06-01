@@ -313,8 +313,10 @@
     <string name="no_selection">Не выделено</string>
     <string name="_n_items">%d элемент(а,ов)</string>
     <string name="are_you_sure_you_want_to_delete_these_books_">Вы действительно хотите удалить эти книги?</string>
+    <string name="are_you_sure_you_want_to_remove_these_books_from_recent_list_">Вы уверены, что хотите удалить эти книги из списка последних?</string>
     <string name="following_files_could_not_be_deleted_">Не удалось удалить следующие файлы:</string>
     <string name="failed_to_delete_info_about_following_files_">Не удалось удалить информацию о следующих файлах:</string>
+    <string name="the_following_books_could_not_be_removed_from_the_recent_list_">Не удалось удалить следующие книги из списка последних:</string>
     <string name="save_book_information">Сохранить информацию о книге(ах)</string>
     <string name="file_is_missing_it_may_have_been_deleted">Файл отсутствует, возможно он был удален.</string>
     <string name="file_is_unavailable_may_not_have_read_permissions">Файл недоступен, возможно отсутствуют разрешение на чтение.</string>
