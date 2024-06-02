@@ -500,15 +500,16 @@ class ReaderView : SurfaceView, Recyclable {
                         mSelectionGestureCompleted = true
                     }
                 } else {
-                    mCurrentSelection?.let {
-                        clearSelection()
-                        return
+                    val hasSelection = mCurrentSelection?.isNotEmpty == true
+                    // Call whether or not text is selected to force hide selection panel
+                    clearSelection()
+                    if (!hasSelection) {
+                        // TODO: check link before executing action (or better in onLongPress()?)
+                        val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
+                        val action = getRegionAction(SettingsManager.PressOrTapType.NORMAL, region)
+                        if (null != action)
+                            processReaderAction(action)
                     }
-                    // TODO: check link before executing action (or better in onLongPress()?)
-                    val region = getActionNoByCoord(e.x.toInt(), e.y.toInt())
-                    val action = getRegionAction(SettingsManager.PressOrTapType.NORMAL, region)
-                    if (null != action)
-                        processReaderAction(action)
                 }
                 mInStartSelectionMode = false
             }
@@ -1039,7 +1040,7 @@ class ReaderView : SurfaceView, Recyclable {
                                 if (null != action)
                                     processReaderAction(action)
                                 completed = true
-                            } else if (mIsLongTapForSelectionStart) {
+                            } else if (mIsLongTapForSelectionStart && mBookOpened) {
                                 mCurrentSelection = Selection()
                                 mSelectionStart.x = e.x.toInt()
                                 mSelectionStart.y = e.y.toInt()
@@ -3607,24 +3608,28 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_TOGGLE_TITLEBAR -> {}    // TODO: implement this
             ReaderCommand.DCMD_SHOW_POSITION_INFO_POPUP -> {}   // TODO: implement this
             ReaderCommand.DCMD_TOGGLE_SELECTION_MODE -> {
-                val hasSelection = mCurrentSelection?.isNotEmpty == true
-                if (!hasSelection) {
-                    mCurrentSelection = Selection()
-                    mInStartSelectionMode = true
-                    showSelectionPanel(false)
-                } else {
-                    clearSelection()
-                    mTextSelectionIsDraggingLeftHandle = false
-                    mTextSelectionIsDraggingRightHandle = false
+                if (mBookOpened) {
+                    val hasSelection = mCurrentSelection?.isNotEmpty == true
+                    if (!hasSelection) {
+                        mCurrentSelection = Selection()
+                        mInStartSelectionMode = true
+                        showSelectionPanel(false)
+                    } else {
+                        clearSelection()
+                        mTextSelectionIsDraggingLeftHandle = false
+                        mTextSelectionIsDraggingRightHandle = false
+                    }
                 }
             }
 
             ReaderCommand.DCMD_START_SELECTION -> {
-                val hasSelection = mCurrentSelection?.isNotEmpty == true
-                if (!hasSelection) {
-                    mCurrentSelection = Selection()
-                    mInStartSelectionMode = true
-                    showSelectionPanel(false)
+                if (mBookOpened) {
+                    val hasSelection = mCurrentSelection?.isNotEmpty == true
+                    if (!hasSelection) {
+                        mCurrentSelection = Selection()
+                        mInStartSelectionMode = true
+                        showSelectionPanel(false)
+                    }
                 }
             }
 
