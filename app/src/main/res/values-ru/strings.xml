@@ -422,4 +422,6 @@
     <string name="key_volume_down">Уменьшить громкость</string>
     <string name="key_camera">Камера</string>
     <string name="this_file_has_been_copied_to_the_application_s_internal_storage">Этот файл скопирован во внутреннее хранилище приложения</string>
+    <string name="file_location">Расположение файла</string>
+    <string name="internal_application_storage">Внутреннее хранилище приложения</string>
 </resources>

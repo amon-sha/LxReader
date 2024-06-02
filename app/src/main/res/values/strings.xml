@@ -441,4 +441,6 @@
     <string name="key_volume_down">Volume Down</string>
     <string name="key_camera">Camera</string>
     <string name="this_file_has_been_copied_to_the_application_s_internal_storage">This file has been copied to the application\'s internal storage</string>
+    <string name="file_location">File location</string>
+    <string name="internal_application_storage">Internal application storage</string>
 </resources>

@@ -107,6 +107,7 @@ class BookInfoDialogFragment(
         val subject1TextEdit = contentView.findViewById<TextInputEditText>(R.id.subject1TextEdit)
         val annotationTextEdit =
             contentView.findViewById<TextInputEditText>(R.id.annotationTextEdit)
+        val locationTextEdit = contentView.findViewById<TextInputEditText>(R.id.locationTextEdit)
 
         val attrs = intArrayOf(android.R.attr.actionBarSize)
         val a: TypedArray = contentView.context.obtainStyledAttributes(attrs)
@@ -335,6 +336,11 @@ class BookInfoDialogFragment(
             bookInfo.description?.let {
                 annotationTextEdit.setText(it)
             }
+            // File location
+            if (Utils.isBookCopiedToInternalAppStorage(requireContext(), bookInfo))
+                locationTextEdit.setText(R.string.internal_application_storage)
+            else
+                locationTextEdit.setText(bookInfo.fileInfo.basePathWA)
         }
 
         // Callbacks
