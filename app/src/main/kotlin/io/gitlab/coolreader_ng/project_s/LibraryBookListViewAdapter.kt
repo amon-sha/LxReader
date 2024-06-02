@@ -83,6 +83,7 @@ internal class LibraryBookListViewAdapter(
         }
 
     var onBookInfoRunnable: BookRunnable? = null
+    var onCopiedInfoRunnable: Runnable? = null
     var onSelectionModeChangedListener: OnSelectionModeChanged? = null
     var onSelectionChangedListener: OnSelectionChanged? = null
     var isSelectionMode = false
@@ -120,6 +121,7 @@ internal class LibraryBookListViewAdapter(
         val rbRating = itemView.findViewById<RatingBar>(R.id.rbRating)
         val tvProgress = itemView.findViewById<TextView>(R.id.tvProgress)
         val btnInfo = itemView.findViewById<Button>(R.id.btnInfo)
+        val btnCopiedInfo = itemView.findViewById<Button>(R.id.btnCopiedInfo)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BookItemViewHolder {
@@ -199,6 +201,17 @@ internal class LibraryBookListViewAdapter(
                 }
             } else {
                 holder.btnInfo.visibility = View.GONE
+            }
+            if (null != onCopiedInfoRunnable) {
+                if (Utils.isBookCopiedToInternalAppStorage(context, item))
+                    holder.btnCopiedInfo.visibility = View.VISIBLE
+                else
+                    holder.btnCopiedInfo.visibility = View.GONE
+                holder.btnCopiedInfo.setOnClickListener {
+                    onCopiedInfoRunnable?.run()
+                }
+            } else {
+                holder.btnCopiedInfo.visibility = View.GONE
             }
             // book cover
             bookCoverManager?.let {

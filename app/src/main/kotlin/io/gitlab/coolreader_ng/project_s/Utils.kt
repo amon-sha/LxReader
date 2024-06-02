@@ -25,6 +25,7 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.Manifest
 import android.app.Activity
+import android.app.Service
 import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -966,5 +967,16 @@ object Utils {
             }
             return Locale(language, country, variant)
         }
+    }
+
+    /**
+     * Determines whether the book file has been copied to the application's internal storage.
+     * @param context Context instance
+     * @param bookInfo book information instance
+     * @return true if the book file is copied to the application's internal storage, false - otherwise.
+     */
+    fun isBookCopiedToInternalAppStorage(context: Context, bookInfo: BookInfo): Boolean {
+        val dir = context.getDir("books", Service.MODE_PRIVATE).absolutePath
+        return bookInfo.fileInfo.pathNameWA?.startsWith(dir) == true
     }
 }

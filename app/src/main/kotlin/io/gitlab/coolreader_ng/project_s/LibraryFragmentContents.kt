@@ -29,6 +29,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
@@ -316,6 +317,15 @@ class LibraryFragmentContents(
             override fun run(bookInfo: BookInfo) {
                 showBookInfoImpl(bookInfo)
             }
+        }
+        mContentsAdapter.onCopiedInfoRunnable = Runnable {
+            // TODO: Replace with Snackbar or Tooltip
+            val toast = Toast.makeText(
+                requireContext(),
+                R.string.this_file_has_been_copied_to_the_application_s_internal_storage,
+                Toast.LENGTH_LONG
+            )
+            toast.show()
         }
         mContentsAdapter.onSelectionModeChangedListener = object :
             LibraryBookListViewAdapter.OnSelectionModeChanged {

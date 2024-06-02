@@ -421,4 +421,5 @@
     <string name="key_volume_up">Увеличить громкость</string>
     <string name="key_volume_down">Уменьшить громкость</string>
     <string name="key_camera">Камера</string>
+    <string name="this_file_has_been_copied_to_the_application_s_internal_storage">Этот файл скопирован во внутреннее хранилище приложения</string>
 </resources>

@@ -146,6 +146,19 @@
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCopiedInfo"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:layout_marginRight="4dp"
+        android:contentDescription="@string/this_file_has_been_copied_to_the_application_s_internal_storage"
+        android:visibility="gone"
+        app:icon="@drawable/ic_action_copied"
+        app:layout_constraintBottom_toTopOf="@+id/btnInfo"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnInfo"
         style="@style/Widget.Material3.Button.IconButton"
         android:layout_width="wrap_content"
