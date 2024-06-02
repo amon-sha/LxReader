@@ -539,19 +539,23 @@ class ReaderActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    var processed = false
                     val fragment =
                         supportFragmentManager.findFragmentById(R.id.substituteFragmentView)
-                    var processed =
-                        if (fragment is AbleBackwards) fragment.onBackPressed() else false
-                    if (!processed)
-                        processed = mReaderView?.onBackPressed() ?: false
-                    if (!processed) {
-                        if (supportFragmentManager.backStackEntryCount > 0) {
-                            supportFragmentManager.popBackStack()
-                        } else {
-                            this@ReaderActivity.finish()
+                    fragment?.let {
+                        if (it is AbleBackwards)
+                            processed = it.onBackPressed()
+                        if (!processed) {
+                            if (supportFragmentManager.backStackEntryCount > 0) {
+                                supportFragmentManager.popBackStack()
+                                processed = true
+                            }
                         }
                     }
+                    if (!processed)
+                        processed = mReaderView?.onBackPressed() ?: false
+                    if (!processed)
+                        this@ReaderActivity.finish()
                 }
             }
         )

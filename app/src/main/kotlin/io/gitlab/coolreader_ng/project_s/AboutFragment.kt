@@ -167,7 +167,9 @@ class AboutFragment : Fragment(), AbleBackwards {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return inflater.inflate(R.layout.about_panel, container, false)
+        val view = inflater.inflate(R.layout.about_panel, container, false)
+        view.requestFocus()
+        return view
     }
 
     @SuppressLint("ResourceType")
