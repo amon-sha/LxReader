@@ -19,9 +19,11 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.os.Bundle
+import androidx.annotation.Keep
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
 
+@Keep
 class SettingsFragmentGenericFontFamilies : PreferenceFragmentCompat(),
     SettingsActivity.SettingsFragmentStorageHolder {
 

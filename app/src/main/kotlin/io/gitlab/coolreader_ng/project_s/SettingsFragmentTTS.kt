@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
+import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
@@ -32,6 +33,7 @@ import io.gitlab.coolreader_ng.project_s.tts.TTSControlService
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlServiceAccessor
 import java.util.Locale
 
+@Keep
 class SettingsFragmentTTS : PreferenceFragmentCompat(),
     SettingsActivity.SettingsFragmentStorageHolder {
 

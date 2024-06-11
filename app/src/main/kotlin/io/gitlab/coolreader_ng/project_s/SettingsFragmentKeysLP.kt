@@ -23,10 +23,12 @@ import android.os.Bundle
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.ViewConfiguration
+import androidx.annotation.Keep
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
 
 // Long key press (LP)
+@Keep
 class SettingsFragmentKeysLP : PreferenceFragmentCompat(),
     SettingsActivity.SettingsFragmentStorageHolder {
 

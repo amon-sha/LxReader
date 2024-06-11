@@ -24,6 +24,7 @@ package io.gitlab.coolreader_ng.project_s
  */
 @Target(
     AnnotationTarget.CLASS,
+    AnnotationTarget.ANNOTATION_CLASS,
     AnnotationTarget.CONSTRUCTOR,
     AnnotationTarget.FUNCTION,
     AnnotationTarget.PROPERTY,
@@ -31,6 +32,6 @@ package io.gitlab.coolreader_ng.project_s
     AnnotationTarget.PROPERTY_SETTER,
     AnnotationTarget.FIELD
 )
-@Retention(AnnotationRetention.SOURCE)
+@Retention(AnnotationRetention.BINARY)
 @MustBeDocumented
 annotation class UsedInJNI

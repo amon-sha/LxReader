@@ -19,10 +19,12 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.os.Bundle
+import androidx.annotation.Keep
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
 
 // Long Tap (LT) touch screen actions (TSA)
+@Keep
 class SettingsFragmentTSALT : PreferenceFragmentCompat(),
     SettingsActivity.SettingsFragmentStorageHolder {
 
