@@ -45,6 +45,7 @@ import android.view.WindowManager
 import androidx.annotation.ColorInt
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.forEach
+import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.RecyclerView
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -338,6 +339,10 @@ object Utils {
         return data
     }
 
+    fun readFromDocFile(contentResolver: ContentResolver, docFile: DocumentFile): ByteArray? {
+        return readFromUri(contentResolver, docFile.uri, docFile.length().toInt())
+    }
+
     fun readFromUri(contentResolver: ContentResolver, fileUri: Uri, size: Int = -1): ByteArray? {
         var binaryData: ByteArray? = null
         try {
@@ -412,6 +417,10 @@ object Utils {
         return totalBytes
     }
 
+    fun getNativeFile(docFile: DocumentFile, checkPresence: Boolean = true): File? {
+        return getNativeFile(docFile.uri, checkPresence)
+    }
+
     fun getNativeFile(uri: Uri, checkPresence: Boolean = true): File? {
         if (uri.scheme == "file") {
             uri.path?.let {
@@ -446,6 +455,10 @@ object Utils {
             log.error("calcSHA256() failed: $e")
         }
         return ""
+    }
+
+    fun calcSHA256(contentResolver: ContentResolver, docFile: DocumentFile): String {
+        return calcSHA256(contentResolver, docFile.uri)
     }
 
     fun calcSHA256(contentResolver: ContentResolver, fileUri: Uri): String {
@@ -978,5 +991,15 @@ object Utils {
     fun isBookCopiedToInternalAppStorage(context: Context, bookInfo: BookInfo): Boolean {
         val dir = context.getDir("books", Service.MODE_PRIVATE).absolutePath
         return bookInfo.fileInfo.pathNameWA?.startsWith(dir) == true
+    }
+
+    fun getPseudoFilePath(docFile: DocumentFile): String? {
+        // https://developer.android.com/reference/androidx/documentfile/provider/DocumentFile#getParentFile()
+        // The underlying android.provider.DocumentsProvider only defines a forward mapping
+        // from parent to child, so the reverse mapping of child to parent offered here is
+        // purely a convenience method, and it may be incorrect if the underlying tree structure changes.
+        val name = docFile.name
+        docFile.parentFile?.let { return getPseudoFilePath(it) + File.separator + name }
+        return name
     }
 }

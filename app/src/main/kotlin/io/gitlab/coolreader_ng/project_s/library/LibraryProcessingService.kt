@@ -442,7 +442,7 @@ class LibraryProcessingService : AbstractService("library") {
                 val data = ArrayList<String>()
                 if (enumRes) {
                     for (f in files) {
-                        getPseudoFilePath(f)?.let { data.add(it) }
+                        Utils.getPseudoFilePath(f)?.let { data.add(it) }
                     }
                 }
                 handler.post { listener.onResult(data) }
@@ -577,8 +577,8 @@ class LibraryProcessingService : AbstractService("library") {
         val fileList = ArrayList<DocfFileItem>()
         // TODO: Check each file: if it is an archive, add each archive element to the list
         for (file in files) {
-            val itemPath = Utils.getNativeFile(file.uri, true)?.absolutePath ?: run {
-                getPseudoFilePath(file)?.let { "stream:/${it}" } ?: run { "" }
+            val itemPath = Utils.getNativeFile(file, true)?.absolutePath ?: run {
+                Utils.getPseudoFilePath(file)?.let { "stream:/${it}" } ?: run { "" }
             }
             fileList.add(
                 DocfFileItem(
@@ -623,7 +623,7 @@ class LibraryProcessingService : AbstractService("library") {
                             val item = if (i < fileList.size) fileList[i] else break
                             if (item.filePath.isEmpty())
                                 item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
-                            val nativeFile = Utils.getNativeFile(item.docFile.uri, true)
+                            val nativeFile = Utils.getNativeFile(item.docFile, true)
                             val basename = nativeFile?.name ?: run { item.docFile.name ?: "" }
                             // Check if operation canceled, add file to process status
                             synchronized(mLocker) {
@@ -662,11 +662,7 @@ class LibraryProcessingService : AbstractService("library") {
                                     //  So, we copy the data from this input stream into an byte array
                                     // TODO: For big files (for example, >= 100MB)
                                     //  save this stream to temporary file instead of byte array
-                                    Utils.readFromUri(
-                                        contentResolver,
-                                        item.docFile.uri,
-                                        item.docFile.length().toInt()
-                                    )
+                                    Utils.readFromDocFile(contentResolver, item.docFile)
                                 } else
                                     null
                                 if (null != nativeFile || null != fileData) {
@@ -1484,8 +1480,8 @@ class LibraryProcessingService : AbstractService("library") {
         val fileList = ArrayList<DocfFileItem>()
         // TODO: Check each file: if it is an archive, add each archive element to the list
         for (file in files) {
-            val itemPath = Utils.getNativeFile(file.uri, true)?.absolutePath ?: run {
-                getPseudoFilePath(file)?.let { "stream:/${it}" } ?: run { "" }
+            val itemPath = Utils.getNativeFile(file, true)?.absolutePath ?: run {
+                Utils.getPseudoFilePath(file)?.let { "stream:/${it}" } ?: run { "" }
             }
             fileList.add(
                 DocfFileItem(
@@ -1544,7 +1540,7 @@ class LibraryProcessingService : AbstractService("library") {
                 mProgressCallback?.let { mCallbackHandler?.post { it.onItemProcessing(item.filePath) } }
                 var isDuplicate = false
                 val srcHash = if (item.docFile.length() > 0)
-                    Utils.calcSHA256(contentResolver, item.docFile.uri)
+                    Utils.calcSHA256(contentResolver, item.docFile)
                 else {
                     log.debug("Source font file is empty, ignoring")
                     ""
@@ -1700,16 +1696,6 @@ class LibraryProcessingService : AbstractService("library") {
             return true
         }
         return false
-    }
-
-    private fun getPseudoFilePath(docFile: DocumentFile): String? {
-        // https://developer.android.com/reference/androidx/documentfile/provider/DocumentFile#getParentFile()
-        // The underlying android.provider.DocumentsProvider only defines a forward mapping
-        // from parent to child, so the reverse mapping of child to parent offered here is
-        // purely a convenience method, and it may be incorrect if the underlying tree structure changes.
-        val name = docFile.name
-        docFile.parentFile?.let { return getPseudoFilePath(it) + File.separator + name }
-        return name
     }
 
     private fun buildProgressNotification(
