@@ -57,6 +57,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
 object Utils {
@@ -443,6 +445,69 @@ object Utils {
             log.error("Failed to open resource $resId")
         }
         return data
+    }
+
+    fun makeZipArchive(destFile: File, dataDir: File): Boolean {
+        return makeZipArchive(FileOutputStream(destFile), dataDir)
+    }
+
+    fun makeZipArchive(
+        contentResolver: ContentResolver,
+        destFile: DocumentFile,
+        dataDir: File
+    ): Boolean {
+        return makeZipArchive(contentResolver, destFile.uri, dataDir)
+    }
+
+    fun makeZipArchive(contentResolver: ContentResolver, fileUri: Uri, dataDir: File): Boolean {
+        try {
+            val outputStream = contentResolver.openOutputStream(fileUri)
+                ?: throw RuntimeException("Failed to create output stream")
+            return makeZipArchive(outputStream, dataDir)
+        } catch (e: Exception) {
+            log.error("Cannot read data from Uri \"$fileUri\": $e")
+            return false
+        }
+    }
+
+    fun makeZipArchive(outputStream: OutputStream, dataDir: File): Boolean {
+        var res = false
+        try {
+            val zipOutputStream = ZipOutputStream(outputStream).apply {
+                setMethod(ZipOutputStream.DEFLATED)
+                setLevel(9)
+            }
+            val allFiles = dataDir.listFiles()
+            val buf = ByteArray(READ_BUF_SZ)
+            allFiles?.let {
+                for (file in it) {
+                    if (file.isFile) {
+                        var readBytes: Int
+                        val inputStream = FileInputStream(file)
+                        val zipEntry = ZipEntry(file.name).apply {
+                            method = ZipEntry.DEFLATED
+                            time = file.lastModified()
+                        }
+                        zipOutputStream.putNextEntry(zipEntry)
+                        while (true) {
+                            readBytes = inputStream.read(buf)
+                            if (readBytes > 0)
+                                zipOutputStream.write(buf, 0, readBytes)
+                            else
+                                break
+                        }
+                        zipOutputStream.closeEntry()
+                    } else {
+                        // ignore inner directories
+                    }
+                }
+                zipOutputStream.close()
+                res = true
+            }
+        } catch (e: Exception) {
+            log.error("Failed to create zip-archive", e)
+        }
+        return res
     }
 
     fun calcSHA256(file: File): String {

@@ -150,6 +150,8 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_DEBUG_ENABLE_LOG -> res =
                     properties.getProperty(PropNames.App.LOGGING_ALWAYS, "0")
 
+                PREF_KEY_DEBUG_EXPORT_LOGS -> res = "0" // no associated property
+
                 PREF_KEY_TSA_ST_0 -> res =
                     properties.getProperty(
                         PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0",
@@ -560,6 +562,7 @@ class SettingsActivity : AppCompatActivity(),
                     list.add(Pair(PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE, value))
 
                 PREF_KEY_DEBUG_ENABLE_LOG -> list.add(Pair(PropNames.App.LOGGING_ALWAYS, value))
+                PREF_KEY_DEBUG_EXPORT_LOGS -> { /* nothing to add */ }
                 PREF_KEY_TSA_ST_0 ->
                     list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0", value))
 
@@ -1149,7 +1152,8 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_KEYS_LP_VOLUME_DOWN = "pref_keys_lp_volume_down"
         const val PREF_KEY_KEYS_LP_CAMERA = "pref_keys_lp_camera"
         const val PREF_KEY_DICTIONARY = "pref_dictionary"
-        const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enablelog"
+        const val PREF_KEY_DEBUG_ENABLE_LOG = "pref_enable_log"
+        const val PREF_KEY_DEBUG_EXPORT_LOGS = "pref_export_logs"
         const val PREF_KEY_TTS = "pref_tts_entry"
         const val PREF_KEY_TTS_ENGINE = "pref_tts_engine"
         const val PREF_KEY_TTS_AUTOSET_LANGUAGE = "pref_tts_autoset_language"

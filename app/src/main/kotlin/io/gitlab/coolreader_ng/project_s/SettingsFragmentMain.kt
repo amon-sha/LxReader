@@ -18,17 +18,90 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SettingsFragmentMain : PreferenceFragmentCompat(),
     SettingsActivity.SettingsFragmentStorageHolder {
 
     private var mProperties = SRProperties()
+    private var mODTSaveLogsLauncher: ActivityResultLauncher<Intent>? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mODTSaveLogsLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("export log files: folder selected: $uri")
+                    uri?.let { folderUri ->
+                        var dir: DocumentFile? = null
+                        if ("file" == folderUri.scheme) {
+                            val path = folderUri.path
+                            if (null != path)
+                                dir = DocumentFile.fromFile(File(path))
+                        }
+                        if (null == dir)
+                            dir = DocumentFile.fromTreeUri(requireContext(), folderUri)
+                        var res = false
+                        var fullFileName: String? = null
+                        if (null != dir) {
+                            val format = SimpleDateFormat(
+                                "'lxreader-logs-'yyyy-MM-dd_HH-mm-ss'.zip'",
+                                Locale.US
+                            )
+                            val fileName = format.format(Date())
+                            val targetFile = dir.createFile("application/zip", fileName)
+                            if (null != targetFile) {
+                                fullFileName = Utils.getPseudoFilePath(targetFile)
+                                val logsDir = File(requireContext().filesDir, "logs")
+                                res = Utils.makeZipArchive(
+                                    requireContext().contentResolver,
+                                    targetFile,
+                                    logsDir
+                                )
+                                if (res)
+                                    log.verbose("zip archive with logs successfully created (${fullFileName})")
+                                else
+                                    log.error("Failed to write zip archive (${fullFileName})")
+                            } else {
+                                log.error("Failed to created new file in ${dir}!")
+                            }
+                        } else {
+                            log.error("exporting log files: dir is null!")
+                        }
+                        val message = if (res)
+                            requireContext().getString(
+                                R.string.the_archive_with_log_files_was_saved_to_file__s,
+                                fullFileName
+                            )
+                        else
+                            requireContext().getString(R.string.failed_to_save_archive_with_log_files_)
+                        val toast = Toast.makeText(
+                            requireContext(),
+                            message,
+                            Toast.LENGTH_LONG
+                        )
+                        toast.show()
+                    }
+                }
+            }
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.preferenceDataStore = SettingsActivity.CREPropsDataStorage(mProperties)
@@ -131,6 +204,58 @@ class SettingsFragmentMain : PreferenceFragmentCompat(),
         }
         extDictPreference?.entries = extDictEntries
         extDictPreference?.entryValues = extDictValues
+
+        val enableLogPreference =
+            findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_DEBUG_ENABLE_LOG)
+        val exportsLogPreference =
+            findPreference<Preference>(SettingsActivity.PREF_KEY_DEBUG_EXPORT_LOGS)
+        exportsLogPreference?.isEnabled = mProperties.getBool(PropNames.App.LOGGING_ALWAYS, false)
+        enableLogPreference?.setOnPreferenceChangeListener { _, newValue ->
+            exportsLogPreference?.isEnabled = Utils.parseBool(newValue.toString(), false)
+            return@setOnPreferenceChangeListener true
+        }
+        exportsLogPreference?.setOnPreferenceClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                val dialog =
+                    MessageDialog(
+                        R.string.export_program_log,
+                        R.string.on_the_next_screen_select_the_directory_where_you_want_to_save_the_logs
+                    )
+                dialog.setButton(MessageDialog.StandardButtons.Cancel)
+                dialog.setButton(MessageDialog.StandardButtons.Continue) {
+                    mODTSaveLogsLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
+                }
+                dialog.showDialog(requireContext())
+            } else {
+                val format = SimpleDateFormat(
+                    "'lxreader-logs-'yyyy-MM-dd_HH-mm-ss'.zip'",
+                    Locale.US
+                )
+                val archiveLogName =
+                    "${Environment.getExternalStorageDirectory().path}/Download/${format.format(Date())}.zip"
+                val logsDir = File(requireContext().filesDir, "logs")
+                val res = Utils.makeZipArchive(File(archiveLogName), logsDir)
+                val message: String
+                if (res) {
+                    message = requireContext().getString(
+                        R.string.the_archive_with_log_files_was_saved_to_file__s,
+                        archiveLogName
+                    )
+                    log.verbose("zip archive with logs successfully created (${archiveLogName})")
+                } else {
+                    message =
+                        requireContext().getString(R.string.failed_to_save_archive_with_log_files_)
+                    log.error("Failed to write zip archive (${archiveLogName})")
+                }
+                val toast = Toast.makeText(
+                    requireContext(),
+                    message,
+                    Toast.LENGTH_LONG
+                )
+                toast.show()
+            }
+            return@setOnPreferenceClickListener true
+        }
     }
 
     override fun setProperties(props: SRProperties) {
@@ -141,5 +266,9 @@ class SettingsFragmentMain : PreferenceFragmentCompat(),
         for ((key, value) in SettingsManager.Defaults.ALL_PREFS) {
             mProperties.setProperty(key, value)
         }
+    }
+
+    companion object {
+        private val log = SRLog.create("settings.main")
     }
 }

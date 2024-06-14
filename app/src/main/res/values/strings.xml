@@ -443,4 +443,9 @@
     <string name="this_file_has_been_copied_to_the_application_s_internal_storage">This file has been copied to the application\'s internal storage</string>
     <string name="file_location">File location</string>
     <string name="internal_application_storage">Internal application storage</string>
+    <string name="tap_to_export_logs">Tap to export the program log</string>
+    <string name="export_program_log">Export program log</string>
+    <string name="the_archive_with_log_files_was_saved_to_file__s">The archive with log files was saved to file \"%s\"</string>
+    <string name="failed_to_save_archive_with_log_files_">Failed to save archive with log files!</string>
+    <string name="on_the_next_screen_select_the_directory_where_you_want_to_save_the_logs">On the next screen, select the directory where you want to save the logs</string>
 </resources>

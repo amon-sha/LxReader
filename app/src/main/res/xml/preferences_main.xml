@@ -197,9 +197,16 @@
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="false"
-            app:key="pref_enablelog"
+            app:key="pref_enable_log"
             app:singleLineTitle="false"
             app:title="@string/enable_program_logging" />
+
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="pref_export_logs"
+            app:singleLineTitle="false"
+            app:summary="@string/tap_to_export_logs"
+            app:title="Export program log files" />
 
     </PreferenceCategory>
 
