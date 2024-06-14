@@ -22,6 +22,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -396,6 +397,7 @@ class DocContentsPopup(private val parent: View, contentView: View) {
                             if (null != item && null != onTOCItemClickListener) {
                                 onTOCItemClickListener?.onTOCItemClick(item)
                                 this@DocContentsPopup.hide()
+                                mRecyclerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                             }
                         }
                     }

@@ -22,6 +22,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
@@ -392,6 +393,7 @@ class LibraryFragmentContents(
                         override fun onLongPressed(index: Int) {
                             initialPosAtSelection = index
                             mContentsAdapter.isSelectionMode = true
+                            recyclerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
             })

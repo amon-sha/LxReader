@@ -22,6 +22,7 @@ import android.graphics.Paint
 import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -395,6 +396,7 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                                     mAdapter.notifyItemChanged(index)
                                 }
                             }
+                            mRecyclerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
             })

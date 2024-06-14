@@ -21,6 +21,7 @@ package io.gitlab.coolreader_ng.project_s
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
@@ -226,6 +227,7 @@ class LibraryFragmentRecent(
                         override fun onLongPressed(index: Int) {
                             initialPosAtSelection = index
                             mAdapter.isSelectionMode = true
+                            mRecyclerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
             })
