@@ -40,6 +40,7 @@ import io.gitlab.coolreader_ng.project_s.CREngineNGBinding
 import io.gitlab.coolreader_ng.project_s.DocumentFormat
 import io.gitlab.coolreader_ng.project_s.FileInfo
 import io.gitlab.coolreader_ng.project_s.SRLog
+import io.gitlab.coolreader_ng.project_s.Utils
 import java.io.Closeable
 import java.util.regex.Pattern
 
@@ -86,6 +87,12 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
         if (this.isNull(columnIndex))
             return replacement
         return this.getLong(columnIndex)
+    }
+
+    private fun Cursor.getBlobWithNull(columnIndex: Int): ByteArray? {
+        if (this.isNull(columnIndex))
+            return null
+        return this.getBlob(columnIndex)
     }
 
     override fun close() {
@@ -1294,6 +1301,7 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
                 readingStatusToInt(oldValue.readingStatus)
             )
             add(DBContract.BookTable.COLUMN_NAME_RATING, newValue.rating, oldValue.rating)
+            add(DBContract.BookTable.COLUMN_NAME_EXTRA, newValue.extraData, oldValue.extraData)
         }
 
         constructor(newValue: Bookmark, oldValue: Bookmark, bookId: Long) : this("bookmark") {
@@ -1365,6 +1373,14 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             return this
         }
 
+        fun add(fieldName: String, value: ByteArray?, oldValue: ByteArray?): QueryHelper {
+            if (!Utils.byteArrayIsEquals(value, oldValue)) {
+                fields.add(fieldName)
+                values.add(value)
+            }
+            return this
+        }
+
         fun insert(): Long? {
             if (fields.isEmpty()) {
                 log.verbose("QueryHelper: no fields to insert")
@@ -1404,6 +1420,7 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
                                 is Int -> stmt!!.bindLong(i, v.toLong())
                                 is Long -> stmt!!.bindLong(i, v)
                                 is Double -> stmt!!.bindDouble(i, v)
+                                is ByteArray -> stmt!!.bindBlob(i, v)
                                 else -> stmt!!.bindString(i, v.toString())
                             }
                         }
@@ -2044,6 +2061,7 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             rs.getIntAllowNull(22, CREngineNGBinding.BLOCK_RENDERING_FLAGS_WEB)
         bookInfo.readingStatus = intToReadingStatus(rs.getInt(23))
         bookInfo.rating = rs.getInt(24)
+        bookInfo.extraData = rs.getBlobWithNull(25)
 
         val parts = FileInfo.splitArcName(filePath)
         if (null != parts[1]) {

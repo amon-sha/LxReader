@@ -207,6 +207,8 @@ object DBContract {
         // Book rating code. 0 - not set, 1 - 5 - rating
         const val COLUMN_NAME_RATING = "rating"
 
+        const val COLUMN_NAME_EXTRA = "extra"
+
         private const val SQL_CREATE_TABLE =
             "CREATE TABLE IF NOT EXISTS $TABLE_NAME (" +
                     "${BaseColumns._ID} INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -227,9 +229,10 @@ object DBContract {
                     "$COLUMN_NAME_DESCRIPTION TEXT, " +
                     "$COLUMN_NAME_FINGERPRINT VARCHAR, " +
                     "$COLUMN_NAME_DOMVERSION INTEGER, " +
-                    "$COLUMN_NAME_RENDFLAGS INTEGER," +
-                    "$COLUMN_NAME_STATUS INTEGER DEFAULT 0," +
-                    "$COLUMN_NAME_RATING INTEGER DEFAULT 0" +
+                    "$COLUMN_NAME_RENDFLAGS INTEGER, " +
+                    "$COLUMN_NAME_STATUS INTEGER DEFAULT 0, " +
+                    "$COLUMN_NAME_RATING INTEGER DEFAULT 0, " +
+                    "$COLUMN_NAME_EXTRA BLOB" +
                     ")"
         private const val SQL_CREATE_FILEPATH_INDEX =
             "CREATE INDEX IF NOT EXISTS ${TABLE_NAME}_${COLUMN_NAME_FILEPATH}_idx ON $TABLE_NAME($COLUMN_NAME_FILEPATH)"
@@ -289,6 +292,7 @@ object DBContract {
                 ", $COLUMN_NAME_RENDFLAGS" +
                 ", $COLUMN_NAME_STATUS" +
                 ", $COLUMN_NAME_RATING" +
+                ", $COLUMN_NAME_EXTRA" +
                 " FROM $TABLE_NAME" +
                 " LEFT JOIN ${SeriesTable.TABLE_NAME} ON ${SeriesTable.TABLE_NAME}.${BaseColumns._ID}=$TABLE_NAME.$COLUMN_NAME_SERIES" +
                 " LEFT JOIN ${DirectoryTable.TABLE_NAME} ON ${DirectoryTable.TABLE_NAME}.${BaseColumns._ID}=$TABLE_NAME.$COLUMN_NAME_DIRECTORY"
@@ -302,6 +306,11 @@ object DBContract {
         // Queries to upgrade database from version 5 to 6
         val SQL_QUERY_UPGRADE_VER_5_to_6 = arrayOf(
             "ALTER TABLE $TABLE_NAME ADD COLUMN $COLUMN_NAME_PACKSIZE INTEGER"
+        )
+
+        // Queries to upgrade database from version 7 to 8
+        val SQL_QUERY_UPGRADE_VER_7_to_8 = arrayOf(
+            "ALTER TABLE $TABLE_NAME ADD COLUMN $COLUMN_NAME_EXTRA BLOB"
         )
     }
 

@@ -31,7 +31,7 @@ class DBOpenHelper(context: Context) :
 
         // If you change the database schema, you must increment the database version
         //  and update onUpgrade() method
-        const val DATABASE_VERSION = 7
+        const val DATABASE_VERSION = 8
 
         private val log = SRLog.create("dbhelper")
     }
@@ -149,6 +149,13 @@ class DBOpenHelper(context: Context) :
                 if (oldVersion < 7) {
                     totalCount += DBContract.CurrentBookTable.SQL_CREATE.size
                     for (sql in DBContract.CurrentBookTable.SQL_CREATE) {
+                        if (execSQLIgnoringErrors(db, sql))
+                            okCount++
+                    }
+                }
+                if (oldVersion < 8) {
+                    totalCount += DBContract.BookTable.SQL_QUERY_UPGRADE_VER_7_to_8.size
+                    for (sql in DBContract.BookTable.SQL_QUERY_UPGRADE_VER_7_to_8) {
                         if (execSQLIgnoringErrors(db, sql))
                             okCount++
                     }
