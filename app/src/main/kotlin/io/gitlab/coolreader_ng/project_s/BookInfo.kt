@@ -23,9 +23,12 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.os.Build
 import android.os.Parcel
 import android.os.Parcelable
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.ObjectInputStream
 import java.util.Collections
 
 @UsedInJNI
@@ -40,8 +43,8 @@ class BookInfo() : Parcelable {
         companion object {
             @JvmStatic
             fun byOrdinal(ord: Int): ReadingStatus {
-                if (ord >= 0 && ord < values().size)
-                    return values()[ord]
+                if (ord >= 0 && ord < entries.size)
+                    return entries[ord]
                 return NONE
             }
         }
@@ -149,6 +152,16 @@ class BookInfo() : Parcelable {
         private set
 
     /**
+     * Extra data (byte array)
+     */
+    var extraData: ByteArray? = null
+        set(value) {
+            field = value
+            if (null != field)
+                doApplyExtraData()
+        }
+
+    /**
      * All bookmarks in this book
      */
     private var bookmarks: ArrayList<Bookmark> = ArrayList()
@@ -205,10 +218,11 @@ class BookInfo() : Parcelable {
         for (i in 0 until bookInfo.bookmarkCount) {
             addBookmark(Bookmark(bookInfo.getBookmark(i)))
         }
+        extraData = bookInfo.extraData?.copyOf()
     }
 
     constructor(filePath: String) : this() {
-        this.fileInfo = FileInfo(filePath);
+        this.fileInfo = FileInfo(filePath)
     }
 
     constructor(fileInfo: FileInfo) : this() {
@@ -221,7 +235,10 @@ class BookInfo() : Parcelable {
             null
         else
             parcel.readLong()
-        val fi: FileInfo? = parcel.readParcelable(FileInfo::class.java.classLoader)
+        val fi: FileInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            parcel.readParcelable(FileInfo::class.java.classLoader, FileInfo::class.java)
+        else
+            parcel.readParcelable(FileInfo::class.java.classLoader)
         fileInfo = fi ?: FileInfo("")
         title = parcel.readString()
         val authorsRead = parcel.readString()
@@ -294,8 +311,12 @@ class BookInfo() : Parcelable {
         blockRenderingFlags = parcel.readInt()
         readingStatus = ReadingStatus.byOrdinal(parcel.readInt())
         rating = parcel.readInt()
-        lastPosition = parcel.readParcelable(Bookmark::class.java.classLoader)
+        lastPosition = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            parcel.readParcelable(Bookmark::class.java.classLoader, Bookmark::class.java)
+        else
+            parcel.readParcelable(Bookmark::class.java.classLoader)
         bookmarks = parcel.createTypedArrayList(Bookmark.CREATOR) ?: ArrayList()
+        extraData = parcel.createByteArray()
     }
 
     fun isFlagSet(flag: Int): Boolean {
@@ -420,7 +441,7 @@ class BookInfo() : Parcelable {
 
     @Synchronized
     fun formatBookmarksExportText(): String {
-        val pathname = File(fileInfo.pathNameWA)
+        val pathname = File(fileInfo.pathNameWA ?: "")
         val buf = StringBuilder()
         buf.append("# file name: ${pathname.name}\n")
         buf.append("# file path: ${pathname.parent}\n")
@@ -570,6 +591,7 @@ class BookInfo() : Parcelable {
         dest.writeInt(rating)
         dest.writeParcelable(lastPosition, flags)
         dest.writeTypedList(bookmarks)
+        dest.writeByteArray(extraData)
     }
 
     override fun equals(other: Any?): Boolean {
@@ -634,12 +656,13 @@ class BookInfo() : Parcelable {
                     return false
             }
         }
+        // We are ignoring the `extraData` field here
         return true
     }
 
     override fun hashCode(): Int {
         val prime = 31
-        var result = fileInfo.hashCode() ?: 0
+        var result = fileInfo.hashCode()
         result = prime * result + (title?.hashCode() ?: 0)
         result = prime * result + (authors?.hashCode() ?: 0)
         result = prime * result + (series?.hashCode() ?: 0)
@@ -657,14 +680,43 @@ class BookInfo() : Parcelable {
         result = prime * result + rating.hashCode()
         result = prime * result + (lastPosition?.hashCode() ?: 0)
         result = prime * result + bookmarks.hashCode()
+        result = prime * result + (extraData?.hashCode() ?: 0)
         return result
+    }
+
+    private fun doApplyExtraData() {
+        if (DocumentFormat.TXT == format && null != extraData) {
+            try {
+                val byteStream = ByteArrayInputStream(extraData)
+                val objectStream = ObjectInputStream(byteStream)
+                val map = objectStream.readObject()
+                if (map is HashMap<*, *>) {
+                    val originalFileName = map[EXTRA_ORIGINAL_FILENAME]
+                    if (originalFileName is String) {
+                        if (originalFileName.isNotEmpty()) {
+                            // Set original file name as title
+                            title = originalFileName
+                        }
+                    }
+                }
+                objectStream.close()
+                byteStream.close()
+            } catch (e: Exception) {
+                log.error(e.toString())
+            }
+        }
+    }
+
+    fun reApplyExtraData() {
+        doApplyExtraData()
     }
 
     companion object {
         private val log = SRLog.create("bookinfo")
 
+        @Suppress("unused")
         @JvmField
-        val CREATOR: Parcelable.Creator<BookInfo?> = object : Parcelable.Creator<BookInfo?> {
+        val CREATOR = object : Parcelable.Creator<BookInfo?> {
             override fun createFromParcel(parcel: Parcel): BookInfo {
                 return BookInfo(parcel)
             }
@@ -679,6 +731,9 @@ class BookInfo() : Parcelable {
         const val DONT_USE_DOCUMENT_STYLES_FLAG = 1
         const val DONT_REFLOW_TXT_FILES_FLAG = 2
         const val DONT_USE_DOCUMENT_FONTS_FLAG = 4
+
+        // Hash keys for the 'extraData' field
+        const val EXTRA_ORIGINAL_FILENAME = "original_filename"
 
         fun formatAuthors(authors: Collection<String>?): String {
             val builder = StringBuilder()
