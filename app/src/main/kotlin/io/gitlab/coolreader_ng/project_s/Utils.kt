@@ -1067,4 +1067,12 @@ object Utils {
         docFile.parentFile?.let { return getPseudoFilePath(it) + File.separator + name }
         return name
     }
+
+    fun byteArrayIsEquals(a1: ByteArray?, a2: ByteArray?): Boolean {
+        if (null != a1)
+            return a1.contentEquals(a2)
+        else if (null == a2)
+            return true
+        return false
+    }
 }
