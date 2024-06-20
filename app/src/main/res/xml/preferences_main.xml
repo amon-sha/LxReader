@@ -206,7 +206,7 @@
             app:key="pref_export_logs"
             app:singleLineTitle="false"
             app:summary="@string/tap_to_export_logs"
-            app:title="Export program log files" />
+            app:title="@string/export_program_log" />
 
     </PreferenceCategory>
 
