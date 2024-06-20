@@ -54,6 +54,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.ObjectOutputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Locale
@@ -837,11 +838,26 @@ object Utils {
                     newBookInfo.fileInfo.modificationTime = file.lastModified()
                     newBookInfo.fileInfo.size = totalSize
                 }
+                // Save original file name to `extraData`
+                bookInfo.fileInfo.fileName?.let { fileName ->
+                    try {
+                        val map = HashMap<String, String>(1)
+                        map[BookInfo.EXTRA_ORIGINAL_FILENAME] = fileName
+                        val byteStream = ByteArrayOutputStream()
+                        val objectStream = ObjectOutputStream(byteStream)
+                        objectStream.writeObject(map)
+                        objectStream.close()
+                        newBookInfo.extraData = byteStream.toByteArray().copyOf()
+                        byteStream.close()
+                    } catch (e: Exception) {
+                        log.error(e.toString())
+                    }
+                }
                 // Set maximum supported DOM version & block rendering flags
                 newBookInfo.domVersion = CREngineNGBinding.DOM_VERSION_CURRENT
                 newBookInfo.blockRenderingFlags = CREngineNGBinding.BLOCK_RENDERING_FLAGS_WEB
                 // TODO: calc sha256 for new file (if omitted in source book info)
-                return BookInfo(newBookInfo)
+                return newBookInfo
             }
         } catch (e: Exception) {
             log.error("Exception while saving stream data", e)
@@ -922,6 +938,21 @@ object Utils {
                     newBookInfo.fileInfo.pathName = file.absolutePath
                     newBookInfo.fileInfo.modificationTime = file.lastModified()
                     newBookInfo.fileInfo.size = totalSize
+                }
+                // Save original file name to `extraData`
+                bookInfo.fileInfo.fileName?.let { fileName ->
+                    try {
+                        val map = HashMap<String, String>(1)
+                        map[BookInfo.EXTRA_ORIGINAL_FILENAME] = fileName
+                        val byteStream = ByteArrayOutputStream()
+                        val objectStream = ObjectOutputStream(byteStream)
+                        objectStream.writeObject(map)
+                        objectStream.close()
+                        newBookInfo.extraData = byteStream.toByteArray().copyOf()
+                        byteStream.close()
+                    } catch (e: Exception) {
+                        log.error(e.toString())
+                    }
                 }
                 // Set maximum supported DOM version & block rendering flags
                 newBookInfo.domVersion = CREngineNGBinding.DOM_VERSION_CURRENT

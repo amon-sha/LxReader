@@ -425,7 +425,9 @@ class LVDocViewWrapper {
         }
         synchronized(mSyncObject) {
             updateBookInfo_native(mNativeDataPointer, info, updatePath)
-            if (info.format == DocumentFormat.FB2) {
+            // Apply extra data again as some properties may have changed
+            info.reApplyExtraData()
+            if (DocumentFormat.FB2 == info.format) {
                 // TODO: investigate what needed for fb3 format
                 // Now we need to convert the "keywords" field into genre codes
                 genresCollection?.let { genres ->

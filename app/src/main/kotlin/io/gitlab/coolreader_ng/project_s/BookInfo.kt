@@ -685,7 +685,7 @@ class BookInfo() : Parcelable {
     }
 
     private fun doApplyExtraData() {
-        if (DocumentFormat.TXT == format && null != extraData) {
+        if (!format.canParseProperties && null != extraData) {
             try {
                 val byteStream = ByteArrayInputStream(extraData)
                 val objectStream = ObjectInputStream(byteStream)

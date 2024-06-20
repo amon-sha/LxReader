@@ -1618,7 +1618,7 @@ class ReaderView : SurfaceView, Recyclable {
                             moreRecentBook?.let {
                                 bi!!.setBookmarks(it.allBookmarks)
                             }
-                        } else if (null == existsBook) {
+                        } else {
                             // save docBinaryData to file
                             //  and create `bi`
                             val savedBi = activityControl?.saveDataToFile(bookInfo, docBinaryData)
