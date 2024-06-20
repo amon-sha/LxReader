@@ -14,8 +14,8 @@ android {
         // For minSDK less than 21
         multiDexEnabled = true
         // 1.2.3 -> 010203
-        versionCode = 700
-        versionName = "0.7.0"
+        versionCode = 701
+        versionName = "0.7.1"
     }
 
     buildTypes {
