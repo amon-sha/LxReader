@@ -1452,18 +1452,21 @@ class ReaderActivity : AppCompatActivity() {
 
     private fun applyWindowInsets() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // TODO: What about WindowInsets.Type.displayCutout()?
-            val ctrl = window?.insetsController
+            val ctrl = window.insetsController
+            // No any effects found with WindowInsets.Type.displayCutout(),
+            //  but added just to be sure
             val types = WindowInsets.Type.systemBars() or
                     WindowInsets.Type.systemGestures() or
                     WindowInsets.Type.mandatorySystemGestures() or
-                    WindowInsets.Type.tappableElement()
-            // WindowInsets.Type.displayCutout() ?
-            // WindowInsets.Type.ime() ?
-            if (mFullscreen)
+                    WindowInsets.Type.tappableElement() or
+                    WindowInsets.Type.displayCutout()
+            if (mFullscreen) {
                 ctrl?.hide(types)
-            else
+                window.setDecorFitsSystemWindows(false)
+            } else {
                 ctrl?.show(types)
+                window.setDecorFitsSystemWindows(true)
+            }
             ctrl?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
             applyWindowInsetsAPILessThan30()

@@ -14,6 +14,8 @@
         <item name="toolbarButtonColor">@color/toolbutton_light_selector</item>
         <item name="selectPanelBackgroundColor">#E8404040</item>
         <item name="ttsPanelBackgroundColor">#E0404040</item>
+        <!-- allowed to extend into the DisplayCutout areas on the short edges of the screen -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">@color/black</item>
         <item name="android:windowLightStatusBar">false</item>
