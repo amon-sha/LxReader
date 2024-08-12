@@ -327,8 +327,9 @@ class ReaderActivity : AppCompatActivity() {
     private var mCurrentThemeResId = -1
     private var mEngineObjects: ReaderEngineObjectsAccessor.EngineObjects? = null
     private var mReaderView: ReaderView? = null
-    private var mReaderToolbar: ReaderToolbar? = null
     private lateinit var mReaderViewGroup: ViewGroup
+    private lateinit var mTopReaderToolbarView: ViewGroup
+    private lateinit var mBottomReaderToolbarView: ViewGroup
     private var mReaderOverflowMenu: PopupMenu? = null
     private var mSettingsManager: SettingsManager? = null
     private val settings: SRProperties
@@ -461,17 +462,13 @@ class ReaderActivity : AppCompatActivity() {
         mIsLargeLayout = resources.getBoolean(R.bool.large_layout)
 
         mReaderViewGroup = findViewById(R.id.readerViewContainer)
-        val toolbarView = layoutInflater.inflate(R.layout.reader_toolbar, mReaderViewGroup, false)
-        mReaderToolbar = ReaderToolbar(
-            toolbarView = toolbarView,
-            backButton = toolbarView.findViewById(R.id.toolBack),
-            contentButton = toolbarView.findViewById(R.id.toolContents),
-            chapterView = toolbarView.findViewById(R.id.toolChapter),
-            styleButton = toolbarView.findViewById(R.id.toolStyle),
-            overflowButton = toolbarView.findViewById(R.id.overflow)
-        )
+        val topToolbarView = mReaderViewGroup.findViewById<ViewGroup>(R.id.customTopToolbar)
+        val bottomToolbarView = mReaderViewGroup.findViewById<ViewGroup>(R.id.customBottomToolbar)
+        val topOverflowButton = topToolbarView.findViewById<Button>(R.id.overflow)
+        val bottomOverflowButton = bottomToolbarView.findViewById<Button>(R.id.overflow)
         // All other options menu items callbacks must bet set in ReaderView
-        mReaderToolbar?.overflowButton?.setOnClickListener { onOpenOverflowReaderMenu() }
+        topOverflowButton.setOnClickListener { onOpenOverflowReaderMenu(topOverflowButton) }
+        bottomOverflowButton.setOnClickListener { onOpenOverflowReaderMenu(bottomOverflowButton) }
 
         // get engine objects
         val engineObjects = ReaderEngineObjectsAccessor.leaseEngineObjects()
@@ -484,10 +481,9 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         // We must create ReaderView instance ONLY after CREngineNGBinding instance creation
-        mReaderView = ReaderView(this).also {
+        val readerView = ReaderView(this).also {
             it.decorView = window.decorView
             it.activityControl = mActivityControl
-            it.readerToolbar = mReaderToolbar
             it.dbServiceAcc = mDBServiceAccessor
             it.genresCollection = GenresCollection.getInstance(this)
             it.requestFocus()
@@ -498,11 +494,16 @@ class ReaderActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     1f
                 )
-            mReaderViewGroup.addView(it, layoutParams)
+            val pos = mReaderViewGroup.indexOfChild(topToolbarView) + 1
+            mReaderViewGroup.addView(it, pos, layoutParams)
             // Get engine defaults
             engineDefaults = it.getSettings()
         }
-
+        readerView.setupReaderToolbar(topToolbarView)
+        readerView.setupReaderToolbar(bottomToolbarView)
+        mReaderView = readerView
+        mTopReaderToolbarView = topToolbarView
+        mBottomReaderToolbarView = bottomToolbarView
         // Cache engine objects
         mEngineObjects = engineObjects
 
@@ -524,7 +525,7 @@ class ReaderActivity : AppCompatActivity() {
         mSettingsManager?.notifySettingsChanged()
 
         // And finally set settings for ReaderView
-        mReaderView?.updateSettings(settings)
+        readerView.updateSettings(settings)
 
         // Get battery level
         // ACTION_BATTERY_CHANGED is a sticky broadcast & we pass null instead of receiver, then
@@ -1340,26 +1341,28 @@ class ReaderActivity : AppCompatActivity() {
             val toolbarBackground = a.getColorStateList(0)
             val toolbarButtonColor = a.getColorStateList(1)
             a.recycle()
-            toolbarBackground?.let { mReaderToolbar?.toolbarView?.backgroundTintList = it }
+            toolbarBackground?.let {
+                mTopReaderToolbarView.backgroundTintList = it
+                mBottomReaderToolbarView.backgroundTintList = it
+            }
             toolbarButtonColor?.let { colorTint ->
-                mReaderToolbar?.let {
-                    val group = it.toolbarView
-                    if (group is ViewGroup) {
-                        for (i in 0 until group.childCount) {
-                            val child = group.getChildAt(i)
-                            if (child is Button) {
-                                child.setTextColor(colorTint)
-                                if (child is MaterialButton) {
-                                    child.iconTint = colorTint
-                                }
-                            } else if (child is TextView) {
-                                child.setTextColor(colorTint)
+                val toolbars = arrayOf(mTopReaderToolbarView, mBottomReaderToolbarView)
+                for (toolbar in toolbars) {
+                    for (i in 0 until toolbar.childCount) {
+                        val child = toolbar.getChildAt(i)
+                        if (child is Button) {
+                            child.setTextColor(colorTint)
+                            if (child is MaterialButton) {
+                                child.iconTint = colorTint
                             }
+                        } else if (child is TextView) {
+                            child.setTextColor(colorTint)
                         }
                     }
                 }
             }
         } else {
+            /*
             // < API21
             // Reload toolbar view from resources
             val toolbarView =
@@ -1386,42 +1389,25 @@ class ReaderActivity : AppCompatActivity() {
                 PropNames.App.TOOLBAR_LOCATION_BOTTOM
             )
             setToolbarLocationImpl(toolbarLocation)
+             */
         }
     }
 
     private fun setToolbarLocationImpl(location: Int) {
-        try {
-            //mReaderViewGroup.removeView(mReaderToolbar?.toolbarView)
-            // Find old toolbar view & remove it
-            val toolbarViewTag = getString(R.string.toolbarViewTag)
-            for (i in 0 until mReaderViewGroup.childCount) {
-                val child = mReaderViewGroup.getChildAt(i)
-                if (child is ViewGroup && child.tag == toolbarViewTag) {
-                    mReaderViewGroup.removeView(child)
-                    break
-                }
-            }
-        } catch (_: Exception) {
-        }
-        val layoutParams =
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                0f
-            )
         when (location) {
             PropNames.App.TOOLBAR_LOCATION_NONE -> {
-                mReaderToolbar?.toolbarView?.visibility = View.INVISIBLE
+                mTopReaderToolbarView.visibility = View.GONE
+                mBottomReaderToolbarView.visibility = View.GONE
             }
 
             PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                mReaderToolbar?.toolbarView?.visibility = View.VISIBLE
-                mReaderViewGroup.addView(mReaderToolbar?.toolbarView, 0, layoutParams)
+                mTopReaderToolbarView.visibility = View.VISIBLE
+                mBottomReaderToolbarView.visibility = View.GONE
             }
 
             PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                mReaderToolbar?.toolbarView?.visibility = View.VISIBLE
-                mReaderViewGroup.addView(mReaderToolbar?.toolbarView, layoutParams)
+                mTopReaderToolbarView.visibility = View.GONE
+                mBottomReaderToolbarView.visibility = View.VISIBLE
             }
         }
     }
@@ -1894,18 +1880,16 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun onOpenOverflowReaderMenu() {
-        mReaderToolbar?.overflowButton?.let {
-            var popupMenu = mReaderOverflowMenu
-            if (null == popupMenu) {
-                popupMenu = PopupMenu(this@ReaderActivity, it)
-                popupMenu.inflate(R.menu.reader_menu)
-                popupMenu.setOnMenuItemClickListener { item -> onOverflowReaderMenuItemSelected(item) }
-                mReaderOverflowMenu = popupMenu
-            }
-            onPrepareOverflowReaderMenu(popupMenu.menu)
-            popupMenu.show()
+    private fun onOpenOverflowReaderMenu(anchor: View) {
+        var popupMenu = mReaderOverflowMenu
+        if (null == popupMenu) {
+            popupMenu = PopupMenu(this@ReaderActivity, anchor)
+            popupMenu.inflate(R.menu.reader_menu)
+            popupMenu.setOnMenuItemClickListener { item -> onOverflowReaderMenuItemSelected(item) }
+            mReaderOverflowMenu = popupMenu
         }
+        onPrepareOverflowReaderMenu(popupMenu.menu)
+        popupMenu.show()
     }
 
     private fun onPrepareOverflowReaderMenu(menu: Menu) {

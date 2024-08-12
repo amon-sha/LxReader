@@ -46,6 +46,8 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.minus
@@ -121,30 +123,6 @@ class ReaderView : SurfaceView, Recyclable {
             field = value
             mStylePanelPopup.decorView = value
         }
-    var readerToolbar: ReaderToolbar? = null
-        set(value) {
-            field = value
-            if (null != field) {
-                // TODO: setup callbacks for other buttons
-                field?.backButton?.setOnClickListener { onBackPressed() }
-                field?.contentButton?.setOnClickListener {
-                    processCommand(
-                        ReaderCommand.DCMD_SHOW_TOC,
-                        0,
-                        null
-                    )
-                }
-                field?.chapterView?.setOnClickListener {
-                    processCommand(
-                        ReaderCommand.DCMD_SHOW_TOC,
-                        0,
-                        null
-                    )
-                }
-                field?.styleButton?.setOnClickListener { showStylePanel() }
-                mCurrentChapter?.let { field?.chapterView?.text = it }
-            }
-        }
     var dbServiceAcc: DBServiceAccessor? = null
     var genresCollection: GenresCollection? = null
     var batteryState = BatteryState.NoBattery
@@ -196,6 +174,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mCurrentUpdateCacheTask: UpdateCacheTask? = null
     private val mUpdateCacheLocker = Any()
     private var mImageViewer: ImageViewer? = null
+    private var mChapterViews: ArrayList<TextView> = ArrayList()
     private lateinit var mProgressPopup: ProgressPopup
     private var mCurrentProgressTask: String? = null
     private var mCurrentProgressTaskId = 0
@@ -2686,6 +2665,33 @@ class ReaderView : SurfaceView, Recyclable {
         return true
     }
 
+    fun setupReaderToolbar(toolbarView: View) {
+        // TODO: setup callbacks for other buttons
+        val backButton = toolbarView.findViewById<Button>(R.id.toolBack)
+        val contentButton = toolbarView.findViewById<Button>(R.id.toolContents)
+        val chapterView = toolbarView.findViewById<TextView>(R.id.toolChapter)
+        val styleButton = toolbarView.findViewById<Button>(R.id.toolStyle)
+
+        backButton?.setOnClickListener { onBackPressed() }
+        contentButton?.setOnClickListener {
+            processCommand(
+                ReaderCommand.DCMD_SHOW_TOC,
+                0,
+                null
+            )
+        }
+        chapterView?.setOnClickListener {
+            processCommand(
+                ReaderCommand.DCMD_SHOW_TOC,
+                0,
+                null
+            )
+        }
+        styleButton?.setOnClickListener { showStylePanel() }
+        mCurrentChapter?.let { chapterView?.text = it }
+        mChapterViews.add(chapterView)
+    }
+
     /**
      * Save current open book to database
      */
@@ -3925,7 +3931,8 @@ class ReaderView : SurfaceView, Recyclable {
         chapterText?.let {
             if (it != mCurrentChapter) {
                 BackgroundThread.postGUI {
-                    readerToolbar?.chapterView?.text = it
+                    for (view in mChapterViews)
+                        view.text = it
                 }
                 mCurrentChapter = it
             }

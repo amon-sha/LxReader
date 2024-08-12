@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -10,10 +11,87 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Toolbar is added programmatically -->
+        <!-- Top toolbar -->
+        <LinearLayout
+            android:id="@+id/customTopToolbar"
+            style="@style/CustomToolBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="0"
+            android:orientation="horizontal"
+            android:visibility="invisible">
+
+            <Button
+                android:id="@+id/toolBack"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_go_back"
+                app:icon="@drawable/ic_action_back" />
+
+            <Button
+                android:id="@+id/toolContents"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_show_contents"
+                app:icon="@drawable/ic_action_contents" />
+
+            <TextView
+                android:id="@+id/toolChapter"
+                style="@style/ToolChapter" />
+
+            <Button
+                android:id="@+id/toolStyle"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_customize_display_style"
+                app:icon="@drawable/ic_action_style" />
+
+            <Button
+                android:id="@+id/overflow"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_show_menu"
+                app:icon="@drawable/ic_overflow_icon" />
+
+        </LinearLayout>
 
         <!-- ReaderView is added programmatically -->
 
+        <!-- Bottom toolbar -->
+        <LinearLayout
+            android:id="@+id/customBottomToolbar"
+            style="@style/CustomToolBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="0"
+            android:orientation="horizontal"
+            android:visibility="invisible">
+
+            <Button
+                android:id="@id/toolBack"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_go_back"
+                app:icon="@drawable/ic_action_back" />
+
+            <Button
+                android:id="@id/toolContents"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_show_contents"
+                app:icon="@drawable/ic_action_contents" />
+
+            <TextView
+                android:id="@id/toolChapter"
+                style="@style/ToolChapter" />
+
+            <Button
+                android:id="@id/toolStyle"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_customize_display_style"
+                app:icon="@drawable/ic_action_style" />
+
+            <Button
+                android:id="@id/overflow"
+                style="@style/ToolButtonBorderless"
+                android:contentDescription="@string/action_show_menu"
+                app:icon="@drawable/ic_overflow_icon" />
+
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.fragment.app.FragmentContainerView

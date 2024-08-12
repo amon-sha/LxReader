@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <string name="toolbarViewTag" translatable="false">toolbarView</string>
-
     <style name="CustomToolBar">
         <item name="android:padding">0dp</item>
         <item name="android:background">?attr/toolbarBackground</item>
