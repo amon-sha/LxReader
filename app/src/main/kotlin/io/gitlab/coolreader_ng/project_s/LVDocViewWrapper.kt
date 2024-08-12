@@ -25,6 +25,7 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Bitmap
 import android.graphics.Point
+import androidx.core.graphics.Insets
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import java.util.Properties
 
@@ -655,6 +656,24 @@ class LVDocViewWrapper {
         }
     }
 
+    fun applyPageInsets(insets: Insets, allowPageHeaderOverlap: Boolean) {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        synchronized(mSyncObject) {
+            applyPageInsets_native(
+                mNativeDataPointer,
+                insets.left,
+                insets.top,
+                insets.right,
+                insets.bottom,
+                allowPageHeaderOverlap
+            )
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -748,6 +767,14 @@ class LVDocViewWrapper {
     private external fun setBookmarks_native(instance: Long, bookmarks: Array<Bookmark>?)
     private external fun setForceScrollViewMode_native(instance: Long, value: Boolean): Boolean
     private external fun setDecimalPointChar_native(instance: Long, decimalPointChar: Char)
+    private external fun applyPageInsets_native(
+        instance: Long,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+        allowPageHeaderOverlap: Boolean
+    )
 
     companion object {
         private val log = SRLog.create("doc")
