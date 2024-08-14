@@ -511,7 +511,6 @@ class ReaderView : SurfaceView, Recyclable {
                             processReaderAction(action)
                     }
                 }
-                mInStartSelectionMode = false
             }
         }
 
@@ -699,34 +698,36 @@ class ReaderView : SurfaceView, Recyclable {
                 return true
             val dX = (e2.x - e1.x).roundToInt()
             val dY = (e2.y - e1.y).roundToInt()
-            if (mTextSelectionIsDraggingLeftHandle) {
-                val newStartX =
-                    e2.x.toInt() + (mTextSelectionLeftHandleStartPos.x - e1.x).roundToInt()
-                mSelectionStart.x = newStartX
-                val newStartY =
-                    e2.y.toInt() - (e1.y - mTextSelectionLeftHandleStartPos.y + 3).roundToInt()
-                mSelectionStart.y = newStartY
-                updateSelection(
-                    mSelectionStart,
-                    mSelectionEnd,
-                    mSelectionStickyWordBoundaries,
-                    false
-                )
-                return true
-            } else if (mTextSelectionIsDraggingRightHandle) {
-                val newEndX =
-                    e2.x.toInt() - (e1.x - mTextSelectionRightHandleStartPos.x).roundToInt()
-                val newEndY =
-                    e2.y.toInt() - (e1.y - mTextSelectionRightHandleStartPos.y + 3).roundToInt()
-                mSelectionEnd.x = newEndX
-                mSelectionEnd.y = newEndY
-                updateSelection(
-                    mSelectionStart,
-                    mSelectionEnd,
-                    mSelectionStickyWordBoundaries,
-                    false
-                )
-                return true
+            if (mCurrentSelection?.isNotEmpty == true) {
+                if (mTextSelectionIsDraggingLeftHandle) {
+                    val newStartX =
+                        e2.x.toInt() + (mTextSelectionLeftHandleStartPos.x - e1.x).roundToInt()
+                    mSelectionStart.x = newStartX
+                    val newStartY =
+                        e2.y.toInt() - (e1.y - mTextSelectionLeftHandleStartPos.y + 3).roundToInt()
+                    mSelectionStart.y = newStartY
+                    updateSelection(
+                        mSelectionStart,
+                        mSelectionEnd,
+                        mSelectionStickyWordBoundaries,
+                        false
+                    )
+                    return true
+                } else if (mTextSelectionIsDraggingRightHandle) {
+                    val newEndX =
+                        e2.x.toInt() - (e1.x - mTextSelectionRightHandleStartPos.x).roundToInt()
+                    val newEndY =
+                        e2.y.toInt() - (e1.y - mTextSelectionRightHandleStartPos.y + 3).roundToInt()
+                    mSelectionEnd.x = newEndX
+                    mSelectionEnd.y = newEndY
+                    updateSelection(
+                        mSelectionStart,
+                        mSelectionEnd,
+                        mSelectionStickyWordBoundaries,
+                        false
+                    )
+                    return true
+                }
             }
             if (mInStartSelectionMode) {
                 if (!mSelectionGestureCompleted) {
@@ -2114,6 +2115,8 @@ class ReaderView : SurfaceView, Recyclable {
                 }
                 updateSystemGestureExclusionRects()
                 mInStartSelectionMode = false
+                mTextSelectionIsDraggingLeftHandle = false
+                mTextSelectionIsDraggingRightHandle = false
                 mSelectionPanelPopup.hide()
                 restoreViewMode()
             }
@@ -3331,9 +3334,6 @@ class ReaderView : SurfaceView, Recyclable {
         }
         // TODO: close/hide other popup windows (style dialog, etc.)
         if (mInStartSelectionMode || null != mCurrentSelection || mSelectionPanelPopup.isShowing) {
-            mInStartSelectionMode = false
-            mTextSelectionIsDraggingLeftHandle = false
-            mTextSelectionIsDraggingRightHandle = false
             clearSelection()
             return true
         }
@@ -3616,8 +3616,6 @@ class ReaderView : SurfaceView, Recyclable {
                         showSelectionPanel(false)
                     } else {
                         clearSelection()
-                        mTextSelectionIsDraggingLeftHandle = false
-                        mTextSelectionIsDraggingRightHandle = false
                     }
                 }
             }
