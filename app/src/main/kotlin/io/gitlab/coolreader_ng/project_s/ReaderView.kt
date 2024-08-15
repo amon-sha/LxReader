@@ -49,6 +49,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.minus
 import androidx.core.view.ViewCompat
@@ -135,6 +136,8 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mBookOpened
     val isAnimationAllowed: Boolean
         get() = mAnimationAllowed
+    val pageInsets: Insets
+        get() = mPageInsets
 
     // private & internal properties
     private val mDoc = LVDocViewWrapper()
@@ -155,6 +158,8 @@ class ReaderView : SurfaceView, Recyclable {
     private var mResizeAllowed = true
     private var mLastRequestedWidth = 0
     private var mLastRequestedHeight = 0
+    private var mPageInsets = Insets.NONE
+    private var mAllowPageHeaderOverlap = false
     private var mDPI = 160
     private var mSurfaceCreated = false
     private var mCurrentPageCache: PageImageCache? = null
@@ -2365,6 +2370,18 @@ class ReaderView : SurfaceView, Recyclable {
         return engineSettings
     }
 
+    fun setPageInsets(insets: Insets, allowPageHeaderOverlap: Boolean) {
+        if (mPageInsets != insets || mAllowPageHeaderOverlap != allowPageHeaderOverlap) {
+            mPageInsets = insets
+            mAllowPageHeaderOverlap = allowPageHeaderOverlap
+            BackgroundThread.executeBackground {
+                mDoc.applyPageInsets(insets, allowPageHeaderOverlap)
+                invalidateImageCache()
+                asyncDrawPage()
+            }
+        }
+    }
+
     /**
      * Change settings.
      *
@@ -2766,13 +2783,20 @@ class ReaderView : SurfaceView, Recyclable {
             val isPageMode = 0 != page1.position!!.pageMode
             // check/prepare next page image
             var offset: Int
+            val finalOffset: Int
             if (isPageMode) {
                 // page mode
                 offset = if (dir > 0) 1 else -1
+                finalOffset = offset
             } else {
                 // scroll mode
                 offset = mRenderHeight
-                if (dir < 0) offset = -offset
+                if (dir < 0) {
+                    offset = -offset
+                    finalOffset = offset + (mPageInsets.top + mPageInsets.bottom)
+                } else {
+                    finalOffset = offset - (mPageInsets.top + mPageInsets.bottom)
+                }
             }
             val page2 = preparePageImage(offset)
             // check cached page2
@@ -2805,12 +2829,11 @@ class ReaderView : SurfaceView, Recyclable {
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageWidth).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 } else {
-                    mCurrentAnimation = ScrollAnimation(dir, page1, page2)
+                    mCurrentAnimation = ScrollAnimation(dir, page1, page2, finalOffset)
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 }
                 //log.debug("speed=$speed")
-                val finalOffset = offset
                 mAnimationThread!!.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
                     val cmd: ReaderCommand
                     synchronized(mAnimationLocker) {
@@ -3194,8 +3217,13 @@ class ReaderView : SurfaceView, Recyclable {
                             dst.bottom += ddy
                         }
                     }
-                    if (dst.width() != canvas.width || dst.height() != canvas.height)
-                        canvas.drawColor(Color.rgb(32, 32, 32))
+                    if (dst.width() != canvas.width || dst.height() != canvas.height) {
+                        if (null != mCurrentBackgroundInfo) {
+                            // TODO: draw background
+                        } else {
+                            canvas.drawColor(mCurrentBackgroundColor)
+                        }
+                    }
                     canvas.drawBitmap(bitmap, src, dst, null)
                 } else {
                     log.debug("drawPage_impl() -- drawing empty screen")
@@ -4015,6 +4043,7 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage { mCurrentSelection?.let { ensureSelectionVisible(it) } }
             }
+            activityControl?.overrideToScrollViewMode()
         }
     }
 
@@ -4027,6 +4056,7 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage()
             }
+            activityControl?.restoreViewMode()
         }
     }
 
@@ -4262,8 +4292,8 @@ class ReaderView : SurfaceView, Recyclable {
                 ttsbinder.initTTS(mTTSEngine, object : OnTTSCreatedListener {
                     override fun onCreated() {
                         BackgroundThread.postGUI {
-                            showTTSPanel()
                             overrideToScrollViewMode()
+                            showTTSPanel()
                         }
                         processEngineCommand(
                             ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,

@@ -45,22 +45,26 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.Insets
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBService
@@ -314,6 +318,20 @@ class ReaderActivity : AppCompatActivity() {
             openURLImpl(url, confirmation)
         }
 
+        override fun overrideToScrollViewMode() {
+            if (!mOverriddenScrollMode) {
+                mOverriddenScrollMode = true
+                updateSystemBars()
+            }
+        }
+
+        override fun restoreViewMode() {
+            if (mOverriddenScrollMode) {
+                mOverriddenScrollMode = false
+                updateSystemBars()
+            }
+        }
+
         override fun exitReader() {
             //finish()
             finishAffinity()
@@ -337,6 +355,8 @@ class ReaderActivity : AppCompatActivity() {
             return mSettingsManager?.properties ?: SRProperties()
         }
     private var mFullscreen = false
+    private var mInScrollViewMode = false
+    private var mOverriddenScrollMode = false
 
     private val mBatteryChangeReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent) {
@@ -442,6 +462,8 @@ class ReaderActivity : AppCompatActivity() {
         val ifaceLangTag = mSettingsManager?.properties?.getProperty(PropNames.App.LOCALE)
         ifaceLangTag?.let { setLanguage(it) }
 
+        enableEdgeToEdge()
+
         // Only after theme & language is set we can init UI
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reader)
@@ -504,6 +526,7 @@ class ReaderActivity : AppCompatActivity() {
         mReaderView = readerView
         mTopReaderToolbarView = topToolbarView
         mBottomReaderToolbarView = bottomToolbarView
+
         // Cache engine objects
         mEngineObjects = engineObjects
 
@@ -534,6 +557,58 @@ class ReaderActivity : AppCompatActivity() {
         if (null != intent) {
             // and process this Intent: save received values
             mBatteryChangeReceiver.onReceive(null, intent)
+        }
+
+        // Register OnApplyWindowInsetsListener
+        ViewCompat.setOnApplyWindowInsetsListener(mReaderViewGroup) { v, windowInsets ->
+            var readerViewInsets: Insets
+            var allowPageHeaderOverlap = false
+            if (mFullscreen) {
+                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                // In full screen mode we want to take up the entire screen,
+                //  but we make sure that the text is not covered by the display cutouts.
+                // (Toolbars are always hidden in full screen mode)
+                mTopReaderToolbarView.updatePadding(0, 0, 0, 0)
+                mBottomReaderToolbarView.updatePadding(0, 0, 0, 0)
+                readerViewInsets = insets
+                allowPageHeaderOverlap = true
+            } else {
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                mTopReaderToolbarView.updatePadding(
+                    left = insets.left,
+                    right = insets.right,
+                    top = insets.top
+                )
+                mBottomReaderToolbarView.updatePadding(
+                    left = insets.left,
+                    right = insets.right,
+                    bottom = insets.bottom
+                )
+                readerViewInsets = insets
+                if (View.VISIBLE == mTopReaderToolbarView.visibility) {
+                    readerViewInsets = Insets.of(
+                        readerViewInsets.left,
+                        0,
+                        readerViewInsets.right,
+                        readerViewInsets.bottom
+                    )
+                }
+                if (View.VISIBLE == mBottomReaderToolbarView.visibility) {
+                    readerViewInsets = Insets.of(
+                        readerViewInsets.left,
+                        readerViewInsets.top,
+                        readerViewInsets.right,
+                        0
+                    )
+                }
+            }
+            readerView.setPageInsets(readerViewInsets, allowPageHeaderOverlap)
+            // Return CONSUMED if you don't want want the window insets to keep passing
+            // down to descendant views.
+            WindowInsetsCompat.CONSUMED
         }
 
         // Register OnBackPressedCallback
@@ -1167,6 +1242,14 @@ class ReaderActivity : AppCompatActivity() {
                 ExtDictionaryRegistry.currentDictId = value
             }
 
+            PropNames.Engine.PROP_PAGE_VIEW_MODE -> {
+                val boolValue = Utils.parseInt(value, -1) == 0
+                if (boolValue != mInScrollViewMode) {
+                    mInScrollViewMode = boolValue
+                    updateSystemBars()
+                }
+            }
+
             // TODO: implement other properties changes
         }
     }
@@ -1218,6 +1301,9 @@ class ReaderActivity : AppCompatActivity() {
             mReaderView?.onUiThemeOrLanguageChanged()
         } else {
             log.debug("  ...skipping since this theme already applied")
+            // Force update system bars & toolbar
+            updateSystemBars()
+            updateToolbarColors()
         }
     }
 
@@ -1225,7 +1311,6 @@ class ReaderActivity : AppCompatActivity() {
     private fun updateSystemBars() {
         val statusBarColor: Int
         var windowLightStatusBar = false
-        val navigationBarColor: Int
         var windowLightNavigationBar = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -1246,87 +1331,23 @@ class ReaderActivity : AppCompatActivity() {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 val attrs = theme.obtainStyledAttributes(
-                    intArrayOf(
-                        android.R.attr.navigationBarColor,
-                        android.R.attr.windowLightNavigationBar
-                    )
+                    intArrayOf(android.R.attr.windowLightNavigationBar)
                 )
-                navigationBarColor = attrs.getColor(0, 0)
-                windowLightNavigationBar = attrs.getBoolean(1, true)
+                windowLightNavigationBar = attrs.getBoolean(0, true)
                 attrs.recycle()
             } else {
-                // Force the navbar color to be black because the light background color
-                // doesn't match the light color of the buttons, which we can't change.
-                navigationBarColor = Color.BLACK
                 windowLightNavigationBar = false
             }
-            window.statusBarColor = statusBarColor
-            window.navigationBarColor = navigationBarColor
+            if ((mInScrollViewMode || mOverriddenScrollMode) && mReaderView?.pageInsets?.top != 0) {
+                window.statusBarColor = statusBarColor
+            } else {
+                window.statusBarColor = Color.TRANSPARENT
+            }
         }
         val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar
         ctrl.isAppearanceLightNavigationBars = windowLightNavigationBar
     }
-
-    /*
-    @SuppressLint("ResourceType")
-    private fun updateSystemBars() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            val a = theme.obtainStyledAttributes(
-                intArrayOf(
-                    android.R.attr.statusBarColor,
-                    android.R.attr.windowLightStatusBar,
-                    android.R.attr.navigationBarColor,
-                    android.R.attr.windowLightNavigationBar,
-                )
-            )
-            val statusBarColor = a.getColor(0, 0)
-            val windowLightStatusBar = a.getBoolean(1, true)
-            val navigationBarColor = a.getColor(2, 0)
-            val windowLightNavigationBar = a.getBoolean(3, true)
-            a.recycle()
-            window.statusBarColor = statusBarColor
-            window.navigationBarColor = navigationBarColor
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val ctrl = window?.insetsController
-                val systemBarAppearance =
-                    (if (windowLightStatusBar) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0) or
-                            (if (windowLightNavigationBar) WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS else 0)
-                ctrl?.setSystemBarsAppearance(
-                    systemBarAppearance,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                )
-            } else {
-                setLightSystemBarsAPILessThan30(windowLightStatusBar, windowLightNavigationBar)
-            }
-        }
-    }
-
-    @Suppress("deprecation")
-    private fun setLightSystemBarsAPILessThan30(windowLightStatusBar: Boolean, windowLightNavigationBar: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val wnd = window
-            if (null != wnd) {
-                wnd.setFlags(
-                    WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS,
-                    WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
-                )
-                if (windowLightStatusBar)
-                    wnd.decorView.systemUiVisibility =
-                        wnd.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                else
-                    wnd.decorView.systemUiVisibility =
-                        wnd.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-                if (windowLightNavigationBar)
-                    wnd.decorView.systemUiVisibility =
-                        wnd.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                else
-                    wnd.decorView.systemUiVisibility =
-                        wnd.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
-            }
-        }
-    }
-     */
 
     @SuppressLint("ResourceType")
     private fun updateToolbarColors() {
@@ -1341,12 +1362,12 @@ class ReaderActivity : AppCompatActivity() {
             val toolbarBackground = a.getColorStateList(0)
             val toolbarButtonColor = a.getColorStateList(1)
             a.recycle()
+            val toolbars = arrayOf(mTopReaderToolbarView, mBottomReaderToolbarView)
             toolbarBackground?.let {
-                mTopReaderToolbarView.backgroundTintList = it
-                mBottomReaderToolbarView.backgroundTintList = it
+                for (toolbar in toolbars)
+                    toolbar.backgroundTintList = it
             }
             toolbarButtonColor?.let { colorTint ->
-                val toolbars = arrayOf(mTopReaderToolbarView, mBottomReaderToolbarView)
                 for (toolbar in toolbars) {
                     for (i in 0 until toolbar.childCount) {
                         val child = toolbar.getChildAt(i)
@@ -1410,6 +1431,8 @@ class ReaderActivity : AppCompatActivity() {
                 mBottomReaderToolbarView.visibility = View.VISIBLE
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH)
+            mReaderViewGroup.requestApplyInsets()
     }
 
     private fun setFullscreenImpl(fullscreen: Boolean) {
@@ -1417,44 +1440,24 @@ class ReaderActivity : AppCompatActivity() {
         applyWindowInsets()
     }
 
-    /*
-    private fun applyWindowInsets() {
-        // This function doesn't work on API19!
-        // TODO: what about WindowInsetsCompat.Type.displayCutout()?
-        val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
-        val types = WindowInsetsCompat.Type.systemBars() or
-                WindowInsetsCompat.Type.systemGestures() or
-                WindowInsetsCompat.Type.mandatorySystemGestures() or
-                WindowInsetsCompat.Type.tappableElement()
-        // WindowInsets.Type.displayCutout() ?
-        // WindowInsets.Type.ime() ?
-        if (mFullscreen)
-            ctrl.hide(types)
-        else
-            ctrl.show(types)
-        ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    }
-     */
-
     private fun applyWindowInsets() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val ctrl = window.insetsController
+            val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
             // No any effects found with WindowInsets.Type.displayCutout(),
             //  but added just to be sure
-            val types = WindowInsets.Type.systemBars() or
-                    WindowInsets.Type.systemGestures() or
-                    WindowInsets.Type.mandatorySystemGestures() or
-                    WindowInsets.Type.tappableElement() or
-                    WindowInsets.Type.displayCutout()
-            if (mFullscreen) {
-                ctrl?.hide(types)
-                window.setDecorFitsSystemWindows(false)
-            } else {
-                ctrl?.show(types)
-                window.setDecorFitsSystemWindows(true)
-            }
-            ctrl?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            val types = WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.systemGestures() or
+                    WindowInsetsCompat.Type.mandatorySystemGestures() or
+                    WindowInsetsCompat.Type.tappableElement() or
+                    WindowInsetsCompat.Type.displayCutout()
+            if (mFullscreen)
+                ctrl.hide(types)
+            else
+                ctrl.show(types)
+            ctrl.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
+            // WindowCompat is not suitable here (API19)
             applyWindowInsetsAPILessThan30()
         }
     }
@@ -1516,50 +1519,6 @@ class ReaderActivity : AppCompatActivity() {
         mActivityControl.onUserActivity()
         // TODO: for e-ink devices use alternative method
     }
-
-    /*
-    override fun isToolbarVisible(): Boolean {
-        //return actionBar?.isShowing ?: false
-        //return mToolbar?.isShown ?: false
-        return mToolbarIsVisible
-    }
-
-    override fun setToolbarVisible(value: Boolean) {
-        val showStatus = isToolbarVisible()
-        if (value == showStatus)
-            return
-        val rootView = findViewById<ViewGroup>(R.id.main_layout)
-        if (value) {
-            log.error("enabling toolbar...")
-            mToolbar?.let {
-                log.error("start: root.y=${rootView.y}; y=${it.y}; height=${it.height}")
-                it.visibility = View.VISIBLE
-                it.animate()
-                    ?.translationY(0f)
-                    ?.setListener(object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator?) {
-                            mToolbarIsVisible = true
-                            log.error("  end: root.y=${rootView.y}; y=${it.y}; height=${it.height}")
-                        }
-                    })
-            }
-        } else {
-            log.error("hiding toolbar...")
-            mToolbar?.let {
-                log.error("start: root.y=${rootView.y}; y=${it.y}; height=${it.height}")
-                it.animate()
-                    ?.translationYBy(it.height.toFloat())
-                    ?.setListener(object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator?) {
-                            mToolbar?.visibility = View.INVISIBLE
-                            mToolbarIsVisible = false
-                            log.error("  end: root.y=${rootView.y}; y=${it.y}; height=${it.height}")
-                        }
-                })
-            }
-        }
-    }
-     */
 
     private fun showSettingsImpl(fragmentClassName: String? = null) {
         // We cant use startActivityForResult or registerForActivityResult()
