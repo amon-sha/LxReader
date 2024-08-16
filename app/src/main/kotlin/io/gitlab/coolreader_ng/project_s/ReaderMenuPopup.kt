@@ -68,6 +68,9 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         }
         button.maxWidth =
             Utils.convertUnits(110f, from = Utils.Units.DP, to = Utils.Units.PX).roundToInt()
+        val btnPadding =
+            Utils.convertUnits(8f, from = Utils.Units.DP, to = Utils.Units.PX).roundToInt()
+        button.setPadding(btnPadding, btnPadding, btnPadding, btnPadding)
         val attrs = intArrayOf(com.google.android.material.R.attr.colorPrimary)
         val a = context.obtainStyledAttributes(attrs)
         val colorPrimary = a.getColorStateList(0)
