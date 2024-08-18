@@ -51,6 +51,10 @@
         android:layout_weight="0"
         android:fontFamily="sans-serif"
         android:maxLines="1"
+        android:paddingStart="0dp"
+        android:paddingLeft="0dp"
+        android:paddingEnd="8dp"
+        android:paddingRight="8dp"
         android:text="@string/stub_number"
         android:textSize="19dp"
         tools:ignore="SpUsage" />

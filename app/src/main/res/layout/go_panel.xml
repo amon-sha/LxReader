@@ -17,6 +17,7 @@
         android:background="@android:color/transparent" />
 
     <LinearLayout
+        android:id="@+id/panel"
         style="@style/CommonPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

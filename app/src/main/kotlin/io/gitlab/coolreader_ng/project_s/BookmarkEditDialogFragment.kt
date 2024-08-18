@@ -32,6 +32,11 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.RadioGroup
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.appbar.AppBarLayout
@@ -65,6 +70,9 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
 
         val contentView = inflater.inflate(R.layout.bookmark_edit, container, false)
 
+        // For the "back" action to work
+        contentView.requestFocus()
+
         val appBarLayout = contentView.findViewById<AppBarLayout>(R.id.appBarLayout)
         val topAppBar = contentView.findViewById<MaterialToolbar>(R.id.topAppBar)
         val nestedScrollView = contentView.findViewById<NestedScrollView>(R.id.nestedScrollView)
@@ -78,9 +86,10 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
         //val commentTextLayout = contentView.findViewById<TextInputLayout>(R.id.commentTextLayout)
         val commentTextEdit = contentView.findViewById<TextInputEditText>(R.id.commentTextEdit)
 
-        val attrs = intArrayOf(android.R.attr.actionBarSize)
-        val a: TypedArray = contentView.context.obtainStyledAttributes(attrs)
-        val actionBarSize = a.getDimensionPixelSize(0, 0)
+        val a: TypedArray = requireContext().obtainStyledAttributes(
+            intArrayOf(android.R.attr.actionBarSize)
+        )
+        val bottomToolbarSize = a.getDimensionPixelSize(0, 0)
         a.recycle()
 
         if (isEditMode) {
@@ -94,11 +103,6 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
         Utils.applyToolBarColorForMenu(requireContext(), bottomAppBar.menu)
 
         when (toolbarLocation) {
-            PropNames.App.TOOLBAR_LOCATION_NONE -> {
-                appBarLayout.visibility = View.GONE
-                bottomAppBar.visibility = View.GONE
-            }
-
             PropNames.App.TOOLBAR_LOCATION_TOP -> {
                 appBarLayout.visibility = View.VISIBLE
                 bottomAppBar.visibility = View.GONE
@@ -107,11 +111,12 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
             PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
                 appBarLayout.visibility = View.GONE
                 bottomAppBar.visibility = View.VISIBLE
-                nestedScrollView.setPadding(0, 0, 0, actionBarSize)
+                nestedScrollView.setPadding(0, 0, 0, bottomToolbarSize)
             }
 
             else -> {
-                appBarLayout.visibility = View.GONE
+                // This fragment is completely useless without the toolbar.
+                appBarLayout.visibility = View.VISIBLE
                 bottomAppBar.visibility = View.GONE
             }
         }
@@ -127,6 +132,45 @@ class BookmarkEditDialogFragment(private var bookmark: Bookmark? = null) : Dialo
             selectionTextEdit.setText(bm.posText)
             // Comment text
             commentTextEdit.setText(bm.commentText)
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(topAppBar) { v, windowInsets ->
+            if (v.isVisible) {
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+            }
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(nestedScrollView) { v, windowInsets ->
+            var insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            if (appBarLayout.isVisible) {
+                insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+            } else if (bottomAppBar.isVisible) {
+                insets = Insets.of(
+                    insets.left,
+                    insets.top,
+                    insets.right,
+                    bottomToolbarSize + insets.bottom
+                )
+            }
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(bottomAppBar) { v, windowInsets ->
+            if (v.isVisible) {
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
+            }
+            WindowInsetsCompat.CONSUMED
         }
 
         // Callbacks

@@ -33,6 +33,11 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.Space
 import android.widget.TextView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -167,12 +172,7 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             }
         }
         // TODO: for tablet devices (or in landscape position) occupy only part of screen but not full
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // To take full screen in full screen mode on API 21-29
-            // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
-            //  the same size and position as the navigation bar
-            mPopup.isClippingEnabled = !fullScreen
-        }
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -186,33 +186,36 @@ class DocContentsPopup(private val parent: View, contentView: View) {
      */
     fun setToolbarPosition(pos: Int) {
         if (pos != mToolbarPosition) {
-            // Top or bottom only
-            val insPos: Int
-            when (pos) {
+            val insPos = when (pos) {
                 PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                    insPos = 0
+                    0
                 }
 
                 PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                    insPos = 1
+                    1
                 }
 
                 else -> {
-                    return
+                    -1
                 }
             }
-            try {
-                mViewGroup.removeView(mToolbar)
-            } catch (_: Exception) {
-            }
-            val layoutParams =
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    0f
-                )
-            mViewGroup.addView(mToolbar, insPos, layoutParams)
             mToolbarPosition = pos
+            if (insPos >= 0) {
+                try {
+                    mViewGroup.removeView(mToolbar)
+                } catch (_: Exception) {
+                }
+                val layoutParams =
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        0f
+                    )
+                mViewGroup.addView(mToolbar, insPos, layoutParams)
+                mToolbar.visibility = View.VISIBLE
+            } else {
+                mToolbar.visibility = View.GONE
+            }
         }
     }
 
@@ -367,6 +370,44 @@ class DocContentsPopup(private val parent: View, contentView: View) {
                 DividerItemDecoration.VERTICAL
             )
         )
+
+        ViewCompat.setOnApplyWindowInsetsListener(mToolbar) { v, windowInsets ->
+            if (v.isVisible) {
+                var insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                when (mToolbarPosition) {
+                    PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                        insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                    }
+
+                    PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                        insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                    }
+                }
+                v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            }
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(mRecyclerView) { v, windowInsets ->
+            var insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            when (mToolbarPosition) {
+                PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                }
+
+                PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                }
+            }
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
         mRecyclerView.addOnItemTouchListener(
             RecyclerViewSimpleItemOnClickListener(
                 context,

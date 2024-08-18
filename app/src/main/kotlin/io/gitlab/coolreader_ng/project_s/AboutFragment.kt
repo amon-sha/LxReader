@@ -32,6 +32,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import com.google.android.material.appbar.AppBarLayout
@@ -122,7 +127,6 @@ class AboutFragment : Fragment(), AbleBackwards {
 
     private val mReplacementMap = HashMap<String, String>()
     private var mToolBarLocation = PropNames.App.TOOLBAR_LOCATION_NONE
-    private var mActionBarSize = 0
     private var mVersion = "-0.0"
 
     private lateinit var mWebView: WebView
@@ -146,12 +150,10 @@ class AboutFragment : Fragment(), AbleBackwards {
         val attrs = intArrayOf(
             android.R.attr.textColor,
             android.R.attr.textColorLink,
-            android.R.attr.actionBarSize
         )
         val a: TypedArray = requireContext().obtainStyledAttributes(attrs)
         val textColor = a.getColor(0, Color.BLACK)
         val linkColor = a.getColor(1, Color.BLUE)
-        mActionBarSize = a.getDimensionPixelSize(2, 0)
         a.recycle()
 
         val appName = getString(R.string.app_name)
@@ -184,6 +186,11 @@ class AboutFragment : Fragment(), AbleBackwards {
         val viewBuildType = view.findViewById<TextView>(R.id.viewBuildType)
         mWebView = view.findViewById(R.id.webView)
 
+        val a: TypedArray = requireContext().obtainStyledAttributes(
+            intArrayOf(android.R.attr.actionBarSize)
+        )
+        val bottomToolbarSize = a.getDimensionPixelSize(0, 0)
+        a.recycle()
         when (mToolBarLocation) {
             PropNames.App.TOOLBAR_LOCATION_NONE -> {
                 appBarLayout.visibility = View.GONE
@@ -198,7 +205,7 @@ class AboutFragment : Fragment(), AbleBackwards {
             PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
                 appBarLayout.visibility = View.GONE
                 bottomAppBar.visibility = View.VISIBLE
-                nestedScrollView.setPadding(0, 0, 0, mActionBarSize)
+                nestedScrollView.setPadding(0, 0, 0, bottomToolbarSize)
             }
 
             else -> {
@@ -229,6 +236,45 @@ class AboutFragment : Fragment(), AbleBackwards {
             }
         }
         mWebView.loadUrl("help:///about/${mainFileName}")
+
+        ViewCompat.setOnApplyWindowInsetsListener(topAppBar) { v, windowInsets ->
+            if (v.isVisible) {
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+            }
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(nestedScrollView) { v, windowInsets ->
+            var insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            if (appBarLayout.isVisible) {
+                insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+            } else if (bottomAppBar.isVisible) {
+                insets = Insets.of(
+                    insets.left,
+                    insets.top,
+                    insets.right,
+                    bottomToolbarSize + insets.bottom
+                )
+            }
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(bottomAppBar) { v, windowInsets ->
+            if (v.isVisible) {
+                val insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or
+                            WindowInsetsCompat.Type.displayCutout()
+                )
+                v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
+            }
+            WindowInsetsCompat.CONSUMED
+        }
 
         val closeAction: () -> Unit = {
             if (!onBackPressed()) {

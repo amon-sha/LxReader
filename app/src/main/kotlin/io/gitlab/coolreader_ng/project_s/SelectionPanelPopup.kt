@@ -59,13 +59,8 @@ class SelectionPanelPopup(private val parent: View, contentView: View) {
     private val mTextPanel: ViewGroup
     private val mSwSelectionStyle: MaterialSwitch
 
-    fun show(fullScreen: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // To take full screen in full screen mode on API 21-29
-            // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
-            //  the same size and position as the navigation bar
-            mPopup.isClippingEnabled = !fullScreen
-        }
+    fun show() {
+        mPopup.isClippingEnabled = true
         if (!mPopup.isShowing)
             mSwSelectionStyle.isChecked = false
         mPopup.showAtLocation(parent, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0)

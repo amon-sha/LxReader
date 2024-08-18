@@ -28,6 +28,9 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
@@ -72,13 +75,8 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
     private val mRateSlider: Slider
     private val mTvRate: TextView
 
-    fun show(fullScreen: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // To take full screen in full screen mode on API 21-29
-            // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
-            //  the same size and position as the navigation bar
-            mPopup.isClippingEnabled = !fullScreen
-        }
+    fun show() {
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -191,6 +189,18 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
                 numberFormat.maximumFractionDigits = 2
                 numberFormat.format(speechRateFromPercent(value))
             }
+        }
+
+        val panel = contentView.findViewById<View>(R.id.panel)
+        ViewCompat.setOnApplyWindowInsetsListener(panel) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, bottom = insets.bottom, right = insets.right)
+            // Return CONSUMED if you don't want want the window insets to keep passing
+            // down to descendant views.
+            WindowInsetsCompat.CONSUMED
         }
 
         mBtnPlayPause.setOnClickListener {

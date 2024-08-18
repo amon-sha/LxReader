@@ -2262,6 +2262,12 @@ class ReaderView : SurfaceView, Recyclable {
         val onTOCItemClickListener = mDocContentPopup.onTOCItemClickListener
         val docContentsView = layoutInflater.inflate(R.layout.doc_contents_panel, null)
         mDocContentPopup = DocContentsPopup(this, docContentsView)
+        mDocContentPopup.setToolbarPosition(
+            mSettings.getInt(
+                PropNames.App.TOOLBAR_LOCATION,
+                PropNames.App.TOOLBAR_LOCATION_TOP
+            )
+        )
         mDocContentPopup.onTOCItemClickListener = onTOCItemClickListener
         if (oldDocContentsPopup.isShowing) {
             oldDocContentsPopup.hide()
@@ -2282,10 +2288,16 @@ class ReaderView : SurfaceView, Recyclable {
         val onBookmarkClickListener = mBookmarksPopup.onBookmarkClickListener
         val bookmarksView = layoutInflater.inflate(R.layout.bookmarks_panel, null)
         mBookmarksPopup = BookmarksPopup(this, bookmarksView)
+        mBookmarksPopup.setToolbarPosition(
+            mSettings.getInt(
+                PropNames.App.TOOLBAR_LOCATION,
+                PropNames.App.TOOLBAR_LOCATION_TOP
+            )
+        )
         mBookmarksPopup.onBookmarkClickListener = onBookmarkClickListener
         if (oldBookmarksPopup.isShowing) {
             oldBookmarksPopup.hide()
-            mBookInfo?.let { mBookmarksPopup.show(it, activityControl?.isFullScreen() ?: false) }
+            mBookInfo?.let { mBookmarksPopup.show(it) }
         }
 
         val oldStylePanelPopup = mStylePanelPopup
@@ -2304,7 +2316,7 @@ class ReaderView : SurfaceView, Recyclable {
         mReaderMenuPopup = ReaderMenuPopup(this, readerMenuView)
         if (oldReaderMenuPopup.isShowing) {
             oldReaderMenuPopup.hide()
-            mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+            mReaderMenuPopup.show()
         }
 
         val oldSelectionPanelPopup = mSelectionPanelPopup
@@ -2314,7 +2326,7 @@ class ReaderView : SurfaceView, Recyclable {
         mSelectionPanelPopup.selectionPanelListener = selectionPanelListener
         if (oldSelectionPanelPopup.isShowing) {
             oldSelectionPanelPopup.hide()
-            mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
+            mSelectionPanelPopup.show()
         }
 
         val oldTTSPanelPopup = mTTSPanelPopup
@@ -2324,7 +2336,7 @@ class ReaderView : SurfaceView, Recyclable {
         mTTSPanelPopup.ttsPanelListener = ttsPanelListener
         if (oldTTSPanelPopup.isShowing) {
             oldTTSPanelPopup.hide()
-            mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+            mTTSPanelPopup.show()
             mTTSPanelPopup.update(mTTSIsSpeaking, mTTSVolume, mTTSMaxVolume, mTTSSpeechRate)
         }
     }
@@ -4203,8 +4215,7 @@ class ReaderView : SurfaceView, Recyclable {
                         mBookInfo?.title ?: context.getString(R.string.untitled),
                         mToc!!,
                         page,
-                        pageCount,
-                        activityControl?.isFullScreen() ?: false
+                        pageCount
                     )
                 }
             } else {
@@ -4214,7 +4225,7 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun showBookmarks() {
-        mBookInfo?.let { mBookmarksPopup.show(it, activityControl?.isFullScreen() ?: false) }
+        mBookInfo?.let { mBookmarksPopup.show(it) }
             ?: run { log.error("No opened documents!") }
     }
 
@@ -4243,20 +4254,20 @@ class ReaderView : SurfaceView, Recyclable {
                 it.blockRenderingFlags
             )
         }
-        mStylePanelPopup.show(props, bookLang, activityControl?.isFullScreen() ?: false)
+        mStylePanelPopup.show(props, bookLang)
     }
 
     private fun showReaderMenuPanel() {
-        mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+        mReaderMenuPopup.show()
     }
 
     private fun showSelectionPanel(active: Boolean) {
-        mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
+        mSelectionPanelPopup.show()
         mSelectionPanelPopup.isSelectionActive = active
     }
 
     private fun showTTSPanel() {
-        mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+        mTTSPanelPopup.show()
     }
 
     private fun startTTSControlService() {

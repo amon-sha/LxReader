@@ -86,6 +86,7 @@
         android:background="?android:windowBackground"
         android:choiceMode="singleChoice"
         android:clickable="true"
+        android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:longClickable="true"
