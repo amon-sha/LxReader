@@ -24,9 +24,14 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.NavUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.preference.Preference
@@ -562,7 +567,9 @@ class SettingsActivity : AppCompatActivity(),
                     list.add(Pair(PropNames.Engine.PROP_GENERIC_MONOSPACE_FONT_FACE, value))
 
                 PREF_KEY_DEBUG_ENABLE_LOG -> list.add(Pair(PropNames.App.LOGGING_ALWAYS, value))
-                PREF_KEY_DEBUG_EXPORT_LOGS -> { /* nothing to add */ }
+                PREF_KEY_DEBUG_EXPORT_LOGS -> { /* nothing to add */
+                }
+
                 PREF_KEY_TSA_ST_0 ->
                     list.add(Pair(PropNames.App.TAP_ZONE_ACTIONS_TAP_BASE + "0", value))
 
@@ -885,9 +892,13 @@ class SettingsActivity : AppCompatActivity(),
         }
         mPrevProperties = SRProperties(mProperties)
 
+        enableEdgeToEdge()
+
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_settings)
+
+        val mainLayout = findViewById<View>(R.id.mainLayout)
 
         val appBarLayout = findViewById<AppBarLayout>(R.id.appBarLayout)
         mTopAppBar = findViewById(R.id.topAppBar)
@@ -896,7 +907,7 @@ class SettingsActivity : AppCompatActivity(),
 
         val attrs = intArrayOf(android.R.attr.actionBarSize)
         val a: TypedArray = obtainStyledAttributes(attrs)
-        val actionBarSize = a.getDimensionPixelSize(0, 0)
+        val bottomToolbarSize = a.getDimensionPixelSize(0, 0)
         a.recycle()
 
         val mainFragment = SettingsFragmentMain()
@@ -913,11 +924,6 @@ class SettingsActivity : AppCompatActivity(),
         }
 
         when (toolbarLocation) {
-            PropNames.App.TOOLBAR_LOCATION_NONE -> {
-                appBarLayout.visibility = View.GONE
-                bottomAppBar.visibility = View.GONE
-            }
-
             PropNames.App.TOOLBAR_LOCATION_TOP -> {
                 appBarLayout.visibility = View.VISIBLE
                 bottomAppBar.visibility = View.GONE
@@ -926,13 +932,36 @@ class SettingsActivity : AppCompatActivity(),
             PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
                 appBarLayout.visibility = View.GONE
                 bottomAppBar.visibility = View.VISIBLE
-                nestedScrollView.setPadding(0, 0, 0, actionBarSize)
+                nestedScrollView.setPadding(0, 0, 0, bottomToolbarSize)
             }
 
             else -> {
-                appBarLayout.visibility = View.GONE
+                // This activity is completely useless without the toolbar.
+                appBarLayout.visibility = View.VISIBLE
                 bottomAppBar.visibility = View.GONE
             }
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            if (appBarLayout.isVisible) {
+                mTopAppBar.updatePadding(insets.left, insets.top, insets.right, 0)
+                nestedScrollView.updatePadding(insets.left, 0, insets.right, insets.bottom)
+            } else if (bottomAppBar.isVisible) {
+                bottomAppBar.updatePadding(insets.left, 0, insets.right, insets.bottom)
+                nestedScrollView.updatePadding(
+                    insets.left,
+                    insets.top,
+                    insets.right,
+                    bottomToolbarSize + insets.bottom
+                )
+            } else {
+                nestedScrollView.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            }
+            WindowInsetsCompat.CONSUMED
         }
 
         val backAction = Runnable {

@@ -184,8 +184,7 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="@string/title_activity_settings"
-            android:launchMode="singleTop"
-            android:screenOrientation="locked">
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="io.gitlab.coolreader_ng.project_s.SettingsActivity" />
                 <category android:name="android.intent.category.DEFAULT" />
