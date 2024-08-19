@@ -28,6 +28,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingAccessor
@@ -144,6 +147,14 @@ class LibraryImportProgressFragment() : Fragment() {
                     })
                 }
             }
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
         }
     }
 

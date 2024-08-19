@@ -34,6 +34,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentTransaction
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -247,6 +250,7 @@ class LibraryFragmentContents(
     override fun onViewCreated(contentView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(contentView, savedInstanceState)
 
+        val appBarLayout = contentView.findViewById<View>(R.id.appBarLayout)
         val recyclerView = contentView.findViewById<RecyclerView>(R.id.contentRecyclerView)
         mBtnSort = contentView.findViewById(R.id.btnSort)
         mTvSearchingResult = contentView.findViewById(R.id.tvSearchingResults)
@@ -397,6 +401,23 @@ class LibraryFragmentContents(
                         }
                     }
             })
+
+        ViewCompat.setOnApplyWindowInsetsListener(appBarLayout) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(recyclerView) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, right = insets.right)
+            WindowInsetsCompat.CONSUMED
+        }
 
         mFilterBadge = BadgeDrawable.create(requireContext())
         mFilterBadge.verticalOffset =

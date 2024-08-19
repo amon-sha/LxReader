@@ -37,6 +37,9 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.FragmentTransaction
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingAccessor
@@ -262,6 +265,7 @@ class LibraryFragmentImport(
     override fun onViewCreated(contentView: View, savedInstanceState: Bundle?) {
         super.onViewCreated(contentView, savedInstanceState)
 
+        val panel = contentView.findViewById<View>(R.id.panel)
         val btnFolderCopy = contentView.findViewById<Button>(R.id.btnFolderCopy)
         mTvIntBooksFound = contentView.findViewById(R.id.tvIntBooksFound)
         val btnFileCopy = contentView.findViewById<Button>(R.id.btnFileCopy)
@@ -273,6 +277,15 @@ class LibraryFragmentImport(
         mTvPermissionStatus = contentView.findViewById(R.id.tvPermissionStatus)
         mTvIntFontsFound = contentView.findViewById(R.id.tvIntFontsFound)
         val btnImportFonts = contentView.findViewById<Button>(R.id.btnImportFonts)
+
+        ViewCompat.setOnApplyWindowInsetsListener(panel) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, top = insets.top, right = insets.right)
+            WindowInsetsCompat.CONSUMED
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             btnFileCopy.setOnClickListener {

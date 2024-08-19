@@ -172,8 +172,7 @@
             android:name=".LibraryActivity"
             android:exported="false"
             android:label="@string/title_activity_library"
-            android:launchMode="singleInstance"
-            android:screenOrientation="fullUser">
+            android:launchMode="singleInstance">
             <intent-filter>
                 <action android:name="io.gitlab.coolreader_ng.project_s.LibraryActivity" />
                 <category android:name="android.intent.category.DEFAULT" />
