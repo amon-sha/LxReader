@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- the clickable property of the main ViewGroup is required for the upcoming transformation of this Activity into a Fragment -->
+<?xml version="1.0" encoding="utf-8"?><!-- the clickable property of the main ViewGroup is required for the upcoming transformation of this Activity into a Fragment -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -12,13 +11,17 @@
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        app:liftOnScroll="true">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/topAppBar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             android:background="?attr/toolbarBackground"
+            android:minHeight="?attr/actionBarSize"
+            app:layout_scrollEffect="compress"
+            app:layout_scrollFlags="scroll|enterAlways|snap"
             app:navigationContentDescription="@string/back"
             app:navigationIcon="@drawable/ic_action_back"
             app:navigationIconTint="?attr/toolbarButtonColor"
@@ -31,6 +34,7 @@
         android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
         android:scrollbars="vertical"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
@@ -108,9 +112,12 @@
         android:id="@+id/bottomAppBar"
         style="@style/Widget.Material3.BottomAppBar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
+        android:minHeight="?attr/actionBarSize"
         android:visibility="gone"
+        app:hideOnScroll="true"
+        app:maxButtonHeight="?attr/actionBarSize"
         app:navigationContentDescription="@string/back"
         app:navigationIcon="@drawable/ic_action_back"
         app:navigationIconTint="?attr/toolbarButtonColor" />

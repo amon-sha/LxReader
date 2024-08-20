@@ -33,6 +33,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -203,7 +207,7 @@ class BookmarksPopup(private val parent: View, contentView: View) {
 
     private val mAdapter = BookmarksViewAdapter()
 
-    fun show(bookInfo: BookInfo, fullScreen: Boolean) {
+    fun show(bookInfo: BookInfo) {
         bookInfo.title?.let { mBookNameView.text = it }
         bookInfo.language?.let { mLangTag = it }
         isSelectionMode = false
@@ -216,12 +220,7 @@ class BookmarksPopup(private val parent: View, contentView: View) {
         }
         mAdapter.notifyItemRangeInserted(0, mBookmarks.size)
         // TODO: for tablet devices (or in landscape position) occupy only part of screen but not full
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // To take full screen in full screen mode on API 21-29
-            // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
-            //  the same size and position as the navigation bar
-            mPopup.isClippingEnabled = !fullScreen
-        }
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -235,22 +234,26 @@ class BookmarksPopup(private val parent: View, contentView: View) {
      */
     fun setToolbarPosition(pos: Int) {
         if (pos != mToolbarPosition) {
-            // Top or bottom only
             val tool1InsPos: Int
             val tool2InsPos: Int
             when (pos) {
                 PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                    mToolbarPosition = pos
                     tool1InsPos = 0
                     tool2InsPos = 1
                 }
 
                 PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                    mToolbarPosition = pos
                     tool1InsPos = 1
                     tool2InsPos = 2
                 }
 
                 else -> {
-                    return
+                    // This popup is completely useless without the toolbar.
+                    mToolbarPosition = PropNames.App.TOOLBAR_LOCATION_TOP
+                    tool1InsPos = 0
+                    tool2InsPos = 1
                 }
             }
             try {
@@ -266,7 +269,6 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                 )
             mViewGroup.addView(mToolbar, tool1InsPos, layoutParams)
             mViewGroup.addView(mToolbarSelection, tool2InsPos, layoutParams)
-            mToolbarPosition = pos
         }
     }
 
@@ -362,6 +364,50 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                 DividerItemDecoration.VERTICAL
             )
         )
+
+        ViewCompat.setOnApplyWindowInsetsListener(mToolbar) { v, windowInsets ->
+            var insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            when (mToolbarPosition) {
+                PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                }
+
+                PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                }
+
+                else -> {
+                    log.error("error: invalid toolbar pos = $mToolbarPosition")
+                }
+            }
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(mRecyclerView) { v, windowInsets ->
+            var insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            when (mToolbarPosition) {
+                PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                }
+
+                PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                }
+
+                else -> {
+                    log.error("error: invalid toolbar pos = $mToolbarPosition")
+                }
+            }
+            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
         mRecyclerView.addOnItemTouchListener(
             RecyclerViewSimpleItemOnClickListener(
                 context,
@@ -400,5 +446,9 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                         }
                     }
             })
+    }
+
+    companion object {
+        private val log = SRLog.create("bkpop")
     }
 }

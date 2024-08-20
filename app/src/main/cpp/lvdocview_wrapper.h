@@ -333,6 +333,15 @@ JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1native
         (JNIEnv *, jobject, jlong, jchar);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    applyPageInsets_native
+ * Signature: (JIIIIZ)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1native
+        (JNIEnv *env, jobject, jlong, jint, jint, jint, jint, jboolean);
+
 #ifdef __cplusplus
 }
 #endif

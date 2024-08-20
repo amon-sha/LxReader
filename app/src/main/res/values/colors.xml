@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="black">#FF000000</color>
+    <color name="black_semi_alpha">#C0000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="white_semi_alpha">#C0FFFFFF</color>
     <color name="dark_gray">#FF303030</color>
+    <color name="dark_gray_semi_alpha">#C0303030</color>
     <color name="dark_dark_gray">#FF181818</color>
     <color name="light_gray">#FF808080</color>
     <color name="light_light_gray">#FFE0E0E0</color>
+    <color name="light_light_gray_semi_alpha">#C0E0E0E0</color>
     <color name="translucent1">#AACCCCCC</color>
 </resources>

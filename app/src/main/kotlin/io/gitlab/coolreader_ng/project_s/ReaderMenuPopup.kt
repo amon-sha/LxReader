@@ -27,6 +27,9 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.PopupWindow
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.button.MaterialButton
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
@@ -38,13 +41,8 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
 
     private var mPopup: PopupWindow
 
-    fun show(fullScreen: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // To take full screen in full screen mode on API 21-29
-            // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
-            //  the same size and position as the navigation bar
-            mPopup.isClippingEnabled = !fullScreen
-        }
+    fun show() {
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -68,6 +66,9 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         }
         button.maxWidth =
             Utils.convertUnits(110f, from = Utils.Units.DP, to = Utils.Units.PX).roundToInt()
+        val btnPadding =
+            Utils.convertUnits(8f, from = Utils.Units.DP, to = Utils.Units.PX).roundToInt()
+        button.setPadding(btnPadding, btnPadding, btnPadding, btnPadding)
         val attrs = intArrayOf(com.google.android.material.R.attr.colorPrimary)
         val a = context.obtainStyledAttributes(attrs)
         val colorPrimary = a.getColorStateList(0)
@@ -113,6 +114,18 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         glassView.setOnClickListener { hide() }
 
         val buttonsGroup = contentView.findViewById<FlexboxLayout>(R.id.flexbox)
+
+        ViewCompat.setOnApplyWindowInsetsListener(buttonsGroup) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
+            // Return CONSUMED if you don't want want the window insets to keep passing
+            // down to descendant views.
+            WindowInsetsCompat.CONSUMED
+        }
+
         addActionButton(buttonsGroup, ReaderActionRegistry.GO_BACK)
         addActionButton(buttonsGroup, ReaderActionRegistry.NEW_BOOKMARK_PAGE)
         addActionButton(buttonsGroup, ReaderActionRegistry.BOOK_INFO)

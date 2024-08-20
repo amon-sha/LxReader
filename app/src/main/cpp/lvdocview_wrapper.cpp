@@ -934,6 +934,21 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1n
     docView->setDecimalPointChar((lChar32) jChar);
 }
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    applyPageInsets_native
+ * Signature: (JIIIIZ)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1native
+        (JNIEnv *, jobject, jlong instance, jint left, jint top, jint right, jint bottom,
+         jboolean allowPageHeaderOverlap) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    lvInsets insets = lvInsets(left, top, right, bottom);
+    docView->setPageInsets(insets, allowPageHeaderOverlap);
+}
+
 #ifdef __cplusplus
 }
 #endif

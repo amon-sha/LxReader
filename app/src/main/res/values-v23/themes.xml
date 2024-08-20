@@ -2,26 +2,26 @@
 <resources>
 
     <style name="AppTheme.Light" parent="BaseAppTheme.Light">
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/light_light_gray</item>
+        <!-- Status bar color (only for scroll view mode) -->
+        <item name="android:statusBarColor">@color/light_light_gray_semi_alpha</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="AppTheme.Dark" parent="BaseAppTheme.Dark">
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/dark_gray</item>
+        <!-- Status bar color (only for scroll view mode) -->
+        <item name="android:statusBarColor">@color/dark_gray_semi_alpha</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="AppTheme.White" parent="BaseAppTheme.White">
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/white</item>
+        <!-- Status bar color (only for scroll view mode) -->
+        <item name="android:statusBarColor">@color/white_semi_alpha</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="AppTheme.Black" parent="BaseAppTheme.Black">
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/black</item>
+        <!-- Status bar color (only for scroll view mode) -->
+        <item name="android:statusBarColor">@color/black_semi_alpha</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 

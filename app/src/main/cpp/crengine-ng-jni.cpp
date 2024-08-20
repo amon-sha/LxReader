@@ -151,6 +151,8 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setForceScrollViewMode_1native)},
             {"setDecimalPointChar_native",        "(JC)V",
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1native)},
+            {"applyPageInsets_native",            "(JIIIIZ)V",
+                    reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1native)},
     };
     // Register CREngineNGBinding class' native methods.
     int ret = env->RegisterNatives(clazz1, methods1, sizeof(methods1) / sizeof(JNINativeMethod));

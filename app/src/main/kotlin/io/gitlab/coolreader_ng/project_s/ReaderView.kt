@@ -46,7 +46,10 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.minus
 import androidx.core.view.ViewCompat
@@ -121,30 +124,6 @@ class ReaderView : SurfaceView, Recyclable {
             field = value
             mStylePanelPopup.decorView = value
         }
-    var readerToolbar: ReaderToolbar? = null
-        set(value) {
-            field = value
-            if (null != field) {
-                // TODO: setup callbacks for other buttons
-                field?.backButton?.setOnClickListener { onBackPressed() }
-                field?.contentButton?.setOnClickListener {
-                    processCommand(
-                        ReaderCommand.DCMD_SHOW_TOC,
-                        0,
-                        null
-                    )
-                }
-                field?.chapterView?.setOnClickListener {
-                    processCommand(
-                        ReaderCommand.DCMD_SHOW_TOC,
-                        0,
-                        null
-                    )
-                }
-                field?.styleButton?.setOnClickListener { showStylePanel() }
-                mCurrentChapter?.let { field?.chapterView?.text = it }
-            }
-        }
     var dbServiceAcc: DBServiceAccessor? = null
     var genresCollection: GenresCollection? = null
     var batteryState = BatteryState.NoBattery
@@ -157,6 +136,8 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mBookOpened
     val isAnimationAllowed: Boolean
         get() = mAnimationAllowed
+    val pageInsets: Insets
+        get() = mPageInsets
 
     // private & internal properties
     private val mDoc = LVDocViewWrapper()
@@ -177,6 +158,8 @@ class ReaderView : SurfaceView, Recyclable {
     private var mResizeAllowed = true
     private var mLastRequestedWidth = 0
     private var mLastRequestedHeight = 0
+    private var mPageInsets = Insets.NONE
+    private var mAllowPageHeaderOverlap = false
     private var mDPI = 160
     private var mSurfaceCreated = false
     private var mCurrentPageCache: PageImageCache? = null
@@ -196,6 +179,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mCurrentUpdateCacheTask: UpdateCacheTask? = null
     private val mUpdateCacheLocker = Any()
     private var mImageViewer: ImageViewer? = null
+    private var mChapterViews: ArrayList<TextView> = ArrayList()
     private lateinit var mProgressPopup: ProgressPopup
     private var mCurrentProgressTask: String? = null
     private var mCurrentProgressTaskId = 0
@@ -2278,6 +2262,12 @@ class ReaderView : SurfaceView, Recyclable {
         val onTOCItemClickListener = mDocContentPopup.onTOCItemClickListener
         val docContentsView = layoutInflater.inflate(R.layout.doc_contents_panel, null)
         mDocContentPopup = DocContentsPopup(this, docContentsView)
+        mDocContentPopup.setToolbarPosition(
+            mSettings.getInt(
+                PropNames.App.TOOLBAR_LOCATION,
+                PropNames.App.TOOLBAR_LOCATION_TOP
+            )
+        )
         mDocContentPopup.onTOCItemClickListener = onTOCItemClickListener
         if (oldDocContentsPopup.isShowing) {
             oldDocContentsPopup.hide()
@@ -2298,10 +2288,16 @@ class ReaderView : SurfaceView, Recyclable {
         val onBookmarkClickListener = mBookmarksPopup.onBookmarkClickListener
         val bookmarksView = layoutInflater.inflate(R.layout.bookmarks_panel, null)
         mBookmarksPopup = BookmarksPopup(this, bookmarksView)
+        mBookmarksPopup.setToolbarPosition(
+            mSettings.getInt(
+                PropNames.App.TOOLBAR_LOCATION,
+                PropNames.App.TOOLBAR_LOCATION_TOP
+            )
+        )
         mBookmarksPopup.onBookmarkClickListener = onBookmarkClickListener
         if (oldBookmarksPopup.isShowing) {
             oldBookmarksPopup.hide()
-            mBookInfo?.let { mBookmarksPopup.show(it, activityControl?.isFullScreen() ?: false) }
+            mBookInfo?.let { mBookmarksPopup.show(it) }
         }
 
         val oldStylePanelPopup = mStylePanelPopup
@@ -2320,7 +2316,7 @@ class ReaderView : SurfaceView, Recyclable {
         mReaderMenuPopup = ReaderMenuPopup(this, readerMenuView)
         if (oldReaderMenuPopup.isShowing) {
             oldReaderMenuPopup.hide()
-            mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+            mReaderMenuPopup.show()
         }
 
         val oldSelectionPanelPopup = mSelectionPanelPopup
@@ -2330,7 +2326,7 @@ class ReaderView : SurfaceView, Recyclable {
         mSelectionPanelPopup.selectionPanelListener = selectionPanelListener
         if (oldSelectionPanelPopup.isShowing) {
             oldSelectionPanelPopup.hide()
-            mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
+            mSelectionPanelPopup.show()
         }
 
         val oldTTSPanelPopup = mTTSPanelPopup
@@ -2340,7 +2336,7 @@ class ReaderView : SurfaceView, Recyclable {
         mTTSPanelPopup.ttsPanelListener = ttsPanelListener
         if (oldTTSPanelPopup.isShowing) {
             oldTTSPanelPopup.hide()
-            mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+            mTTSPanelPopup.show()
             mTTSPanelPopup.update(mTTSIsSpeaking, mTTSVolume, mTTSMaxVolume, mTTSSpeechRate)
         }
     }
@@ -2384,6 +2380,18 @@ class ReaderView : SurfaceView, Recyclable {
             }
         }
         return engineSettings
+    }
+
+    fun setPageInsets(insets: Insets, allowPageHeaderOverlap: Boolean) {
+        if (mPageInsets != insets || mAllowPageHeaderOverlap != allowPageHeaderOverlap) {
+            mPageInsets = insets
+            mAllowPageHeaderOverlap = allowPageHeaderOverlap
+            BackgroundThread.executeBackground {
+                mDoc.applyPageInsets(insets, allowPageHeaderOverlap)
+                invalidateImageCache()
+                asyncDrawPage()
+            }
+        }
     }
 
     /**
@@ -2686,6 +2694,33 @@ class ReaderView : SurfaceView, Recyclable {
         return true
     }
 
+    fun setupReaderToolbar(toolbarView: View) {
+        // TODO: setup callbacks for other buttons
+        val backButton = toolbarView.findViewById<Button>(R.id.toolBack)
+        val contentButton = toolbarView.findViewById<Button>(R.id.toolContents)
+        val chapterView = toolbarView.findViewById<TextView>(R.id.toolChapter)
+        val styleButton = toolbarView.findViewById<Button>(R.id.toolStyle)
+
+        backButton?.setOnClickListener { onBackPressed() }
+        contentButton?.setOnClickListener {
+            processCommand(
+                ReaderCommand.DCMD_SHOW_TOC,
+                0,
+                null
+            )
+        }
+        chapterView?.setOnClickListener {
+            processCommand(
+                ReaderCommand.DCMD_SHOW_TOC,
+                0,
+                null
+            )
+        }
+        styleButton?.setOnClickListener { showStylePanel() }
+        mCurrentChapter?.let { chapterView?.text = it }
+        mChapterViews.add(chapterView)
+    }
+
     /**
      * Save current open book to database
      */
@@ -2760,13 +2795,20 @@ class ReaderView : SurfaceView, Recyclable {
             val isPageMode = 0 != page1.position!!.pageMode
             // check/prepare next page image
             var offset: Int
+            val finalOffset: Int
             if (isPageMode) {
                 // page mode
                 offset = if (dir > 0) 1 else -1
+                finalOffset = offset
             } else {
                 // scroll mode
                 offset = mRenderHeight
-                if (dir < 0) offset = -offset
+                if (dir < 0) {
+                    offset = -offset
+                    finalOffset = offset + (mPageInsets.top + mPageInsets.bottom)
+                } else {
+                    finalOffset = offset - (mPageInsets.top + mPageInsets.bottom)
+                }
             }
             val page2 = preparePageImage(offset)
             // check cached page2
@@ -2799,12 +2841,11 @@ class ReaderView : SurfaceView, Recyclable {
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageWidth).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 } else {
-                    mCurrentAnimation = ScrollAnimation(dir, page1, page2)
+                    mCurrentAnimation = ScrollAnimation(dir, page1, page2, finalOffset)
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 }
                 //log.debug("speed=$speed")
-                val finalOffset = offset
                 mAnimationThread!!.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
                     val cmd: ReaderCommand
                     synchronized(mAnimationLocker) {
@@ -3188,8 +3229,13 @@ class ReaderView : SurfaceView, Recyclable {
                             dst.bottom += ddy
                         }
                     }
-                    if (dst.width() != canvas.width || dst.height() != canvas.height)
-                        canvas.drawColor(Color.rgb(32, 32, 32))
+                    if (dst.width() != canvas.width || dst.height() != canvas.height) {
+                        if (null != mCurrentBackgroundInfo) {
+                            // TODO: draw background
+                        } else {
+                            canvas.drawColor(mCurrentBackgroundColor)
+                        }
+                    }
                     canvas.drawBitmap(bitmap, src, dst, null)
                 } else {
                     log.debug("drawPage_impl() -- drawing empty screen")
@@ -3925,7 +3971,8 @@ class ReaderView : SurfaceView, Recyclable {
         chapterText?.let {
             if (it != mCurrentChapter) {
                 BackgroundThread.postGUI {
-                    readerToolbar?.chapterView?.text = it
+                    for (view in mChapterViews)
+                        view.text = it
                 }
                 mCurrentChapter = it
             }
@@ -4008,6 +4055,7 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage { mCurrentSelection?.let { ensureSelectionVisible(it) } }
             }
+            activityControl?.overrideToScrollViewMode()
         }
     }
 
@@ -4020,6 +4068,7 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage()
             }
+            activityControl?.restoreViewMode()
         }
     }
 
@@ -4166,8 +4215,7 @@ class ReaderView : SurfaceView, Recyclable {
                         mBookInfo?.title ?: context.getString(R.string.untitled),
                         mToc!!,
                         page,
-                        pageCount,
-                        activityControl?.isFullScreen() ?: false
+                        pageCount
                     )
                 }
             } else {
@@ -4177,7 +4225,7 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun showBookmarks() {
-        mBookInfo?.let { mBookmarksPopup.show(it, activityControl?.isFullScreen() ?: false) }
+        mBookInfo?.let { mBookmarksPopup.show(it) }
             ?: run { log.error("No opened documents!") }
     }
 
@@ -4206,20 +4254,20 @@ class ReaderView : SurfaceView, Recyclable {
                 it.blockRenderingFlags
             )
         }
-        mStylePanelPopup.show(props, bookLang, activityControl?.isFullScreen() ?: false)
+        mStylePanelPopup.show(props, bookLang)
     }
 
     private fun showReaderMenuPanel() {
-        mReaderMenuPopup.show(activityControl?.isFullScreen() ?: false)
+        mReaderMenuPopup.show()
     }
 
     private fun showSelectionPanel(active: Boolean) {
-        mSelectionPanelPopup.show(activityControl?.isFullScreen() ?: false)
+        mSelectionPanelPopup.show()
         mSelectionPanelPopup.isSelectionActive = active
     }
 
     private fun showTTSPanel() {
-        mTTSPanelPopup.show(activityControl?.isFullScreen() ?: false)
+        mTTSPanelPopup.show()
     }
 
     private fun startTTSControlService() {
@@ -4255,8 +4303,8 @@ class ReaderView : SurfaceView, Recyclable {
                 ttsbinder.initTTS(mTTSEngine, object : OnTTSCreatedListener {
                     override fun onCreated() {
                         BackgroundThread.postGUI {
-                            showTTSPanel()
                             overrideToScrollViewMode()
+                            showTTSPanel()
                         }
                         processEngineCommand(
                             ReaderCommand.DCMD_SELECT_FIRST_SENTENCE,

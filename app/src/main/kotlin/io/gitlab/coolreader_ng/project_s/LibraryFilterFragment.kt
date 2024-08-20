@@ -33,6 +33,9 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ProgressBar
 import android.widget.ViewFlipper
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -244,6 +247,15 @@ internal class LibraryFilterFragment(
             contentView.findViewById(R.id.itemSelectionRecyclerView)
 
         updateUiOnFilters()
+
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { v, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+            WindowInsetsCompat.CONSUMED
+        }
 
         // Callbacks
         val closeAction: () -> Unit = {
