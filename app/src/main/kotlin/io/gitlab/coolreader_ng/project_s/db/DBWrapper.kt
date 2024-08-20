@@ -1640,7 +1640,7 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
         if (loadBookmarks(
                 bookmarks,
                 "${DBContract.BookmarkTable.COLUMN_NAME_BOOK}=${bookInfo.id} ORDER BY" +
-                        " ${DBContract.BookmarkTable.COLUMN_NAME_TYPE}, ${DBContract.BookmarkTable.COLUMN_NAME_PERCENT}"
+                        " ${DBContract.BookmarkTable.COLUMN_NAME_PERCENT}, ${DBContract.BookmarkTable.COLUMN_NAME_TYPE}"
             )
         ) {
             bookInfo.setBookmarks(bookmarks)
