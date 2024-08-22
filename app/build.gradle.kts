@@ -13,8 +13,9 @@ android {
         targetSdk = 34
         // For minSDK less than 21
         multiDexEnabled = true
-        // 1.2.3 -> 010203
-        versionCode = 701
+        // 1.2.3.0 -> 01020300
+        // 1.2.3.4 -> 01020304
+        versionCode = 70100
         versionName = "0.7.1"
     }
 
