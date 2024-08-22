@@ -15,8 +15,8 @@ android {
         multiDexEnabled = true
         // 1.2.3.0 -> 01020300
         // 1.2.3.4 -> 01020304
-        versionCode = 70100
-        versionName = "0.7.1"
+        versionCode = 70200
+        versionName = "0.7.2"
     }
 
     buildTypes {
