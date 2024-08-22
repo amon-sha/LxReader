@@ -171,10 +171,13 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                     holder.titleTextView.setHyphenatedText(mLangTag, item.titleText)
                     holder.posTextView.setHyphenatedText(mLangTag, item.posText)
                     if (Bookmark.TYPE_CORRECTION == item.type) {
+                        holder.posTextView.visibility = View.VISIBLE
                         holder.posTextView.paintFlags =
                             holder.posTextView.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                        holder.commentView.visibility = View.VISIBLE
                         holder.commentView.setHyphenatedText(mLangTag, item.commentText)
                     } else if (Bookmark.TYPE_COMMENT == item.type) {
+                        holder.posTextView.visibility = View.VISIBLE
                         holder.commentView.visibility = View.GONE
                     } else {
                         // position
@@ -365,46 +368,46 @@ class BookmarksPopup(private val parent: View, contentView: View) {
             )
         )
 
-        ViewCompat.setOnApplyWindowInsetsListener(mToolbar) { v, windowInsets ->
-            var insets = windowInsets.getInsets(
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
+            val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
+            var toolbarInsets = insets
+            var recyclerInsets = insets
             when (mToolbarPosition) {
                 PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                    toolbarInsets = Insets.of(insets.left, insets.top, insets.right, 0)
+                    recyclerInsets = Insets.of(insets.left, 0, insets.right, insets.bottom)
                 }
 
                 PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                    toolbarInsets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                    recyclerInsets = Insets.of(insets.left, insets.top, insets.right, 0)
                 }
 
                 else -> {
                     log.error("error: invalid toolbar pos = $mToolbarPosition")
                 }
             }
-            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(mRecyclerView) { v, windowInsets ->
-            var insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
+            mToolbar.updatePadding(
+                toolbarInsets.left,
+                toolbarInsets.top,
+                toolbarInsets.right,
+                toolbarInsets.bottom
             )
-            when (mToolbarPosition) {
-                PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
-                }
-
-                PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
-                }
-
-                else -> {
-                    log.error("error: invalid toolbar pos = $mToolbarPosition")
-                }
-            }
-            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            mToolbarSelection.updatePadding(
+                toolbarInsets.left,
+                toolbarInsets.top,
+                toolbarInsets.right,
+                toolbarInsets.bottom
+            )
+            mRecyclerView.updatePadding(
+                recyclerInsets.left,
+                recyclerInsets.top,
+                recyclerInsets.right,
+                recyclerInsets.bottom
+            )
             WindowInsetsCompat.CONSUMED
         }
 
