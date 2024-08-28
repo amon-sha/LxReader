@@ -108,7 +108,11 @@ class StylePageCommonViewHolder(itemView: View, props: SRProperties) :
                         // TODO: insert error image or text...
                     }
                 } else {
-                    holder.imageView.setImageResource(item.resId)
+                    try {
+                        holder.imageView.setImageResource(item.resId)
+                    } catch (e: OutOfMemoryError) {
+                        log.error("Failed to set image", e)
+                    }
                 }
                 holder.imageName.text = item.name ?: item.id
             }
@@ -373,5 +377,9 @@ class StylePageCommonViewHolder(itemView: View, props: SRProperties) :
                     }
                 }
         })
+    }
+
+    companion object {
+        private val log = SRLog.create("style.p.c")
     }
 }
