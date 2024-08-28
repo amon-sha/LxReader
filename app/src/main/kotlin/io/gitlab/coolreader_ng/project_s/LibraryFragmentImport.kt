@@ -284,7 +284,9 @@ class LibraryFragmentImport(
                         WindowInsetsCompat.Type.displayCutout()
             )
             v.updatePadding(left = insets.left, top = insets.top, right = insets.right)
-            WindowInsetsCompat.CONSUMED
+            // Don't consume insets (WindowInsetsCompat.CONSUMED)
+            //  since we use child fragments
+            windowInsets
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {

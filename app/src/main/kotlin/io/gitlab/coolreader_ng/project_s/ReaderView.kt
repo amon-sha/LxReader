@@ -139,6 +139,21 @@ class ReaderView : SurfaceView, Recyclable {
     val pageInsets: Insets
         get() = mPageInsets
 
+    // Hack: alternative insets for popups (API < 30)
+    // TODO: find the best way
+    var altPopupInsets: Insets? = null
+        set(value) {
+            field = value
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                mDocContentPopup.altInsets = field
+                mGoPanelPopup.altInsets = field
+                mBookmarksPopup.altInsets = field
+                mStylePanelPopup.altInsets = field
+                mReaderMenuPopup.altInsets = field
+                mTTSPanelPopup.altInsets = field
+            }
+        }
+
     // private & internal properties
     private val mDoc = LVDocViewWrapper()
     private lateinit var mGestureDetector: MyGestureDetector
@@ -2280,7 +2295,7 @@ class ReaderView : SurfaceView, Recyclable {
         mGoPanelPopup = GoPanelPopup(this, goPanelView)
         mGoPanelPopup.onGoPanelClickListener = onGoPanelClickListener
         if (oldGoPanelPopup.isShowing) {
-            oldDocContentsPopup.hide()
+            oldGoPanelPopup.hide()
             // No info to show new popup
         }
 
@@ -4192,8 +4207,7 @@ class ReaderView : SurfaceView, Recyclable {
                         mBookInfo?.title ?: context.getString(R.string.untitled),
                         mBookInfo?.language,
                         mToc!!,
-                        page,
-                        activityControl?.isFullScreen() ?: false
+                        page
                     )
                 }
             } else {

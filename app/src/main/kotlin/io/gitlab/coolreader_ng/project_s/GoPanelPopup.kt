@@ -26,11 +26,13 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
+import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -50,6 +52,9 @@ class GoPanelPopup(private val parent: View, contentView: View) {
         get() = mPopup.isShowing
 
     private var mPopup: PopupWindow
+
+    // External alternative insets for API < 30
+    internal var altInsets: Insets? = null
     private val mBookNameView: TextView
     private val mPercentPosView: TextView
     private val mChapterNameView: TextView
@@ -72,7 +77,8 @@ class GoPanelPopup(private val parent: View, contentView: View) {
         mPageCount = pageCount
         mRootTocItem = toc
         updateImpl()
-        mPopup.isClippingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+            mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -138,7 +144,7 @@ class GoPanelPopup(private val parent: View, contentView: View) {
 
         val panel = contentView.findViewById<View>(R.id.panel)
         ViewCompat.setOnApplyWindowInsetsListener(panel) { v, windowInsets ->
-            val insets = windowInsets.getInsets(
+            val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )

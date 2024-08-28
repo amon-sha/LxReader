@@ -560,11 +560,18 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         // Register OnApplyWindowInsetsListener
-        ViewCompat.setOnApplyWindowInsetsListener(mReaderViewGroup) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(mReaderViewGroup) { _, windowInsets ->
             var readerViewInsets: Insets
             var allowPageHeaderOverlap = false
+            // We need to save window insets for popups for API < 30
+            //  because for some reason on these APIs the insets for
+            //  the view in PopupWindow are always 0.
+            // TODO: find the best way
+            var altPopupInsets: Insets? = null
             if (mFullscreen) {
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+                    altPopupInsets = insets
                 // In full screen mode we want to take up the entire screen,
                 //  but we make sure that the text is not covered by the display cutouts.
                 // (Toolbars are always hidden in full screen mode)
@@ -577,6 +584,8 @@ class ReaderActivity : AppCompatActivity() {
                     WindowInsetsCompat.Type.systemBars() or
                             WindowInsetsCompat.Type.displayCutout()
                 )
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+                    altPopupInsets = insets
                 mTopReaderToolbarView.updatePadding(
                     left = insets.left,
                     right = insets.right,
@@ -606,9 +615,10 @@ class ReaderActivity : AppCompatActivity() {
                 }
             }
             readerView.setPageInsets(readerViewInsets, allowPageHeaderOverlap)
-            // Return CONSUMED if you don't want want the window insets to keep passing
-            // down to descendant views.
-            WindowInsetsCompat.CONSUMED
+            altPopupInsets?.let { readerView.altPopupInsets = it }
+            // Don't consume insets (WindowInsetsCompat.CONSUMED)
+            //  since we use child fragments
+            windowInsets
         }
 
         // Register OnBackPressedCallback
@@ -1441,15 +1451,9 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun applyWindowInsets() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
             val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
-            // No any effects found with WindowInsets.Type.displayCutout(),
-            //  but added just to be sure
-            val types = WindowInsetsCompat.Type.systemBars() or
-                    WindowInsetsCompat.Type.systemGestures() or
-                    WindowInsetsCompat.Type.mandatorySystemGestures() or
-                    WindowInsetsCompat.Type.tappableElement() or
-                    WindowInsetsCompat.Type.displayCutout()
+            val types = WindowInsetsCompat.Type.systemBars()
             if (mFullscreen)
                 ctrl.hide(types)
             else
@@ -1458,12 +1462,12 @@ class ReaderActivity : AppCompatActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
             // WindowCompat is not suitable here (API19)
-            applyWindowInsetsAPILessThan30()
+            applyWindowInsetsAPILessThan20()
         }
     }
 
     @Suppress("deprecation")
-    private fun applyWindowInsetsAPILessThan30() {
+    private fun applyWindowInsetsAPILessThan20() {
         val fsFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             // Flag View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY added in API 19 (KitKat)
             // without this flag  SYSTEM_UI_FLAG_HIDE_NAVIGATION will be force cleared by the system on any user interaction,

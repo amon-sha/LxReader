@@ -18,6 +18,7 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.os.Build
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
@@ -77,6 +78,14 @@ abstract class LibraryFragmentBase() : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+        ) {
+            // For some reason on child fragments inside ViewPager
+            //  setOnApplyWindowInsetsListener() has no effect on API < 30.
+            // So forcing this event
+            view?.requestApplyInsets()
+        }
         onUpdateViewImpl()
     }
 

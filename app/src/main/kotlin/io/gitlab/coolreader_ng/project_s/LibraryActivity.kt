@@ -19,10 +19,12 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.graphics.Insets
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,6 +38,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import io.gitlab.coolreader_ng.project_s.extensions.reduce
 import java.io.File
 
 class LibraryActivity : AppCompatActivity() {
@@ -164,6 +167,7 @@ class LibraryActivity : AppCompatActivity() {
             )
         }
 
+        val mainLayout = findViewById<View>(R.id.mainLayout)
         val adapter = LibraryPagerAdapter(this, mDBServiceAccessor, bookCoverManager)
         mViewPager = findViewById(R.id.viewPager)
         mTabLayout = findViewById(R.id.tabLayout)
@@ -189,15 +193,22 @@ class LibraryActivity : AppCompatActivity() {
         if (pageNo >= 0)
             mViewPager.currentItem = pageNo
 
-        ViewCompat.setOnApplyWindowInsetsListener(mTabLayout) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
-            v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
-            // Return CONSUMED if you don't want want the window insets to keep passing
-            // down to descendant views.
-            WindowInsetsCompat.CONSUMED
+            val consumedInsets = Insets.of(0, 0, 0, insets.bottom)
+            mTabLayout.updatePadding(
+                left = insets.left,
+                right = insets.right,
+                bottom = insets.bottom
+            )
+            windowInsets.reduce(
+                WindowInsetsCompat.Type.systemBars() or
+                        WindowInsetsCompat.Type.displayCutout(),
+                consumedInsets
+            )
         }
 
         // Register OnBackPressedCallback

@@ -402,21 +402,16 @@ class LibraryFragmentContents(
                     }
             })
 
-        ViewCompat.setOnApplyWindowInsetsListener(appBarLayout) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
-            v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(recyclerView) { v, windowInsets ->
-            val insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
-            )
-            v.updatePadding(left = insets.left, right = insets.right)
-            WindowInsetsCompat.CONSUMED
+            appBarLayout.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+            recyclerView.updatePadding(left = insets.left, right = insets.right)
+            // Don't consume insets (WindowInsetsCompat.CONSUMED)
+            //  since we use child fragments
+            windowInsets
         }
 
         mFilterBadge = BadgeDrawable.create(requireContext())

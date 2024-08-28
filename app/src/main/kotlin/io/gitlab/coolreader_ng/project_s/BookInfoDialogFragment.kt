@@ -56,6 +56,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
+import io.gitlab.coolreader_ng.project_s.extensions.inFullscreenWindow
 import kotlin.math.roundToInt
 
 class BookInfoDialogFragment(
@@ -349,42 +350,36 @@ class BookInfoDialogFragment(
                 locationTextEdit.setText(bookInfo.fileInfo.basePathWA)
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(topAppBar) { v, windowInsets ->
-            if (v.isVisible) {
-                val insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                            WindowInsetsCompat.Type.displayCutout()
-                )
-                v.updatePadding(left = insets.left, right = insets.right, top = insets.top)
-            }
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(nestedScrollView) { v, windowInsets ->
-            var insets = windowInsets.getInsets(
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
+            val mask = if (inFullscreenWindow)
+                WindowInsetsCompat.Type.displayCutout()
+            else
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
-            )
+            val insets = windowInsets.getInsets(mask)
+            var nsInsets = insets
             if (appBarLayout.isVisible) {
-                insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                topAppBar.updatePadding(left = insets.left, right = insets.right, top = insets.top)
+                nsInsets = Insets.of(insets.left, 0, insets.right, insets.bottom)
             } else if (bottomAppBar.isVisible) {
-                insets = Insets.of(
+                bottomAppBar.updatePadding(
+                    left = insets.left,
+                    right = insets.right,
+                    bottom = insets.bottom
+                )
+                nsInsets = Insets.of(
                     insets.left,
                     insets.top,
                     insets.right,
                     bottomToolbarSize + insets.bottom
                 )
             }
-            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(bottomAppBar) { v, windowInsets ->
-            if (v.isVisible) {
-                val insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                            WindowInsetsCompat.Type.displayCutout()
-                )
-                v.updatePadding(left = insets.left, right = insets.right, bottom = insets.bottom)
-            }
+            nestedScrollView.updatePadding(
+                nsInsets.left,
+                nsInsets.top,
+                nsInsets.right,
+                nsInsets.bottom
+            )
             WindowInsetsCompat.CONSUMED
         }
 

@@ -41,6 +41,7 @@ import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.util.Stack
@@ -78,6 +79,9 @@ class DocContentsPopup(private val parent: View, contentView: View) {
         get() = mPopup.isShowing
 
     private var mPopup: PopupWindow
+
+    // External alternative insets for API < 30
+    internal var altInsets: Insets? = null
     private val mViewGroup: ViewGroup
     private val mToolbar: View
     private var mToolbarPosition: Int
@@ -152,13 +156,7 @@ class DocContentsPopup(private val parent: View, contentView: View) {
 
     private val mAdapter = TocViewAdapter()
 
-    fun show(
-        title: String,
-        langTag: String?,
-        toc: DocumentTOCItem,
-        currentPage: Int,
-        fullScreen: Boolean
-    ) {
+    fun show(title: String, langTag: String?, toc: DocumentTOCItem, currentPage: Int) {
         mBookNameView.text = title
         mLangTag = langTag
         mRootItem = toc
@@ -172,7 +170,8 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             }
         }
         // TODO: for tablet devices (or in landscape position) occupy only part of screen but not full
-        mPopup.isClippingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+            mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -371,40 +370,33 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             )
         )
 
-        ViewCompat.setOnApplyWindowInsetsListener(mToolbar) { v, windowInsets ->
-            if (v.isVisible) {
-                var insets = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or
-                            WindowInsetsCompat.Type.displayCutout()
-                )
-                when (mToolbarPosition) {
-                    PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                        insets = Insets.of(insets.left, insets.top, insets.right, 0)
-                    }
-
-                    PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                        insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
-                    }
-                }
-                v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
-            }
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(mRecyclerView) { v, windowInsets ->
-            var insets = windowInsets.getInsets(
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
+            val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
-            when (mToolbarPosition) {
-                PropNames.App.TOOLBAR_LOCATION_TOP -> {
-                    insets = Insets.of(insets.left, 0, insets.right, insets.bottom)
-                }
+            var tbInsets = insets
+            var rvInsets = insets
+            if (mToolbar.isVisible) {
+                when (mToolbarPosition) {
+                    PropNames.App.TOOLBAR_LOCATION_TOP -> {
+                        tbInsets = Insets.of(insets.left, insets.top, insets.right, 0)
+                        rvInsets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                    }
 
-                PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
-                    insets = Insets.of(insets.left, insets.top, insets.right, 0)
+                    PropNames.App.TOOLBAR_LOCATION_BOTTOM -> {
+                        tbInsets = Insets.of(insets.left, 0, insets.right, insets.bottom)
+                        rvInsets = Insets.of(insets.left, insets.top, insets.right, 0)
+                    }
                 }
             }
-            v.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
+            mToolbar.updatePadding(tbInsets.left, tbInsets.top, tbInsets.right, tbInsets.bottom)
+            mRecyclerView.updatePadding(
+                rvInsets.left,
+                rvInsets.top,
+                rvInsets.right,
+                rvInsets.bottom
+            )
             WindowInsetsCompat.CONSUMED
         }
 

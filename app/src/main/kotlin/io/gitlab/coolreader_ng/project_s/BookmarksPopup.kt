@@ -41,6 +41,7 @@ import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.text.NumberFormat
@@ -88,6 +89,9 @@ class BookmarksPopup(private val parent: View, contentView: View) {
         get() = mPopup.isShowing
 
     private var mPopup: PopupWindow
+
+    // External alternative insets for API < 30
+    internal var altInsets: Insets? = null
     private val mViewGroup: ViewGroup
     private val mToolbar: View
     private val mToolbarSelection: View
@@ -223,7 +227,8 @@ class BookmarksPopup(private val parent: View, contentView: View) {
         }
         mAdapter.notifyItemRangeInserted(0, mBookmarks.size)
         // TODO: for tablet devices (or in landscape position) occupy only part of screen but not full
-        mPopup.isClippingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+            mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -369,7 +374,7 @@ class BookmarksPopup(private val parent: View, contentView: View) {
         )
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
-            val insets = windowInsets.getInsets(
+            val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )

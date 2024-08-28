@@ -27,11 +27,13 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.PopupWindow
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.button.MaterialButton
+import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import kotlin.math.roundToInt
 
@@ -41,8 +43,12 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
 
     private var mPopup: PopupWindow
 
+    // External alternative insets for API < 30
+    internal var altInsets: Insets? = null
+
     fun show() {
-        mPopup.isClippingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+            mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -116,7 +122,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         val buttonsGroup = contentView.findViewById<FlexboxLayout>(R.id.flexbox)
 
         ViewCompat.setOnApplyWindowInsetsListener(buttonsGroup) { v, windowInsets ->
-            val insets = windowInsets.getInsets(
+            val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )

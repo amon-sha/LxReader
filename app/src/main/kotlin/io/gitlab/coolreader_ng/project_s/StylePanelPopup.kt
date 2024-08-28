@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.PopupWindow
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -34,6 +35,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
+import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 
 
 class StylePanelPopup(private val parent: View, contentView: View) {
@@ -145,6 +147,9 @@ class StylePanelPopup(private val parent: View, contentView: View) {
         get() = mPopup.isShowing
 
     private var mPopup: PopupWindow
+
+    // External alternative insets for API < 30
+    internal var altInsets: Insets? = null
     private val mPageCollectionAdapter: PageCollectionAdapter
     private val mViewPager: ViewPager2
     private val mTabLayout: TabLayout
@@ -162,7 +167,8 @@ class StylePanelPopup(private val parent: View, contentView: View) {
             tab.value.onUpdateViewImpl()
         }
         mTabLayout.selectTab(mTabLayout.getTabAt(0))
-        mPopup.isClippingEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+            mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -228,22 +234,13 @@ class StylePanelPopup(private val parent: View, contentView: View) {
             }
         })
 
-        ViewCompat.setOnApplyWindowInsetsListener(mTabLayout) { v, windowInsets ->
-            val insets = windowInsets.getInsets(
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
+            val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
-            v.updatePadding(bottom = insets.bottom)
-            // Return CONSUMED if you don't want want the window insets to keep passing
-            // down to descendant views.
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(mViewPager) { v, windowInsets ->
-            val insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
-            )
-            v.updatePadding(left = insets.left, right = insets.right)
+            mTabLayout.updatePadding(bottom = insets.bottom)
+            mViewPager.updatePadding(left = insets.left, right = insets.right)
             // Return CONSUMED if you don't want want the window insets to keep passing
             // down to descendant views.
             WindowInsetsCompat.CONSUMED
