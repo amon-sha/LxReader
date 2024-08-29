@@ -402,13 +402,18 @@ class LibraryFragmentContents(
                     }
             })
 
+        val rvPaddingLeft = recyclerView.paddingLeft
+        val rvPaddingRight = recyclerView.paddingRight
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
             appBarLayout.updatePadding(left = insets.left, right = insets.right, top = insets.top)
-            recyclerView.updatePadding(left = insets.left, right = insets.right)
+            recyclerView.updatePadding(
+                left = insets.left + rvPaddingLeft,
+                right = insets.right + rvPaddingRight
+            )
             // Don't consume insets (WindowInsetsCompat.CONSUMED)
             //  since we use child fragments
             windowInsets

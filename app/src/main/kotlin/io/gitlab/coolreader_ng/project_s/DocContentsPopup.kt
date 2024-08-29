@@ -370,6 +370,10 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             )
         )
 
+        val rvPaddingLeft = mRecyclerView.paddingLeft
+        val rvPaddingRight = mRecyclerView.paddingRight
+        val rvPaddingTop = mRecyclerView.paddingTop
+        val rvPaddingBottom = mRecyclerView.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
             val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -392,10 +396,10 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             }
             mToolbar.updatePadding(tbInsets.left, tbInsets.top, tbInsets.right, tbInsets.bottom)
             mRecyclerView.updatePadding(
-                rvInsets.left,
-                rvInsets.top,
-                rvInsets.right,
-                rvInsets.bottom
+                rvInsets.left + rvPaddingLeft,
+                rvInsets.top + rvPaddingTop,
+                rvInsets.right + rvPaddingRight,
+                rvInsets.bottom + rvPaddingBottom
             )
             WindowInsetsCompat.CONSUMED
         }

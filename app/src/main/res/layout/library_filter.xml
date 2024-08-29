@@ -7,14 +7,16 @@
     android:clickable="true"
     android:focusable="true"
     android:focusableInTouchMode="true"
-    android:orientation="vertical"
-    android:padding="8dp">
+    android:orientation="vertical">
 
     <!-- Title -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -58,7 +60,8 @@
     <ViewFlipper
         android:id="@+id/viewFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:padding="8dp">
 
         <LinearLayout
             android:id="@+id/firstLayout"
@@ -93,6 +96,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:text="@string/author" />
 
@@ -114,6 +119,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="2"
@@ -137,6 +144,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="2"
@@ -160,6 +169,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="2"
@@ -183,6 +194,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="1"
@@ -206,6 +219,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="2"
@@ -229,6 +244,8 @@
                             style="@style/Widget.App.Button.FilterButton"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
                             android:layout_weight="10"
                             android:ellipsize="end"
                             android:maxLines="2"

@@ -27,7 +27,7 @@ val Window.inFullscreenMode: Boolean
     get() {
         val uiSystemFlags = this.decorView.systemUiVisibility
         val attrFlags = this.attributes.flags
-        return ((uiSystemFlags and View.SYSTEM_UI_FLAG_FULLSCREEN) != 0) &&
+        return ((uiSystemFlags and View.SYSTEM_UI_FLAG_FULLSCREEN) != 0) ||
                 ((attrFlags and WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0)
         // TODO: implement for API30+ without deprecated methods
     }

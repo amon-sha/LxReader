@@ -373,6 +373,10 @@ class BookmarksPopup(private val parent: View, contentView: View) {
             )
         )
 
+        val rvPaddingLeft = mRecyclerView.paddingLeft
+        val rvPaddingRight = mRecyclerView.paddingRight
+        val rvPaddingTop = mRecyclerView.paddingTop
+        val rvPaddingBottom = mRecyclerView.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
             val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -408,10 +412,10 @@ class BookmarksPopup(private val parent: View, contentView: View) {
                 toolbarInsets.bottom
             )
             mRecyclerView.updatePadding(
-                recyclerInsets.left,
-                recyclerInsets.top,
-                recyclerInsets.right,
-                recyclerInsets.bottom
+                recyclerInsets.left + rvPaddingLeft,
+                recyclerInsets.top + rvPaddingTop,
+                recyclerInsets.right + rvPaddingRight,
+                recyclerInsets.bottom + rvPaddingBottom
             )
             WindowInsetsCompat.CONSUMED
         }
