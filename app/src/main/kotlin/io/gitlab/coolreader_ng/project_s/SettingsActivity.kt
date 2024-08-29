@@ -18,8 +18,11 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.TypedArray
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -29,6 +32,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.NavUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -869,11 +873,18 @@ class SettingsActivity : AppCompatActivity(),
         fun resetToDefaults()
     }
 
+    private var mCurrentThemeResId = -1
     private var mProperties = SRProperties()
     private lateinit var mPrevProperties: SRProperties
     private var mParentActivityName: String? = null
+    private lateinit var mMainLayout: View
     private lateinit var mTopAppBar: MaterialToolbar
     private val mTitleStack = Stack<String>()
+
+    override fun setTheme(resId: Int) {
+        super.setTheme(resId)
+        mCurrentThemeResId = resId
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         var toolbarLocation = PropNames.App.TOOLBAR_LOCATION_NONE
@@ -884,9 +895,7 @@ class SettingsActivity : AppCompatActivity(),
             if (null != settings)
                 mProperties = SRProperties(settings)
             val themeName = it.getStringExtra("theme")
-            themeName?.let { theme ->
-                setTheme(SettingsManager.Theme.valueOf(theme).themeId)
-            }
+            themeName?.let { name -> setActivityTheme(name) }
             toolbarLocation = it.getIntExtra("toolbar", PropNames.App.TOOLBAR_LOCATION_NONE)
             goToFragment = it.getStringExtra("fragment")
         }
@@ -898,7 +907,7 @@ class SettingsActivity : AppCompatActivity(),
 
         setContentView(R.layout.activity_settings)
 
-        val mainLayout = findViewById<View>(R.id.mainLayout)
+        mMainLayout = findViewById<View>(R.id.mainLayout)
 
         val appBarLayout = findViewById<AppBarLayout>(R.id.appBarLayout)
         mTopAppBar = findViewById(R.id.topAppBar)
@@ -942,7 +951,8 @@ class SettingsActivity : AppCompatActivity(),
             }
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, windowInsets ->
+        updateSystemBars()
+        ViewCompat.setOnApplyWindowInsetsListener(mMainLayout) { _, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
@@ -1100,6 +1110,56 @@ class SettingsActivity : AppCompatActivity(),
                 transaction.addToBackStack(null)
             transaction.commit()
         }
+    }
+
+    private fun setActivityTheme(themeCode: String) {
+        var theme = try {
+            SettingsManager.Theme.valueOf(themeCode)
+        } catch (e: Exception) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                SettingsManager.Theme.DAYNIGHT
+            else
+                SettingsManager.Theme.LIGHT
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (theme == SettingsManager.Theme.DAYNIGHT)
+                theme = SettingsManager.Theme.LIGHT
+        }
+        if (mCurrentThemeResId != theme.themeId) {
+            setTheme(theme.themeId)
+        }
+    }
+
+    @SuppressLint("ResourceType")
+    private fun updateSystemBars() {
+        var windowLightStatusBar = false
+        var windowLightNavigationBar = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val attrs = theme.obtainStyledAttributes(
+                    intArrayOf(android.R.attr.windowLightStatusBar)
+                )
+                windowLightStatusBar = attrs.getBoolean(0, true)
+                attrs.recycle()
+            } else {
+                // Force the status bar color to be black because the light background color
+                // doesn't match the light color of the indicators, which we can't change.
+                windowLightStatusBar = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                val attrs = theme.obtainStyledAttributes(
+                    intArrayOf(android.R.attr.windowLightNavigationBar)
+                )
+                windowLightNavigationBar = attrs.getBoolean(0, true)
+                attrs.recycle()
+            } else {
+                windowLightNavigationBar = false
+            }
+            window.statusBarColor = Color.TRANSPARENT
+        }
+        val ctrl = WindowCompat.getInsetsController(window, mMainLayout)
+        ctrl.isAppearanceLightStatusBars = windowLightStatusBar
+        ctrl.isAppearanceLightNavigationBars = windowLightNavigationBar
     }
 
     companion object {

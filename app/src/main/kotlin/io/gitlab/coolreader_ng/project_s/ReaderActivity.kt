@@ -1295,7 +1295,10 @@ class ReaderActivity : AppCompatActivity() {
         var theme = try {
             SettingsManager.Theme.valueOf(themeCode)
         } catch (e: Exception) {
-            SettingsManager.Theme.DAYNIGHT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                SettingsManager.Theme.DAYNIGHT
+            else
+                SettingsManager.Theme.LIGHT
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             if (theme == SettingsManager.Theme.DAYNIGHT)

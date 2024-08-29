@@ -18,6 +18,9 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
@@ -27,6 +30,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.Insets
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -49,6 +53,7 @@ class LibraryActivity : AppCompatActivity() {
         get() {
             return mSettingsManager?.properties ?: SRProperties()
         }
+    private lateinit var mMainLayout: View
     private lateinit var mViewPager: ViewPager2
     private lateinit var mTabLayout: TabLayout
     private val mTabFragments: HashMap<Int, LibraryFragmentBase> = HashMap()
@@ -126,13 +131,7 @@ class LibraryActivity : AppCompatActivity() {
             }
         })
         val themeCode = mSettingsManager?.properties?.getProperty(PropNames.App.THEME)
-        themeCode?.let {
-            val theme = SettingsManager.Theme.valueOf(themeCode)
-            if (mCurrentThemeResId != theme.themeId) {
-                setTheme(theme.themeId)
-                application.setTheme(theme.themeId)
-            }
-        }
+        themeCode?.let { setActivityTheme(it) }
         val ifaceLangTag = mSettingsManager?.properties?.getProperty(PropNames.App.LOCALE)
         ifaceLangTag?.let { setLanguage(it) }
 
@@ -167,7 +166,7 @@ class LibraryActivity : AppCompatActivity() {
             )
         }
 
-        val mainLayout = findViewById<View>(R.id.mainLayout)
+        mMainLayout = findViewById(R.id.mainLayout)
         val adapter = LibraryPagerAdapter(this, mDBServiceAccessor, bookCoverManager)
         mViewPager = findViewById(R.id.viewPager)
         mTabLayout = findViewById(R.id.tabLayout)
@@ -193,7 +192,8 @@ class LibraryActivity : AppCompatActivity() {
         if (pageNo >= 0)
             mViewPager.currentItem = pageNo
 
-        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { _, windowInsets ->
+        updateSystemBars()
+        ViewCompat.setOnApplyWindowInsetsListener(mMainLayout) { _, windowInsets ->
             val insets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
@@ -246,7 +246,7 @@ class LibraryActivity : AppCompatActivity() {
 
     private fun onAppSettingChanged(key: String, value: String) {
         when (key) {
-            PropNames.App.THEME -> setAppTheme(value)
+            PropNames.App.THEME -> setActivityTheme(value)
             PropNames.App.LOCALE -> setLanguage(value)
             // TODO: other library options
         }
@@ -277,19 +277,57 @@ class LibraryActivity : AppCompatActivity() {
         }
     }
 
-    private fun setAppTheme(themeCode: String) {
-        val theme = try {
+    private fun setActivityTheme(themeCode: String) {
+        var theme = try {
             SettingsManager.Theme.valueOf(themeCode)
         } catch (e: Exception) {
-            SettingsManager.Theme.DAYNIGHT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                SettingsManager.Theme.DAYNIGHT
+            else
+                SettingsManager.Theme.LIGHT
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (theme == SettingsManager.Theme.DAYNIGHT)
+                theme = SettingsManager.Theme.LIGHT
         }
         log.debug("setAppTheme(): theme=${theme}")
         if (mCurrentThemeResId != theme.themeId) {
-            application.setTheme(theme.themeId)
             setTheme(theme.themeId)
         } else {
             log.debug("  ...skipping since this theme already applied")
         }
+    }
+
+    @SuppressLint("ResourceType")
+    private fun updateSystemBars() {
+        var windowLightStatusBar = false
+        var windowLightNavigationBar = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val attrs = theme.obtainStyledAttributes(
+                    intArrayOf(android.R.attr.windowLightStatusBar)
+                )
+                windowLightStatusBar = attrs.getBoolean(0, true)
+                attrs.recycle()
+            } else {
+                // Force the status bar color to be black because the light background color
+                // doesn't match the light color of the indicators, which we can't change.
+                windowLightStatusBar = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                val attrs = theme.obtainStyledAttributes(
+                    intArrayOf(android.R.attr.windowLightNavigationBar)
+                )
+                windowLightNavigationBar = attrs.getBoolean(0, true)
+                attrs.recycle()
+            } else {
+                windowLightNavigationBar = false
+            }
+            window.statusBarColor = Color.TRANSPARENT
+        }
+        val ctrl = WindowCompat.getInsetsController(window, mMainLayout)
+        ctrl.isAppearanceLightStatusBars = windowLightStatusBar
+        ctrl.isAppearanceLightNavigationBars = windowLightNavigationBar
     }
 
     companion object {
