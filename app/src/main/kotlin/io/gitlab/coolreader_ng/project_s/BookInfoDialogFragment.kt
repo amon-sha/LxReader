@@ -143,6 +143,8 @@ class BookInfoDialogFragment(
                 bottomAppBar.visibility = View.GONE
             }
         }
+        Utils.applyToolBarColorForMenu(requireContext(), topAppBar.menu)
+        Utils.applyToolBarColorForMenu(requireContext(), bottomAppBar.menu)
 
         bookInfo?.let { bookInfo ->
             // Book cover
