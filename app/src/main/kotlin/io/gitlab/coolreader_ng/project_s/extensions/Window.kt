@@ -18,16 +18,16 @@
 
 package io.gitlab.coolreader_ng.project_s.extensions
 
-import android.os.Build
 import android.view.View
 import android.view.Window
+import android.view.WindowManager
 
 val Window.inFullscreenMode: Boolean
+    @Suppress("deprecation")
     get() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            val uiSystemFlags = this.decorView.systemUiVisibility
-            return (uiSystemFlags and View.SYSTEM_UI_FLAG_FULLSCREEN) != 0
-        }
-        val appearance = insetsController?.systemBarsAppearance ?: 0
-        return (appearance and 0x7F) == 0
+        val uiSystemFlags = this.decorView.systemUiVisibility
+        val attrFlags = this.attributes.flags
+        return ((uiSystemFlags and View.SYSTEM_UI_FLAG_FULLSCREEN) != 0) &&
+                ((attrFlags and WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0)
+        // TODO: implement for API30+ without deprecated methods
     }
