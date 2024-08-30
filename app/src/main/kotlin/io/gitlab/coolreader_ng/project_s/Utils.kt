@@ -1051,7 +1051,7 @@ object Utils {
                     delimPos = tail.indexOf('_')
                 if (delimPos > 0) {
                     language = tail.substring(0, delimPos)
-                    tail = tail.substring(delimPos)
+                    tail = tail.substring(delimPos + 1)
                 } else {
                     language = tail
                     tail = ""
