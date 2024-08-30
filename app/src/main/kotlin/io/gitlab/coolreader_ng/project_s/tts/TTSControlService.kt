@@ -944,13 +944,21 @@ class TTSControlService : AbstractService("tts") {
     private fun getAvailableLocales_impl(): List<Locale>? {
         mTTS?.let { tts ->
             val list = ArrayList<Locale>(0)
+            var languages: Set<Locale>? = null
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                tts.availableLanguages?.let {
-                    for (locale in it) {
-                        list.add(locale)
+                try {
+                    languages = tts.availableLanguages
+                    languages?.let {
+                        for (locale in it) {
+                            list.add(locale)
+                        }
                     }
+                } catch (e: Exception) {
+                    log.error("Failed to get available languages: TextToSpeech.getAvailableLanguages() failed: $e")
                 }
-            } else {
+            }
+            if (null == languages) {
+                // API < 21 or TextToSpeech.getAvailableLanguages() failed
                 Locale.getAvailableLocales().let {
                     // Fill list without duplicates
                     val map = HashMap<Locale, Boolean>()
@@ -993,8 +1001,14 @@ class TTSControlService : AbstractService("tts") {
     private fun getAvailableVoices_impl(locale: Locale): List<Voice>? {
         mTTS?.let { tts ->
             val list = ArrayList<Voice>().also {
-                tts.voices?.let { voices ->
-                    for (voice in voices) {
+                var voices: Set<Voice>? = null
+                try {
+                    voices = tts.voices
+                } catch (e: Exception) {
+                    log.error("Failed to get available voices: TextToSpeech.getVoices() failed: $e")
+                }
+                voices?.let { collection ->
+                    for (voice in collection) {
                         if (voice.locale.toString().equals(locale.toString(), ignoreCase = true))
                             it.add(voice)
                     }
