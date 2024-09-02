@@ -2155,8 +2155,12 @@ class ReaderView : SurfaceView, Recyclable {
 
             override fun done() {
                 var active = false
+                var needScrollViewMode = false
+                val maxMarginY = mRenderHeight / 7
                 mCurrentSelection?.let {
                     if (it.isNotEmpty) {
+                        if (it.startHandleWndPos.y < maxMarginY || it.endHandleWndPos.y > mRenderHeight - maxMarginY)
+                            needScrollViewMode = true
                         mSelectionStart.x = it.startHandleWndPos.x
                         mSelectionEnd.x = it.endHandleWndPos.x
                         mSelectionEnd.y = it.endHandleWndPos.y - 3
@@ -2168,7 +2172,8 @@ class ReaderView : SurfaceView, Recyclable {
                         active = true
                     }
                 }
-                overrideToScrollViewMode()
+                if (needScrollViewMode)
+                    overrideToScrollViewMode()
                 showSelectionPanel(active)
                 if (isUpdateEnd) {
                     val text = mCurrentSelection?.text
