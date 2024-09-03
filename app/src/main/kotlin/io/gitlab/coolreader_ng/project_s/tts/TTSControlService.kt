@@ -307,93 +307,97 @@ class TTSControlService : AbstractService("tts") {
                  */
 
                 override fun onPlay() {
-                    if (null == mCurrentUtterance) {
-                        mStatusListener?.onCurrentSentenceRequested(mBinder)
-                        return
-                    }
-                    // check or request audio focus
-                    if (!mPlaybackNowAuthorized)
-                        requestAudioFocusWrapper()
-                    if (!mPlaybackNowAuthorized) {
-                        log.error("Can't say anything, audio focus is locked by other app.")
-                        return
-                    }
-                    // start to speech
-                    if (say_impl(mCurrentUtterance)) {
-                        // update media session
-                        var builder = MediaMetadata.Builder()
-                        if (!mAuthors.isNullOrEmpty()) {
-                            builder = builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
-                            builder = builder.putString(MediaMetadata.METADATA_KEY_ARTIST, mAuthors)
+                    mCurrentUtterance?.let { utterance ->
+                        // check or request audio focus
+                        if (!mPlaybackNowAuthorized)
+                            requestAudioFocusWrapper()
+                        if (!mPlaybackNowAuthorized) {
+                            log.error("Can't say anything, audio focus is locked by other app.")
+                            return
                         }
-                        if (!mTitle.isNullOrEmpty())
-                            builder = builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
-                        if (null != mCoverBitmap) {
-                            builder = builder.putBitmap(
-                                MediaMetadata.METADATA_KEY_ALBUM_ART,
-                                mCoverBitmap
-                            )
-                            builder =
-                                builder.putBitmap(MediaMetadata.METADATA_KEY_ART, mCoverBitmap)
-                        }
-                        // set the value of METADATA_KEY_DURATION to -1,
-                        //  since we do not know the real duration of the sound
-                        builder = builder.putLong(MediaMetadata.METADATA_KEY_DURATION, -1)
-                        mMediaSession?.setMetadata(builder.build())
-                        mMediaSession?.isActive = true
-                        mMediaSession?.setPlaybackState(
-                            mPlaybackStateBuilder?.setState(
-                                PlaybackState.STATE_PLAYING,
-                                PlaybackState.PLAYBACK_POSITION_UNKNOWN, mSpeechRate
-                            )?.build()
-                        )
-                        registerReceiver(
-                            mBecomingNoisyReceiver,
-                            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                        )
-                        synchronized(mLocker) {
-                            mState = State.PLAYING
-                            if (mState != mPrevState) {
-                                mStatusListener?.onStateChanged(mState)
-                                mPrevState = mState
+                        // start to speech
+                        if (say_impl(utterance)) {
+                            // update media session
+                            var builder = MediaMetadata.Builder()
+                            if (!mAuthors.isNullOrEmpty()) {
+                                builder =
+                                    builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
+                                builder =
+                                    builder.putString(MediaMetadata.METADATA_KEY_ARTIST, mAuthors)
                             }
-                        }
-                        // update notification
-                        val notification = buildNotification(mCurrentUtterance)
-                        if (null != notification) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                                startForeground(
-                                    NOTIFICATION_ID,
-                                    notification,
-                                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                            if (!mTitle.isNullOrEmpty())
+                                builder =
+                                    builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
+                            if (null != mCoverBitmap) {
+                                builder = builder.putBitmap(
+                                    MediaMetadata.METADATA_KEY_ALBUM_ART,
+                                    mCoverBitmap
                                 )
-                            else
-                                startForeground(NOTIFICATION_ID, notification)
-                        } else {
-                            log.error("Failed to build notification!")
-                        }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            // Workaround for API26+ bug:
-                            // https://stackoverflow.com/questions/45960265/android-o-oreo-8-and-higher-media-buttons-issue
-                            // https://issuetracker.google.com/issues/65344811
+                                builder =
+                                    builder.putBitmap(MediaMetadata.METADATA_KEY_ART, mCoverBitmap)
+                            }
+                            // set the value of METADATA_KEY_DURATION to -1,
+                            //  since we do not know the real duration of the sound
+                            builder = builder.putLong(MediaMetadata.METADATA_KEY_DURATION, -1)
+                            mMediaSession?.setMetadata(builder.build())
+                            mMediaSession?.isActive = true
+                            mMediaSession?.setPlaybackState(
+                                mPlaybackStateBuilder?.setState(
+                                    PlaybackState.STATE_PLAYING,
+                                    PlaybackState.PLAYBACK_POSITION_UNKNOWN, mSpeechRate
+                                )?.build()
+                            )
+                            registerReceiver(
+                                mBecomingNoisyReceiver,
+                                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                            )
                             synchronized(mLocker) {
-                                if (null == mMediaPlayer) {
-                                    mMediaPlayer = MediaPlayer.create(
-                                        this@TTSControlService,
-                                        R.raw.silence_10_0
-                                    ).also {
-                                        it.setOnCompletionListener {
-                                            synchronized(mLocker) {
-                                                it.reset()
-                                                it.release()
-                                                mMediaPlayer = null
+                                mState = State.PLAYING
+                                if (mState != mPrevState) {
+                                    mStatusListener?.onStateChanged(mState)
+                                    mPrevState = mState
+                                }
+                            }
+                            // update notification
+                            val notification = buildNotification(utterance)
+                            if (null != notification) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                                    startForeground(
+                                        NOTIFICATION_ID,
+                                        notification,
+                                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                                    )
+                                else
+                                    startForeground(NOTIFICATION_ID, notification)
+                            } else {
+                                log.error("Failed to build notification!")
+                            }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                // Workaround for API26+ bug:
+                                // https://stackoverflow.com/questions/45960265/android-o-oreo-8-and-higher-media-buttons-issue
+                                // https://issuetracker.google.com/issues/65344811
+                                synchronized(mLocker) {
+                                    if (null == mMediaPlayer) {
+                                        mMediaPlayer = MediaPlayer.create(
+                                            this@TTSControlService,
+                                            R.raw.silence_10_0
+                                        ).also {
+                                            it.setOnCompletionListener {
+                                                synchronized(mLocker) {
+                                                    it.reset()
+                                                    it.release()
+                                                    mMediaPlayer = null
+                                                }
                                             }
+                                            it.start()
                                         }
-                                        it.start()
                                     }
                                 }
                             }
                         }
+                    } ?: run {
+                        mStatusListener?.onCurrentSentenceRequested(mBinder)
+                        return
                     }
                 }
 
@@ -846,12 +850,12 @@ class TTSControlService : AbstractService("tts") {
     }
 
     private fun playWrapper_api_less_than_21() {
-        if (null != mCurrentUtterance) {
+        mCurrentUtterance?.let { utterance ->
             if (!mPlaybackNowAuthorized)
                 requestAudioFocusWrapper()
             if (mPlaybackNowAuthorized) {
                 // start to speech
-                if (say_impl(mCurrentUtterance)) {
+                if (say_impl(utterance)) {
                     synchronized(mLocker) {
                         mState = State.PLAYING
                         if (mState != mPrevState) {
@@ -860,7 +864,7 @@ class TTSControlService : AbstractService("tts") {
                         }
                     }
                     // update notification
-                    val notification = buildNotification(mCurrentUtterance)
+                    val notification = buildNotification(utterance)
                     if (null != notification) {
                         startForeground(NOTIFICATION_ID, notification)
                     } else {
@@ -870,11 +874,13 @@ class TTSControlService : AbstractService("tts") {
                         mBecomingNoisyReceiver,
                         IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
                     )
+                } else {
+                    log.error("tts failed to speak")
                 }
             } else {
                 log.error("Can't say anything, audio focus is locked by other app.")
             }
-        } else {
+        } ?: run {
             mStatusListener?.onCurrentSentenceRequested(mBinder)
         }
     }
@@ -1354,15 +1360,11 @@ class TTSControlService : AbstractService("tts") {
     }
 
     fun getStatusListener(): OnTTSStatusListener? {
-        synchronized(mLocker) {
-            return mStatusListener
-        }
+        return mStatusListener
     }
 
     fun setStatusListener(listener: OnTTSStatusListener?) {
-        synchronized(mLocker) {
-            mStatusListener = listener
-        }
+        mStatusListener = listener
     }
 
     // private helper functions
