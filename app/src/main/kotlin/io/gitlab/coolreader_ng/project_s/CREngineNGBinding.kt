@@ -116,6 +116,10 @@ class CREngineNGBinding {
             val logs_dir = File(mDataDir, "logs")
             res = logs_dir.exists() || logs_dir.mkdirs()
         }
+        if (res) {
+            val tts_dir = File(mDataDir, "tts")
+            res = tts_dir.exists() || tts_dir.mkdirs()
+        }
         return res
     }
 

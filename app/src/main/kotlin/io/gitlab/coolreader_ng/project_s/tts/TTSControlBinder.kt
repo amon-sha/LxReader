@@ -24,19 +24,13 @@
 
 package io.gitlab.coolreader_ng.project_s.tts
 
+import android.net.Uri
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.speech.tts.Voice
 import androidx.annotation.RequiresApi
 import io.gitlab.coolreader_ng.project_s.BookInfo
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.FloatResultCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.RetrieveEnginesListCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.RetrieveLocalesListCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.RetrieveStateCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.RetrieveVoiceCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.RetrieveVoicesListCallback
-import io.gitlab.coolreader_ng.project_s.tts.TTSControlService.VolumeResultCallback
 import java.util.Locale
 
 /**
@@ -56,7 +50,7 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.setMediaItemInfo(bookInfo)
     }
 
-    fun getState(callback: RetrieveStateCallback) {
+    fun getState(callback: TTSControlService.RetrieveStateCallback) {
         service.retrieveState(callback, Handler())
     }
 
@@ -76,16 +70,19 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.stop(callback, Handler())
     }
 
-    fun retrieveAvailableEngines(callback: RetrieveEnginesListCallback) {
+    fun retrieveAvailableEngines(callback: TTSControlService.RetrieveEnginesListCallback) {
         service.retrieveAvailableEngines(callback, Handler())
     }
 
-    fun retrieveAvailableLocales(callback: RetrieveLocalesListCallback) {
+    fun retrieveAvailableLocales(callback: TTSControlService.RetrieveLocalesListCallback) {
         service.retrieveAvailableLocales(callback, Handler())
     }
 
     @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
-    fun retrieveAvailableVoices(locale: Locale, callback: RetrieveVoicesListCallback) {
+    fun retrieveAvailableVoices(
+        locale: Locale,
+        callback: TTSControlService.RetrieveVoicesListCallback
+    ) {
         service.retrieveAvailableVoices(locale, callback, Handler())
     }
 
@@ -97,7 +94,7 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.setLanguage(langTag, callback, Handler())
     }
 
-    fun retrieveVoice(callback: RetrieveVoiceCallback) {
+    fun retrieveVoice(callback: TTSControlService.RetrieveVoiceCallback) {
         service.retrieveVoice(callback, Handler())
     }
 
@@ -111,7 +108,7 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.setVoice(voiceName, callback, Handler())
     }
 
-    fun retrieveSpeechRate(callback: FloatResultCallback) {
+    fun retrieveSpeechRate(callback: TTSControlService.FloatResultCallback) {
         service.retrieveSpeechRate(callback, Handler())
     }
 
@@ -119,7 +116,7 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.setSpeechRate(rate, callback, Handler())
     }
 
-    fun retrieveVolume(callback: VolumeResultCallback) {
+    fun retrieveVolume(callback: TTSControlService.VolumeResultCallback) {
         service.retrieveVolume(callback, Handler())
     }
 
@@ -133,5 +130,36 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
 
     fun setStatusListener(listener: OnTTSStatusListener?) {
         service.setStatusListener(listener)
+    }
+
+    fun retrieveUseEndOfSentenceWorkaround(callback: TTSControlService.BooleanResultCallback) {
+        service.retrieveUseEndOfSentenceWorkaround(callback, Handler())
+    }
+
+    fun setUseEndOfSentenceWorkaround(value: Boolean) {
+        service.setUseEndOfSentenceWorkaround(value)
+    }
+
+    fun retrieveUseDictionary(callback: TTSControlService.BooleanResultCallback) {
+        service.retrieveUseDictionary(callback, Handler())
+    }
+
+    fun retrieveDictionarySize(callback: TTSControlService.IntResultCallback) {
+        service.retrieveDictionarySize(callback, Handler())
+    }
+
+    fun setUseDictionary(value: Boolean) {
+        service.setUseDictionary(value)
+    }
+
+    fun setDictionary(
+        dictionary: HashMap<String, String>,
+        callback: TTSControlService.BooleanResultCallback?
+    ) {
+        service.setDictionary(dictionary, callback, Handler())
+    }
+
+    fun importDictionary(uri: Uri, callback: TTSControlService.BooleanResultCallback?) {
+        service.importDictionary(uri, callback, Handler())
     }
 }

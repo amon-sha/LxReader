@@ -18,19 +18,28 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
+import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.preference.ListPreference
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import io.gitlab.coolreader_ng.project_s.tts.OnTTSCreatedListener
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlBinder
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlService
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlServiceAccessor
+import java.io.File
 import java.util.Locale
 
 @Keep
@@ -40,6 +49,7 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
     private var mProperties = SRProperties()
     private lateinit var mTTSControlServiceAccessor: TTSControlServiceAccessor
     private val locker = Any()
+    private var mODTImportDictLauncher: ActivityResultLauncher<Intent>? = null
 
     // key - values, value - label
     private val mTTSEngines = HashMap<String, String>()
@@ -50,6 +60,51 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
     private var mEnginePref: ListPreference? = null
     private var mLanguagePref: ListPreference? = null
     private var mVoicePref: ListPreference? = null
+    private var mImportDictPref: Preference? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mODTImportDictLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("import dictionary: file selected: $uri")
+                    uri?.let { fileUri ->
+                        mTTSControlServiceAccessor.runWithService(object :
+                            TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.importDictionary(
+                                    fileUri,
+                                    object : TTSControlService.BooleanResultCallback {
+                                        override fun onResult(result: Boolean) {
+                                            ttsbinder.retrieveDictionarySize(object :
+                                                TTSControlService.IntResultCallback {
+                                                override fun onResult(result: Int) {
+                                                    BackgroundThread.postGUI {
+                                                        updateDictionarySummary(result)
+                                                    }
+                                                }
+                                            })
+                                            BackgroundThread.postGUI {
+                                                val message = if (result)
+                                                    requireContext().getString(R.string.the_file_was_imported_successfully)
+                                                else
+                                                    requireContext().getString(R.string.failed_to_import_file_)
+                                                val toast = Toast.makeText(
+                                                    requireContext(),
+                                                    message,
+                                                    Toast.LENGTH_LONG
+                                                )
+                                                toast.show()
+                                            }
+                                        }
+                                    })
+                            }
+                        })
+                    }
+                }
+            }
+    }
 
     override fun onDestroy() {
         mTTSControlServiceAccessor.unbind()
@@ -66,6 +121,9 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
             findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_TTS_AUTOSET_LANGUAGE)
         mLanguagePref = findPreference(SettingsActivity.PREF_KEY_TTS_LANGUAGE)
         mVoicePref = findPreference(SettingsActivity.PREF_KEY_TTS_VOICE)
+        val useDictPref =
+            findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_TTS_USE_DICTIONARY)
+        mImportDictPref = findPreference(SettingsActivity.PREF_KEY_TTS_IMPORT_DICT)
 
         //val autoSetLang = mProperties.getBool(PropNames.App.TTS_USE_DOC_LANG, true)
         val autoSetLang = autoSetLangPref?.isChecked ?: true
@@ -84,6 +142,12 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                         log.debug("TTS init complete")
                         // Get a list of available TTS engines
                         obtainAvailableEngines(ttsbinder)
+                        ttsbinder.retrieveDictionarySize(object :
+                            TTSControlService.IntResultCallback {
+                            override fun onResult(result: Int) {
+                                BackgroundThread.postGUI { updateDictionarySummary(result) }
+                            }
+                        })
                     }
 
                     override fun onFailed() {
@@ -116,10 +180,12 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                                 BackgroundThread.postGUI {
                                     mLanguagePref?.entries = emptyArray
                                     mLanguagePref?.entryValues = emptyArray
-                                    mLanguagePref?.summary = requireContext().getString(R.string.invalid_value)
+                                    mLanguagePref?.summary =
+                                        requireContext().getString(R.string.invalid_value)
                                     mVoicePref?.entries = emptyArray
                                     mVoicePref?.entryValues = emptyArray
-                                    mVoicePref?.summary = requireContext().getString(R.string.invalid_value)
+                                    mVoicePref?.summary =
+                                        requireContext().getString(R.string.invalid_value)
                                 }
                             }
 
@@ -128,10 +194,12 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                                 BackgroundThread.postGUI {
                                     mLanguagePref?.entries = emptyArray
                                     mLanguagePref?.entryValues = emptyArray
-                                    mLanguagePref?.summary = requireContext().getString(R.string.invalid_value)
+                                    mLanguagePref?.summary =
+                                        requireContext().getString(R.string.invalid_value)
                                     mVoicePref?.entries = emptyArray
                                     mVoicePref?.entryValues = emptyArray
-                                    mVoicePref?.summary = requireContext().getString(R.string.invalid_value)
+                                    mVoicePref?.summary =
+                                        requireContext().getString(R.string.invalid_value)
                                 }
                             }
                         })
@@ -167,7 +235,8 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                                             BackgroundThread.postGUI {
                                                 mVoicePref?.entries = emptyArray
                                                 mVoicePref?.entryValues = emptyArray
-                                                mVoicePref?.summary = requireContext().getString(R.string.value_not_set)
+                                                mVoicePref?.summary =
+                                                    requireContext().getString(R.string.value_not_set)
                                             }
                                         }
                                     } else {
@@ -175,7 +244,8 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                                         BackgroundThread.postGUI {
                                             mVoicePref?.entries = emptyArray
                                             mVoicePref?.entryValues = emptyArray
-                                            mVoicePref?.summary = requireContext().getString(R.string.invalid_value)
+                                            mVoicePref?.summary =
+                                                requireContext().getString(R.string.invalid_value)
                                         }
                                     }
                                 }
@@ -208,6 +278,79 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                 )
             }
             return@setOnPreferenceChangeListener true
+        }
+
+        useDictPref?.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            mTTSControlServiceAccessor.runWithService(object : TTSControlServiceAccessor.Callback {
+                override fun run(ttsbinder: TTSControlBinder) {
+                    ttsbinder.setUseDictionary(enabled)
+                    ttsbinder.retrieveDictionarySize(object : TTSControlService.IntResultCallback {
+                        override fun onResult(result: Int) {
+                            BackgroundThread.postGUI { updateDictionarySummary(result) }
+                        }
+                    })
+                }
+            })
+            true
+        }
+
+        mImportDictPref?.setOnPreferenceClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                mODTImportDictLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    val mimeTypes = arrayOf("text/plain")
+                    putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
+                    type = "*/*"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                })
+            } else {
+                val dialog = MessageDialog(R.string.data_input)
+                    .setInputTextMode(R.string.please_enter_the_path_to_the_dictionary_file)
+                val sdCardPath = Environment.getExternalStorageDirectory().path
+                dialog.setInputHelperText(R.string.full_path_to_the_dictionary_file)
+                    .setInputPlaceholder("${sdCardPath}/")
+                dialog.setButton(MessageDialog.StandardButtons.Cancel)
+                dialog.setButton(MessageDialog.StandardButtons.Ok) {
+                    val dictFilePath = dialog.inputText
+                    if (!dictFilePath.isNullOrEmpty()) {
+                        log.debug("Selected dictionary path: $dictFilePath")
+                        val fileUri = Uri.fromFile(File(dictFilePath))
+                        mTTSControlServiceAccessor.runWithService(object :
+                            TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.importDictionary(
+                                    fileUri,
+                                    object : TTSControlService.BooleanResultCallback {
+                                        override fun onResult(result: Boolean) {
+                                            ttsbinder.retrieveDictionarySize(object :
+                                                TTSControlService.IntResultCallback {
+                                                override fun onResult(result: Int) {
+                                                    BackgroundThread.postGUI {
+                                                        updateDictionarySummary(result)
+                                                    }
+                                                }
+                                            })
+                                            BackgroundThread.postGUI {
+                                                val message = if (result)
+                                                    requireContext().getString(R.string.the_file_was_imported_successfully)
+                                                else
+                                                    requireContext().getString(R.string.failed_to_import_file_)
+                                                val toast = Toast.makeText(
+                                                    requireContext(),
+                                                    message,
+                                                    Toast.LENGTH_LONG
+                                                )
+                                                toast.show()
+                                            }
+                                        }
+                                    })
+                            }
+                        })
+                    }
+                }
+                dialog.showDialog(requireContext())
+            }
+            true
         }
     }
 
@@ -378,6 +521,11 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
             else
                 mVoicePref?.summary = requireContext().getString(R.string.invalid_value)
         }
+    }
+
+    private fun updateDictionarySummary(dictSize: Int) {
+        mImportDictPref?.summary =
+            requireContext().getString(R.string.tap_to_import_dictionary_with_count, dictSize)
     }
 
     companion object {

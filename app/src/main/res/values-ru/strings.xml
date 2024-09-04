@@ -400,6 +400,8 @@
     <string name="options_tts_autoset_language">Автоматически устанавливать язык TTS в соответствии с языком документа</string>
     <string name="options_tts_language">Язык</string>
     <string name="options_tts_voice">Голос</string>
+    <string name="options_tts_use_a_workaround_to_disable_processing_of_abbreviations_at_the_end_of_a_sentence">Использовать обходной путь, чтобы отключить обработку сокращений в конце предложения</string>
+    <string name="options_tts_use_dictionary">Использовать словарь замен и ударений</string>
     <string name="read_aloud">Чтение вслух</string>
     <string name="read_aloud_settings">Настройки чтения вслух</string>
     <string name="value_not_set">Не установлено</string>
@@ -429,4 +431,12 @@
     <string name="the_archive_with_log_files_was_saved_to_file__s">Архив с файлами журнала был сохранён в файл \"%s\"</string>
     <string name="failed_to_save_archive_with_log_files_">Не удалось сохранить архив с файлами журнала!</string>
     <string name="on_the_next_screen_select_the_directory_where_you_want_to_save_the_logs">На следующем экране выберите каталог где нужно сохранить логи программы</string>
+    <string name="title_word_processing">Обработка текста</string>
+    <string name="import_dictionary">Импорт словаря</string>
+    <string name="tap_to_import_dictionary">Нажмите, чтобы импортировать словарь</string>
+    <string name="tap_to_import_dictionary_with_count">Нажмите, чтобы импортировать словарь (%d элемент(а,ов))</string>
+    <string name="the_file_was_imported_successfully">Файл успешно импортирован</string>
+    <string name="failed_to_import_file_">Не удалось импортировать файл!</string>
+    <string name="please_enter_the_path_to_the_dictionary_file">Пожалуйста введите путь к файлу словаря</string>
+    <string name="full_path_to_the_dictionary_file">Полный путь к файлу словаря</string>
 </resources>

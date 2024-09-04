@@ -29,4 +29,29 @@
         app:key="pref_tts_voice"
         app:title="@string/options_tts_voice"
         app:useSimpleSummaryProvider="false" />
+
+    <PreferenceCategory
+        app:key="category_postprocessing"
+        app:title="@string/title_word_processing">
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            app:key="pref_tts_sentence_end_workaround"
+            app:singleLineTitle="false"
+            app:title="@string/options_tts_use_a_workaround_to_disable_processing_of_abbreviations_at_the_end_of_a_sentence" />
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            app:key="pref_tts_use_dictionary"
+            app:singleLineTitle="false"
+            app:title="@string/options_tts_use_dictionary" />
+
+        <Preference
+            app:iconSpaceReserved="false"
+            app:key="pref_tts_import_dict"
+            app:singleLineTitle="false"
+            app:summary="@string/tap_to_import_dictionary"
+            app:title="@string/import_dictionary" />
+
+    </PreferenceCategory>
 </PreferenceScreen>

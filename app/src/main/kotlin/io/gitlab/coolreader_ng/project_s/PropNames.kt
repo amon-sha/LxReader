@@ -156,6 +156,9 @@ object PropNames {
         const val TTS_GOOGLE_END_OF_SENTENCE_ABBR =
             "app.tts.google.end-of-sentence-abbreviation.workaround"
 
+        // use the dictionary of substitutions and stresses
+        const val TTS_USE_DICTIONARY = "app.tts.use.dictionary"
+
         // Average animation frame generation time
         const val VIEW_ANIM_DURATION = "app.view.anim.duration"
 

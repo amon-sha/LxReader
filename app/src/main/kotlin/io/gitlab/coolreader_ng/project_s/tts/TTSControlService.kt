@@ -48,6 +48,7 @@ import android.media.MediaMetadata
 import android.media.MediaPlayer
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -69,6 +70,14 @@ import io.gitlab.coolreader_ng.project_s.ReaderEngineObjectsAccessor
 import io.gitlab.coolreader_ng.project_s.SRLog.Companion.create
 import io.gitlab.coolreader_ng.project_s.Utils
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import java.io.BufferedReader
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 import java.util.Locale
 import java.util.Timer
 import java.util.TimerTask
@@ -104,6 +113,9 @@ class TTSControlService : AbstractService("tts") {
     private var mCoverBitmap: Bitmap? = null
     private var mTTSParamsBundle: Bundle? = null // for API21+
     private var mTTSParamsMap: HashMap<String, String>? = null // for API<21
+    private var mUseEndOfSentenceWorkaround = false
+    private var mUseDictionary = false
+    private val mReplaceDictionary = HashMap<String, String>()
     private var mLocale: Locale? = null
     private var mVoice: Voice? = null
     private var mOnUtteranceStopOnce: Runnable? = null
@@ -648,6 +660,10 @@ class TTSControlService : AbstractService("tts") {
         fun onResult(current: Int, max: Int)
     }
 
+    interface IntResultCallback {
+        fun onResult(result: Int)
+    }
+
     interface FloatResultCallback {
         fun onResult(result: Float)
     }
@@ -1181,7 +1197,7 @@ class TTSControlService : AbstractService("tts") {
     fun say(utterance: String?, callback: BooleanResultCallback?, handler: Handler?) {
         postTask(object : AbstractTask("say") {
             override fun work() {
-                mCurrentUtterance = utterance
+                mCurrentUtterance = preprocessUtterance(utterance)
                 var result: Boolean
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
                     mMediaSessionCallback?.onPlay()
@@ -1365,6 +1381,87 @@ class TTSControlService : AbstractService("tts") {
 
     fun setStatusListener(listener: OnTTSStatusListener?) {
         mStatusListener = listener
+    }
+
+    fun retrieveUseEndOfSentenceWorkaround(callback: BooleanResultCallback, handler: Handler?) {
+        postTask(object : AbstractTask("retrieveUseEndOfSentenceWorkaround") {
+            override fun work() {
+                val result = mUseEndOfSentenceWorkaround
+                sendTask(handler) { callback.onResult(result) }
+            }
+        })
+    }
+
+    fun setUseEndOfSentenceWorkaround(value: Boolean) {
+        postTask(object : AbstractTask("setUseEndOfSentenceWorkaround") {
+            override fun work() {
+                mUseEndOfSentenceWorkaround = value
+            }
+        })
+    }
+
+    fun retrieveUseDictionary(callback: BooleanResultCallback, handler: Handler?) {
+        postTask(object : AbstractTask("retrieveUseDictionary") {
+            override fun work() {
+                val result = mUseDictionary
+                sendTask(handler) { callback.onResult(result) }
+            }
+        })
+    }
+
+    fun retrieveDictionarySize(callback: IntResultCallback, handler: Handler?) {
+        postTask(object : AbstractTask("retrieveDictionarySize") {
+            override fun work() {
+                val result = mReplaceDictionary.size
+                sendTask(handler) { callback.onResult(result) }
+            }
+        })
+    }
+
+    fun setUseDictionary(value: Boolean) {
+        postTask(object : AbstractTask("setUseDictionary") {
+            override fun work() {
+                mUseDictionary = value
+                if (mUseDictionary)
+                    loadDictionary()
+                else
+                    clearDictionary()
+            }
+        })
+    }
+
+    fun setDictionary(
+        dictionary: HashMap<String, String>,
+        callback: BooleanResultCallback?,
+        handler: Handler?
+    ) {
+        postTask(object : AbstractTask("setDictionary") {
+            override fun work() {
+                mReplaceDictionary.clear()
+                mReplaceDictionary.putAll(dictionary)
+                val result = saveDictionary()
+                if (null != callback)
+                    sendTask(handler) { callback.onResult(result) }
+            }
+        })
+    }
+
+    fun importDictionary(uri: Uri, callback: BooleanResultCallback?, handler: Handler?) {
+        postTask(object : AbstractTask("importDictionary") {
+            override fun work() {
+                var result = false
+                val dictionary = importTTSDictionary(uri)
+                dictionary?.let {
+                    if (it.isNotEmpty()) {
+                        mReplaceDictionary.clear()
+                        mReplaceDictionary.putAll(it)
+                        result = saveDictionary()
+                    }
+                }
+                if (null != callback)
+                    sendTask(handler) { callback.onResult(result) }
+            }
+        })
     }
 
     // private helper functions
@@ -1728,6 +1825,283 @@ class TTSControlService : AbstractService("tts") {
                 audioManager.abandonAudioFocus(mAudioFocusChangeListener)
             }
         }
+    }
+
+    private fun loadDictionary() {
+        // Load dictionary from file
+        var res = false
+        try {
+            val ttsDir = File(filesDir, "tts")
+            val ttsDictFile = File(ttsDir, "dictionary.map")
+            val inputStream = FileInputStream(ttsDictFile)
+            val objectInputStream = ObjectInputStream(inputStream)
+            val map = objectInputStream.readObject()
+            if (map is HashMap<*, *>) {
+                mReplaceDictionary.clear()
+                mReplaceDictionary.putAll(map as Map<out String, String>)
+            }
+            objectInputStream.close()
+            inputStream.close()
+            res = true
+        } catch (e: Exception) {
+            log.error("Failed to load tts dictionary: $e")
+        }
+        // Output to log dictionary statistics
+        if (res) {
+            log.debug("Successfully loaded tts dictionary file: ${mReplaceDictionary.size} items found.")
+        }
+    }
+
+    private fun saveDictionary(): Boolean {
+        var res = false
+        try {
+            val ttsDir = File(filesDir, "tts")
+            val ttsDictFile = File(ttsDir, "dictionary.map")
+            val outputStream = FileOutputStream(ttsDictFile)
+            val objectOutputStream = ObjectOutputStream(outputStream)
+            objectOutputStream.writeObject(mReplaceDictionary)
+            objectOutputStream.close()
+            outputStream.close()
+            res = true
+        } catch (e: Exception) {
+            log.error("Failed to save tts dictionary: $e")
+        }
+        if (res)
+            log.info("Successfully saved tts dictionary")
+        return res
+    }
+
+    private fun clearDictionary() {
+        mReplaceDictionary.clear()
+    }
+
+    private val IntRange.length
+        get() = last - first + 1
+
+    private fun preprocessUtterance(utterance: String?): String {
+        var newUtterance = utterance ?: return ""
+        if (mUseDictionary) {
+            val savedStr = newUtterance
+            newUtterance = replaceFromDictionary(newUtterance, mReplaceDictionary)
+            if (savedStr != newUtterance)
+                log.debug("utterance changed: \"${savedStr}\" -> \"${newUtterance}\"")
+        }
+        if (mUseEndOfSentenceWorkaround) {
+            // Add space before last char if it's dot.
+            val len = newUtterance.length
+            if (len > 1) {
+                if (newUtterance[len - 1] == '.') {
+                    newUtterance = newUtterance.substring(0, len - 1)
+                    newUtterance += " ."
+                }
+            }
+        }
+        return newUtterance
+    }
+
+    private fun replaceFromDictionary(utterance: String, dict: HashMap<String, String>): String {
+        val allowedSearchRanges = ArrayList<IntRange>()
+        var newUtterance = utterance
+        allowedSearchRanges.add(IntRange(0, newUtterance.length - 1))
+        var replaced: Boolean
+        var repeat: Boolean
+        var offset: Int
+        var updateIdx: Int
+        for ((key, value) in dict) {
+            var ri = 0
+            while (ri < allowedSearchRanges.size) {
+                replaced = false
+                offset = 0
+                updateIdx = 0
+                repeat = false
+                val range = allowedSearchRanges[ri]
+                if (key.length > 1 && '^' == key[0]) {
+                    val mKey = key.substring(1)
+                    if (0 == range.first) {
+                        if ((range.length >= mKey.length)) {
+                            if (newUtterance.startsWith(mKey)) {
+                                newUtterance = value + newUtterance.substring(mKey.length)
+                                allowedSearchRanges.removeAt(ri)
+                                allowedSearchRanges.add(ri, IntRange(value.length, range.last))
+                                replaced = true
+                                offset = value.length - mKey.length
+                                updateIdx = ri + 1
+                            }
+                        }
+                    }
+                } else {
+                    if (range.length >= key.length) {
+                        val idx = newUtterance.indexOf(key, range.first)
+                        if (idx >= 0 && idx + key.length - 1 <= range.last) {
+                            val before = newUtterance.substring(0, idx)
+                            val after = newUtterance.substring(idx + key.length)
+                            newUtterance = before + value + after
+                            allowedSearchRanges.removeAt(ri)
+                            var insIdx = ri
+                            if (idx > range.first) {
+                                allowedSearchRanges.add(insIdx, IntRange(range.first, idx - 1))
+                                insIdx++
+                            } else {
+                                repeat = true
+                            }
+                            val r = IntRange(
+                                idx + value.length,
+                                range.last + (value.length - key.length)
+                            )
+                            if (r.length > 0)
+                                allowedSearchRanges.add(insIdx, r)
+                            replaced = true
+                            offset = value.length - key.length
+                            updateIdx = insIdx + 1
+                        }
+                    }
+                }
+                // update ranges after ri
+                if (replaced) {
+                    for (j in updateIdx..<allowedSearchRanges.size) {
+                        val r = allowedSearchRanges[j]
+                        allowedSearchRanges[j] = IntRange(r.first + offset, r.last + offset)
+                    }
+                }
+                if (!repeat)
+                    ri++
+            }
+        }
+        return newUtterance
+    }
+
+    fun importTTSDictionary(uri: Uri): HashMap<String, String>? {
+        var inputStream: InputStream? = null
+        try {
+            inputStream = contentResolver.openInputStream(uri)
+            val reader = BufferedReader(InputStreamReader(inputStream))
+            var line: String? = reader.readLine()
+            val dict = HashMap<String, String>()
+            while (!line.isNullOrEmpty()) {
+                val pair = splitTTSDictLine(line)
+                pair?.let {
+                    if (it.first.isNotEmpty() && it.second.isNotEmpty()) {
+                        if (!dict.contains(it.first)) {
+                            dict[it.first] = it.second
+                        } else {
+                            log.debug("duplicate dictionary item found: $it")
+                        }
+                    }
+                }
+                line = reader.readLine()
+            }
+            return dict
+        } catch (e: Exception) {
+            log.error("$e")
+        } finally {
+            inputStream?.close()
+        }
+        return null
+    }
+
+    private fun splitTTSDictLine(line: String): Pair<String, String>? {
+        // Split string to pair like this:
+        //  first second -> { "first", "second" }
+        //  first "second" -> { "first", "second" }
+        //  "first" second -> { "first", "second" }
+        //  "first" "second" -> { "first", "second" }
+        //  ^"first" "second" -> { "^first", "second" }
+        var key = ""
+        var value = ""
+        var state = 0
+        var haveErrors = false
+        // 0 -> initial state
+        // 1 -> adding to key
+        // 2 -> delimiter between key and value
+        // 3 -> adding to value
+        // 4 -> end parsing
+        var keyInQuotes = false
+        var valueInQuotes = false
+        for (i in line.indices) {
+            val c = line[i]
+            when (state) {
+                0 -> {
+                    if (0xFEFF.toChar() == c) {
+                        // Just skip it
+                    } else if ('^' == c && key.isEmpty()) {
+                        key += c
+                    } else if ('"' == c) {
+                        state = 1
+                        keyInQuotes = true
+                    } else if (!c.isWhitespace()) {
+                        state = 1
+                        keyInQuotes = false
+                        key += c
+                    }
+                }
+
+                1 -> {
+                    if (keyInQuotes) {
+                        if (c != '"')
+                            key += c
+                        else
+                            state = 2
+                    } else {
+                        if (!c.isWhitespace())
+                            key += c
+                        else
+                            state = 2
+                    }
+                }
+
+                2 -> {
+                    if (c.isWhitespace()) {
+                        // Just skip it
+                    } else if ('"' == c) {
+                        valueInQuotes = true
+                        state = 3
+                    } else {
+                        valueInQuotes = false
+                        value += c
+                        state = 3
+                    }
+                }
+
+                3 -> {
+                    if (valueInQuotes) {
+                        if (c != '"')
+                            value += c
+                        else
+                            state = 4
+                    } else {
+                        if ('"' == c) {
+                            haveErrors = true
+                            state = 4
+                        }
+                        if (!c.isWhitespace())
+                            value += c
+                        else
+                            state = 4
+                    }
+                }
+
+                4 -> {
+                    break
+                }
+
+                else -> {
+                    break
+                }
+            }
+            if (haveErrors)
+                break
+        }
+        if (3 == state && !valueInQuotes)
+            state = 4
+        if (4 != state)
+            haveErrors = true
+        if (haveErrors) {
+            log.error("Broken dictionary line: $line")
+        } else {
+            if (key.isNotEmpty() && value.isNotEmpty())
+                return Pair(key, value)
+        }
+        return null
     }
 
     companion object {

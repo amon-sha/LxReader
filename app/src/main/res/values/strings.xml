@@ -419,6 +419,8 @@
     <string name="options_tts_autoset_language">Auto set TTS language by the language of the document</string>
     <string name="options_tts_language">Language</string>
     <string name="options_tts_voice">Voice</string>
+    <string name="options_tts_use_a_workaround_to_disable_processing_of_abbreviations_at_the_end_of_a_sentence">Use a workaround to disable processing of abbreviations at the end of a sentence</string>
+    <string name="options_tts_use_dictionary">Use the dictionary of substitutions and accents</string>
     <string name="read_aloud">Read Aloud</string>
     <string name="read_aloud_settings">Read Aloud Settings</string>
     <string name="value_not_set">Not set</string>
@@ -448,4 +450,12 @@
     <string name="the_archive_with_log_files_was_saved_to_file__s">The archive with log files was saved to file \"%s\"</string>
     <string name="failed_to_save_archive_with_log_files_">Failed to save archive with log files!</string>
     <string name="on_the_next_screen_select_the_directory_where_you_want_to_save_the_logs">On the next screen, select the directory where you want to save the logs</string>
+    <string name="title_word_processing">Word processing</string>
+    <string name="import_dictionary">Import dictionary</string>
+    <string name="tap_to_import_dictionary">Tap to import dictionary</string>
+    <string name="tap_to_import_dictionary_with_count">Tap to import dictionary (%d items(s))</string>
+    <string name="the_file_was_imported_successfully">The file was imported successfully</string>
+    <string name="failed_to_import_file_">Failed to import file!</string>
+    <string name="please_enter_the_path_to_the_dictionary_file">Please enter the path to the dictionary file</string>
+    <string name="full_path_to_the_dictionary_file">Full path to the dictionary file</string>
 </resources>

@@ -482,6 +482,11 @@ class SettingsActivity : AppCompatActivity(),
                     properties.getProperty(PropNames.App.TTS_FORCE_LANGUAGE, "")
 
                 PREF_KEY_TTS_VOICE -> res = properties.getProperty(PropNames.App.TTS_VOICE, "")
+                PREF_KEY_TTS_END_SENTENCE_WORKAROUND -> res =
+                    properties.getProperty(PropNames.App.TTS_GOOGLE_END_OF_SENTENCE_ABBR, "")
+
+                PREF_KEY_TTS_USE_DICTIONARY -> res =
+                    properties.getProperty(PropNames.App.TTS_USE_DICTIONARY, "")
 
                 // TODO: other prefs
                 else -> res = ""
@@ -851,15 +856,16 @@ class SettingsActivity : AppCompatActivity(),
                     list.add(Pair(PropNames.App.DICTIONARY, value))
 
                 PREF_KEY_TTS_ENGINE -> list.add(Pair(PropNames.App.TTS_ENGINE, value))
-                PREF_KEY_TTS_AUTOSET_LANGUAGE -> list.add(
-                    Pair(
-                        PropNames.App.TTS_USE_DOC_LANG,
-                        value
-                    )
-                )
+                PREF_KEY_TTS_AUTOSET_LANGUAGE ->
+                    list.add(Pair(PropNames.App.TTS_USE_DOC_LANG, value))
 
                 PREF_KEY_TTS_LANGUAGE -> list.add(Pair(PropNames.App.TTS_FORCE_LANGUAGE, value))
                 PREF_KEY_TTS_VOICE -> list.add(Pair(PropNames.App.TTS_VOICE, value))
+                PREF_KEY_TTS_END_SENTENCE_WORKAROUND ->
+                    list.add(Pair(PropNames.App.TTS_GOOGLE_END_OF_SENTENCE_ABBR, value))
+
+                PREF_KEY_TTS_USE_DICTIONARY ->
+                    list.add(Pair(PropNames.App.TTS_USE_DICTIONARY, value))
 
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
@@ -1248,5 +1254,8 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TTS_AUTOSET_LANGUAGE = "pref_tts_autoset_language"
         const val PREF_KEY_TTS_LANGUAGE = "pref_tts_language"
         const val PREF_KEY_TTS_VOICE = "pref_tts_voice"
+        const val PREF_KEY_TTS_END_SENTENCE_WORKAROUND = "pref_tts_sentence_end_workaround"
+        const val PREF_KEY_TTS_USE_DICTIONARY = "pref_tts_use_dictionary"
+        const val PREF_KEY_TTS_IMPORT_DICT = "pref_tts_import_dict"
     }
 }

@@ -300,6 +300,8 @@ class ReaderView : SurfaceView, Recyclable {
     private var mTTSUseDocLang = true
     private var mTTSSpeechRate = 1f
     private var mTTSSpeechRateIdx = 23
+    private var mTTSUseEndOfSentenceWorkaround = false
+    private var mTTSUseDictionary = false
     private var mTTSState = TTSControlService.State.STOPPED
     private var mTTSVolume = 0
     private var mTTSMaxVolume = 100
@@ -2608,6 +2610,29 @@ class ReaderView : SurfaceView, Recyclable {
             PropNames.App.TTS_USE_DOC_LANG -> mTTSUseDocLang = Utils.parseBool(value)
             PropNames.App.TTS_FORCE_LANGUAGE -> mTTSForceLang = value
             PropNames.App.TTS_VOICE -> mTTSVoice = value
+            PropNames.App.TTS_GOOGLE_END_OF_SENTENCE_ABBR -> {
+                mTTSUseEndOfSentenceWorkaround = Utils.parseBool(value)
+                if (mTTSIsActive) {
+                    mTTSControlServiceAccessor?.runWithService(object :
+                        TTSControlServiceAccessor.Callback {
+                        override fun run(ttsbinder: TTSControlBinder) {
+                            ttsbinder.setUseEndOfSentenceWorkaround(mTTSUseEndOfSentenceWorkaround)
+                        }
+                    })
+                }
+            }
+
+            PropNames.App.TTS_USE_DICTIONARY -> {
+                mTTSUseDictionary = Utils.parseBool(value)
+                if (mTTSIsActive) {
+                    mTTSControlServiceAccessor?.runWithService(object :
+                        TTSControlServiceAccessor.Callback {
+                        override fun run(ttsbinder: TTSControlBinder) {
+                            ttsbinder.setUseDictionary(mTTSUseDictionary)
+                        }
+                    })
+                }
+            }
 
             PropNames.App.TTS_SPEED -> {
                 mTTSSpeechRate = Utils.parseFloat(value, 1.0f, 0.3f, 3.5f)
@@ -4339,8 +4364,9 @@ class ReaderView : SurfaceView, Recyclable {
                                 }
                             }
                         }
-                        setupTTSVoice()
                         ttsbinder.setStatusListener(mTTSStatusListener)
+                        ttsbinder.setUseEndOfSentenceWorkaround(mTTSUseEndOfSentenceWorkaround)
+                        ttsbinder.setUseDictionary(mTTSUseDictionary)
                         ttsbinder.setSpeechRate(mTTSSpeechRate, null)
                         ttsbinder.retrieveVolume(
                             object : TTSControlService.VolumeResultCallback {
@@ -4355,6 +4381,7 @@ class ReaderView : SurfaceView, Recyclable {
                                     )
                                 }
                             })
+                        setupTTSVoice()
                     }
 
                     override fun onFailed() {
