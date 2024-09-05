@@ -1450,7 +1450,7 @@ class TTSControlService : AbstractService("tts") {
         postTask(object : AbstractTask("importDictionary") {
             override fun work() {
                 var result = false
-                val dictionary = importTTSDictionary(uri)
+                val dictionary = importDictionary_impl(uri)
                 dictionary?.let {
                     if (it.isNotEmpty()) {
                         mReplaceDictionary.clear()
@@ -1970,11 +1970,14 @@ class TTSControlService : AbstractService("tts") {
         return newUtterance
     }
 
-    fun importTTSDictionary(uri: Uri): HashMap<String, String>? {
+    private fun importDictionary_impl(uri: Uri): HashMap<String, String>? {
         var inputStream: InputStream? = null
+        var inputStreamReader: InputStreamReader? = null
+        var reader: BufferedReader? = null
         try {
             inputStream = contentResolver.openInputStream(uri)
-            val reader = BufferedReader(InputStreamReader(inputStream))
+            inputStreamReader = InputStreamReader(inputStream)
+            reader = BufferedReader(inputStreamReader)
             var line: String? = reader.readLine()
             val dict = HashMap<String, String>()
             while (!line.isNullOrEmpty()) {
@@ -1992,8 +1995,10 @@ class TTSControlService : AbstractService("tts") {
             }
             return dict
         } catch (e: Exception) {
-            log.error("$e")
+            log.error("Failed to import dictionary: $e")
         } finally {
+            reader?.close()
+            inputStreamReader?.close()
             inputStream?.close()
         }
         return null
