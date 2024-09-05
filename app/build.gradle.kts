@@ -29,7 +29,7 @@ android {
             )
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/../build-android/image").canonicalPath
+                    val creCommonPath = file("${rootDir}/native-libs/image").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
                 }
@@ -42,7 +42,7 @@ android {
             isDebuggable = true
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/../build-android/image-debug").canonicalPath
+                    val creCommonPath = file("${rootDir}/native-libs/image-debug").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Debug"
                 }
@@ -60,7 +60,7 @@ android {
             )
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/../build-android/image-relwithdebinfo").canonicalPath
+                    val creCommonPath = file("${rootDir}/native-libs/image-relwithdebinfo").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
                 }

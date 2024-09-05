@@ -1,0 +1,13 @@
+/debug-*
+/release-*
+/relwithdebinfo-*
+/image
+/image-debug
+/image-relwithdebinfo
+/make.conf
+/tmp
+*.log
+*.diff
+*.patch
+*.bak
+.DS_*

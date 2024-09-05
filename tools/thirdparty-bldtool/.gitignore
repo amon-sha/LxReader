@@ -1,0 +1,9 @@
+/sources
+/tmp
+/prefix*
+/make.conf
+*.log
+*.diff
+/*.patch
+*.bak
+.DS_*
