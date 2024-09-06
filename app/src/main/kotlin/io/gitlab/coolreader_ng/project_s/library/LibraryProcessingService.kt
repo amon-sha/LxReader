@@ -434,7 +434,6 @@ class LibraryProcessingService : AbstractService("library") {
                 var enumRes = false
                 try {
                     val docf = DocumentFile.fromFile(dir)
-                    files.add(docf)
                     enumRes = enumFilesInFolderUri(docf, files)
                 } catch (e: Exception) {
                     log.error("Failed to create DocumentFile instance: $e")
