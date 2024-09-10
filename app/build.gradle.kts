@@ -7,6 +7,19 @@ android {
     namespace = "io.gitlab.coolreader_ng.project_s"
     compileSdk = 34
 
+    // Use stable version of the cregine_ng library or not
+    val crengine_ng_use_stable = true
+
+    // Path to binary files of the stable crengine-ng (which are built using scripts in ${topsrc}/tools/)
+    val crengine_ng_stable_bin_base_path = "${rootDir}/native-libs"
+    // Path to binary files of the current/unstable crengine-ng (which are built externally)
+    val crengine_ng_git_bin_base_path = "${rootDir}/../build-android"
+
+    val crengine_ng_bin_base_path = if (crengine_ng_use_stable)
+        crengine_ng_stable_bin_base_path
+    else
+        crengine_ng_git_bin_base_path
+
     defaultConfig {
         applicationId = "io.gitlab.coolreader_ng.lxreader"
         minSdk = 16
@@ -29,7 +42,7 @@ android {
             )
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/native-libs/image").canonicalPath
+                    val creCommonPath = file("${crengine_ng_bin_base_path}/image").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
                 }
@@ -42,7 +55,8 @@ android {
             isDebuggable = true
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/native-libs/image-debug").canonicalPath
+                    val creCommonPath =
+                        file("${crengine_ng_bin_base_path}/image-debug").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Debug"
                 }
@@ -60,7 +74,8 @@ android {
             )
             externalNativeBuild {
                 cmake {
-                    val creCommonPath = file("${rootDir}/native-libs/image-relwithdebinfo").canonicalPath
+                    val creCommonPath =
+                        file("${crengine_ng_bin_base_path}/image-relwithdebinfo").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
                 }
