@@ -90,6 +90,7 @@ import java.util.TimerTask
  * It also adds TTS control buttons to the notification area and lock screen.
  * It also declare media session and control audio focus.
  */
+@Suppress("NOTHING_TO_INLINE")
 class TTSControlService : AbstractService("tts") {
 
     enum class State {
@@ -1900,75 +1901,107 @@ class TTSControlService : AbstractService("tts") {
     }
 
     private fun replaceFromDictionary(utterance: String, dict: HashMap<String, String>): String {
+        // Replace algorithm with exclusion of previously replaced fragments, optimized
+        // The library search function is used
+        // First find all the fragments, then replace them from the last to the first
+        val searchResults = ArrayList<Pair<Int, String>>()
         val allowedSearchRanges = ArrayList<IntRange>()
-        var newUtterance = utterance
-        allowedSearchRanges.add(IntRange(0, newUtterance.length - 1))
-        var replaced: Boolean
+        allowedSearchRanges.add(IntRange(0, utterance.length - 1))
         var repeat: Boolean
-        var offset: Int
-        var updateIdx: Int
-        for ((key, value) in dict) {
+        for ((key, _) in dict) {
             var ri = 0
             while (ri < allowedSearchRanges.size) {
-                replaced = false
-                offset = 0
-                updateIdx = 0
                 repeat = false
                 val range = allowedSearchRanges[ri]
                 if (key.length > 1 && '^' == key[0]) {
-                    val mKey = key.substring(1)
+                    val key1 = key.substring(1)
                     if (0 == range.first) {
-                        if ((range.length >= mKey.length)) {
-                            if (newUtterance.startsWith(mKey)) {
-                                newUtterance = value + newUtterance.substring(mKey.length)
+                        if ((range.length >= key1.length)) {
+                            if (utterance.startsWith(key1)) {
+                                searchResults.add(Pair(0, key))
                                 allowedSearchRanges.removeAt(ri)
-                                allowedSearchRanges.add(ri, IntRange(value.length, range.last))
-                                replaced = true
-                                offset = value.length - mKey.length
-                                updateIdx = ri + 1
+                                // Add to allowed ranges list spaces around replaced fragment
+                                var spacesEnd = 0
+                                while (spacesEnd < key1.length && key1[key1.length - spacesEnd - 1].isWhitespace())
+                                    spacesEnd++
+                                val r = IntRange(key1.length - spacesEnd, range.last)
+                                if (r.length > 0)
+                                    allowedSearchRanges.add(ri, r)
                             }
                         }
                     }
                 } else {
                     if (range.length >= key.length) {
-                        val idx = newUtterance.indexOf(key, range.first)
-                        if (idx >= 0 && idx + key.length - 1 <= range.last) {
-                            val before = newUtterance.substring(0, idx)
-                            val after = newUtterance.substring(idx + key.length)
-                            newUtterance = before + value + after
+                        val idx = utterance.indexOfInRange(key, range)
+                        if (idx >= 0) {
+                            searchResults.add(Pair(idx, key))
                             allowedSearchRanges.removeAt(ri)
+                            // Add to allowed ranges list spaces around replaced fragment
+                            var spacesStart = 0
+                            while (spacesStart < key.length && key[spacesStart].isWhitespace())
+                                spacesStart++
+                            var spacesEnd = 0
+                            while (spacesEnd < key.length && key[key.length - spacesEnd - 1].isWhitespace())
+                                spacesEnd++
                             var insIdx = ri
                             if (idx > range.first) {
-                                allowedSearchRanges.add(insIdx, IntRange(range.first, idx - 1))
+                                allowedSearchRanges.add(
+                                    insIdx,
+                                    IntRange(range.first, idx - 1 + spacesStart)
+                                )
                                 insIdx++
                             } else {
                                 repeat = true
                             }
-                            val r = IntRange(
-                                idx + value.length,
-                                range.last + (value.length - key.length)
-                            )
+                            val r = IntRange(idx + key.length - spacesEnd, range.last)
                             if (r.length > 0)
                                 allowedSearchRanges.add(insIdx, r)
-                            replaced = true
-                            offset = value.length - key.length
-                            updateIdx = insIdx + 1
                         }
-                    }
-                }
-                // update ranges after ri
-                if (replaced) {
-                    for (j in updateIdx..<allowedSearchRanges.size) {
-                        val r = allowedSearchRanges[j]
-                        allowedSearchRanges[j] = IntRange(r.first + offset, r.last + offset)
                     }
                 }
                 if (!repeat)
                     ri++
             }
         }
-        return newUtterance
+        searchResults.sortBy { it.first }
+        val stringBuilder = StringBuilder()
+        var i = searchResults.size - 1
+        var head = utterance
+        while (i >= 0) {
+            val pair = searchResults[i]
+            val idx = pair.first
+            var key = pair.second
+            // value can't be null here
+            val value = dict[key]
+            if (null != value) {
+                if (key.isNotEmpty() && key.startsWith('^'))
+                    key = key.substring(1)
+                val tailLength = head.length - idx - key.length
+                if (tailLength > 0) {
+                    stringBuilder.prepend(head.takeLast(tailLength))
+                } else {
+                    // Remove overlapping spaces
+                    stringBuilder.delete(0, 0 - tailLength)
+                }
+                stringBuilder.prepend(value)
+            }
+            head = head.take(idx)
+            i--
+        }
+        if (head.isNotEmpty())
+            stringBuilder.prepend(head)
+        return stringBuilder.toString()
     }
+
+    // throws IndexOutOfBoundsException
+    private inline fun String.indexOfInRange(str: String, range: IntRange): Int {
+        val idx = substring(range).indexOf(str)
+        if (idx >= 0)
+            return range.first + idx
+        return -1
+    }
+
+    private inline fun StringBuilder.prepend(str: String): StringBuilder = this.insert(0, str)
 
     private fun importDictionary_impl(uri: Uri): HashMap<String, String>? {
         var inputStream: InputStream? = null
