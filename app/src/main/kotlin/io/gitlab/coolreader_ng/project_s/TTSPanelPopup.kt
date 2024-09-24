@@ -198,12 +198,19 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
         }
 
         val panel = contentView.findViewById<View>(R.id.panel)
+        val panelPaddingLeft = panel.paddingLeft
+        val panelPaddingRight = panel.paddingRight
+        val panelPaddingBottom = panel.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(panel) { v, windowInsets ->
             val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
             )
-            v.updatePadding(left = insets.left, bottom = insets.bottom, right = insets.right)
+            v.updatePadding(
+                left = insets.left + panelPaddingLeft,
+                right = insets.right + panelPaddingRight,
+                bottom = insets.bottom + panelPaddingBottom
+            )
             // Return CONSUMED if you don't want want the window insets to keep passing
             // down to descendant views.
             WindowInsetsCompat.CONSUMED
