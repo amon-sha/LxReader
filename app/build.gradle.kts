@@ -104,6 +104,12 @@ android {
             versionNameSuffix = " (gplay)"
             buildConfigField("boolean", "ENABLE_INT_FM", "false")
         }
+        create("fdroid") {
+            dimension = "market"
+            applicationIdSuffix = ".fdroid"
+            versionNameSuffix = " (fdroid)"
+            buildConfigField("boolean", "ENABLE_INT_FM", "true")
+        }
     }
 
     externalNativeBuild {
