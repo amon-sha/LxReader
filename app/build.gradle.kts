@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.application") version "8.6.0"
+    id("com.android.application") version "8.6.1"
     id("org.jetbrains.kotlin.android") version "1.9.22"
 }
 
@@ -7,7 +7,7 @@ android {
     namespace = "io.gitlab.coolreader_ng.project_s"
     compileSdk = 34
 
-    // Use stable version of the cregine_ng library or not
+    // Use stable version of the cregine-ng library or not
     val crengine_ng_use_stable = true
 
     // Path to binary files of the stable crengine-ng (which are built using scripts in ${topsrc}/tools/)
