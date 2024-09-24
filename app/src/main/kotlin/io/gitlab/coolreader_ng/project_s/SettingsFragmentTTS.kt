@@ -142,6 +142,7 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                         log.debug("TTS init complete")
                         // Get a list of available TTS engines
                         obtainAvailableEngines(ttsbinder)
+                        ttsbinder.setUseDictionary(true == useDictPref?.isEnabled)
                         ttsbinder.retrieveDictionarySize(object :
                             TTSControlService.IntResultCallback {
                             override fun onResult(result: Int) {
