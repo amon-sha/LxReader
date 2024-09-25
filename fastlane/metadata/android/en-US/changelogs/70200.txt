@@ -1,0 +1,2 @@
+Implemented display content edge-to-edge (including support for displays with cutouts).
+Bug fixes.

@@ -1,0 +1,2 @@
+For TTS, the ability to use a dictionary of substitutions and accents has been added.
+Bug fixes.
