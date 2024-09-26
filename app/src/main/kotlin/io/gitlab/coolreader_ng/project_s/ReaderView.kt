@@ -3553,9 +3553,15 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
+    @SuppressLint("GestureBackNavigation")
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (null == event)
             return false
+        if (KeyEvent.KEYCODE_BACK == keyCode) {
+            // We should not intercept KeyEvent.KEYCODE_BACK events
+            // Just skip this, it processed by activity's onBackPressedDispatcher
+            return super.onKeyUp(keyCode, event)
+        }
         activityControl?.onUserActivity()
         mImageViewer?.let { return it.onKeyDown(keyCode, event) }
         if (haveAnyOpenPopups)
@@ -3573,9 +3579,15 @@ class ReaderView : SurfaceView, Recyclable {
         return super.onKeyDown(keyCode, event)
     }
 
+    @SuppressLint("GestureBackNavigation")
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (null == event)
             return false
+        if (KeyEvent.KEYCODE_BACK == keyCode) {
+            // We should not intercept KeyEvent.KEYCODE_BACK events
+            // Just skip this, it processed by activity's onBackPressedDispatcher
+            return super.onKeyUp(keyCode, event)
+        }
         mImageViewer?.let { return it.onKeyUp(keyCode, event) }
         if (haveAnyOpenPopups)
             return false
