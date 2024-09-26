@@ -724,7 +724,13 @@ class ReaderActivity : AppCompatActivity() {
                             override fun onResult(result: String) {
                                 if (result.isNotEmpty()) {
                                     binder.unsetCurrentBook()
-                                    loadDocument(result)
+                                    loadDocument(result, errorRunnable = {
+                                        // Show reading menu
+                                        mReaderView?.processReaderAction(ReaderActionRegistry.READER_MENU)
+                                    })
+                                } else {
+                                    // Show reading menu
+                                    mReaderView?.processReaderAction(ReaderActionRegistry.READER_MENU)
                                 }
                             }
                         })
@@ -961,12 +967,14 @@ class ReaderActivity : AppCompatActivity() {
             val message = getString(R.string.file_not_found, fileName)
             val dialog = MessageDialog(R.string.error).setMessage(message)
             dialog.showDialog(this)
+            errorRunnable?.run()
         } else {
             if (file.canRead()) {
                 mReaderView?.loadDocument(fileName, doneRunnable, errorRunnable)
             } else {
                 val dialog = MessageDialog(R.string.error, R.string.no_read_permissions)
                 dialog.showDialog(this)
+                errorRunnable?.run()
             }
         }
     }
