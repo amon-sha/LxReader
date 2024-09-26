@@ -1,0 +1,3 @@
+Use a localized app welcome message.
+Show reading menu if the last book read is not defined or is no longer available.
+Fixed handling of the "Back" button.
