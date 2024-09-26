@@ -439,4 +439,6 @@
     <string name="failed_to_import_file_">Не удалось импортировать файл!</string>
     <string name="please_enter_the_path_to_the_dictionary_file">Пожалуйста введите путь к файлу словаря</string>
     <string name="full_path_to_the_dictionary_file">Полный путь к файлу словаря</string>
+    <string name="there_is_no_open_book">Нет открытой книги</string>
+    <string name="app_welcome_message">Добро пожаловать в LxReader! Выберите файл для открытия. Меню чтения можно открыть в любое время, нажав в центре экрана.</string>
 </resources>

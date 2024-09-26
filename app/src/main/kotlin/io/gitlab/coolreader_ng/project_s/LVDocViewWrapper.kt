@@ -60,7 +60,6 @@ class LVDocViewWrapper {
         synchronized(mSyncObject) {
             mNativeDataPointer = newLVDocView_native()
         }
-        createDefaultDocument("No document", "Welcome to LxReader! Please select file to open.")
     }
 
     fun recycle() {

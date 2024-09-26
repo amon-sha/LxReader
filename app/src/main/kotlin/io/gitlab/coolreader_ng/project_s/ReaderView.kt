@@ -1804,6 +1804,10 @@ class ReaderView : SurfaceView, Recyclable {
         val symbols = DecimalFormatSymbols(SettingsManager.activeLang.locale)
         BackgroundThread.postBackground {
             mDoc.createDocView()
+            mDoc.createDefaultDocument(
+                context.getString(R.string.there_is_no_open_book),
+                context.getString(R.string.app_welcome_message)
+            )
             mDoc.setDecimalPointChar(symbols.decimalSeparator)
             mInitialized = true
         }
