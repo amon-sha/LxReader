@@ -27,9 +27,12 @@ Main features:
 * Reading aloud with the possibility of using accent dictionary
 
 ## Installation
-The program is available in the Google Play app store - [LxReader](https://play.google.com/store/apps/details?id=io.gitlab.coolreader_ng.lxreader.gplay)
+The program can be installed from various sources:
+1. GitLab Releases: [link](https://gitlab.com/coolreader-ng/lxreader/-/releases)
+2. Google Play: [link](https://play.google.com/store/apps/details?id=io.gitlab.coolreader_ng.lxreader.gplay)
+3. F-Droid: [link](https://f-droid.org/packages/io.gitlab.coolreader_ng.lxreader.fdroid/)
 
-Or you can download the apk file from here.
+All of these variants use different package names, so they can be installed simultaneously on the same device without interfering with each other.
 
 ## Authors and acknowledgment
 A list of authors and contributors can be found in the AUTHORS file.
