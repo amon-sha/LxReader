@@ -43,7 +43,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_12_pt"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -76,34 +76,23 @@
 
     </LinearLayout>
 
-    <LinearLayout
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/statusLocationLayout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:hint="@string/header_location">
 
-        <TextView
-            style="@style/PanelLabel"
-            android:text="@string/location" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/statusLocationLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/statusLocationEdit"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/header_location">
+            android:editable="false"
+            android:hint="@string/header_location"
+            android:inputType="none"
+            app:simpleItems="@array/header_location" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/statusLocationEdit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/header_location"
-                android:inputType="none"
-                app:simpleItems="@array/header_location" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+    </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.divider.MaterialDivider
         android:layout_width="match_parent"

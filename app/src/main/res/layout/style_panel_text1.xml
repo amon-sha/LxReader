@@ -8,7 +8,8 @@
 
     <TextView
         style="@style/PanelLabel"
-        android:text="@string/font_face" />
+        android:text="@string/font_face"
+        android:textSize="12sp" />
 
     <androidx.appcompat.widget.AppCompatSpinner
         android:id="@+id/fontFaceSpinner"
@@ -37,7 +38,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_12_pt"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -70,28 +71,17 @@
 
     </LinearLayout>
 
-    <LinearLayout
+    <TextView
+        style="@style/PanelLabel"
+        android:text="@string/default_font_weight"
+        android:textSize="12sp" />
+
+    <androidx.appcompat.widget.AppCompatSpinner
+        android:id="@+id/fontWeightSpinner"
+        style="@style/Widget.AppCompat.Spinner.Underlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            style="@style/PanelLabel"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:singleLine="false"
-            android:maxLines="2"
-            android:text="@string/default_font_weight" />
-
-        <androidx.appcompat.widget.AppCompatSpinner
-            android:id="@+id/fontWeightSpinner"
-            style="@style/Widget.AppCompat.Spinner.Underlined"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:spinnerMode="dialog" />
-
-    </LinearLayout>
+        android:spinnerMode="dialog" />
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/kerningSwitch"

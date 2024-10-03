@@ -37,7 +37,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_12_pt"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button

@@ -47,7 +47,7 @@
         android:maxLines="2"
         android:singleLine="false"
         android:text="@string/_not_available_because_legacy_rendering_is_enabled_"
-        android:textSize="6pt"
+        android:textSize="12sp"
         android:visibility="gone" />
 
     <LinearLayout

@@ -16,6 +16,7 @@
         android:layout_weight="1"
         android:background="@android:color/transparent" />
 
+    <!-- Height of the this ViewPager2 will reset in StylePanelPopup -->
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/viewPager"
         android:layout_width="match_parent"

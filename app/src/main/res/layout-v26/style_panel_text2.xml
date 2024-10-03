@@ -6,110 +6,81 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <LinearLayout
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/fontGammaLayout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:hint="@string/font_gamma">
 
-        <TextView
-            style="@style/PanelLabel"
-            android:maxLines="2"
-            android:singleLine="false"
-            android:text="@string/font_gamma" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/fontGammaLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/fontGammaEdit"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/font_gamma">
+            android:editable="false"
+            android:hint="@string/font_gamma"
+            android:inputType="none" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/fontGammaEdit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/font_gamma"
-                android:inputType="none" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-        </com.google.android.material.textfield.TextInputLayout>
-
-    </LinearLayout>
-
-    <LinearLayout
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/fontHintingLayout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:hint="@string/font_hinting">
 
-        <TextView
-            style="@style/PanelLabel"
-            android:maxLines="2"
-            android:singleLine="false"
-            android:text="@string/font_hinting" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/fontHintingLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/fontHintingEdit"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/font_hinting">
+            android:editable="false"
+            android:hint="@string/font_hinting"
+            android:inputType="none"
+            app:simpleItems="@array/font_hinting" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/fontHintingEdit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/font_hinting"
-                android:inputType="none"
-                app:simpleItems="@array/font_hinting" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-        </com.google.android.material.textfield.TextInputLayout>
-
-    </LinearLayout>
-
-    <LinearLayout
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/textShapingLayout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:hint="@string/text_shaping">
 
-        <TextView
-            style="@style/PanelLabel"
-            android:maxLines="2"
-            android:singleLine="false"
-            android:text="@string/text_shaping" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/textShapingLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/textShapingEdit"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/text_shaping">
+            android:editable="false"
+            android:hint="@string/text_shaping"
+            android:inputType="none"
+            app:simpleItems="@array/text_shaping" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/textShapingEdit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/text_shaping"
-                android:inputType="none"
-                app:simpleItems="@array/text_shaping" />
+    </com.google.android.material.textfield.TextInputLayout>
 
-        </com.google.android.material.textfield.TextInputLayout>
-
-    </LinearLayout>
-
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guideline01"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent=".3" />
 
         <LinearLayout
-            android:layout_width="100dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/guideline01"
+            app:layout_constraintLeft_toLeftOf="parent"
+            app:layout_constraintRight_toLeftOf="@id/guideline01"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 style="@style/PanelLabel"
@@ -123,69 +94,51 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_100_percent"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
 
         </LinearLayout>
 
-
-        <Button
-            android:id="@+id/btnMinSpaceWidthDec"
-            style="@style/PanelButtonBorderless"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/reduce_the_minimum_space_width"
-            app:icon="@drawable/ic_action_dec" />
-
-        <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
-        <!-- labelBehaviour changed in code on newer API -->
-        <com.google.android.material.slider.Slider
-            android:id="@+id/minSpaceWidthSlider"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_weight="1"
-            android:contentDescription="@string/specify_line_spacing"
-            android:value="75"
-            android:valueFrom="25"
-            android:valueTo="100"
-            app:labelBehavior="gone" />
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintLeft_toRightOf="@id/guideline01"
+            app:layout_constraintRight_toRightOf="parent"
+            app:layout_constraintStart_toEndOf="@id/guideline01"
+            app:layout_constraintTop_toTopOf="parent">
 
-        <Button
-            android:id="@+id/btnMinSpaceWidthInc"
-            style="@style/PanelButtonBorderless"
-            android:layout_gravity="center_vertical"
-            android:contentDescription="@string/increase_minimum_space_width"
-            app:icon="@drawable/ic_action_inc" />
+            <Button
+                android:id="@+id/btnMinSpaceWidthDec"
+                style="@style/PanelButtonBorderless"
+                android:layout_gravity="center_vertical"
+                android:contentDescription="@string/reduce_the_minimum_space_width"
+                app:icon="@drawable/ic_action_dec" />
 
-    </LinearLayout>
-
-    <!-- LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            style="@style/PanelLabel"
-            android:text="@string/font_antialiasing" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/fontAntialiasingLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/font_antialiasing">
-
-            <AutoCompleteTextView
-                android:id="@+id/fontAntialiasingEdit"
-                android:layout_width="match_parent"
+            <!-- labelBehavior set to "gone" for API16 where it throws NPE -->
+            <!-- labelBehaviour changed in code on newer API -->
+            <com.google.android.material.slider.Slider
+                android:id="@+id/minSpaceWidthSlider"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/font_antialiasing"
-                android:inputType="none"
-                app:simpleItems="@array/font_antialiasing" />
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:contentDescription="@string/specify_line_spacing"
+                android:value="75"
+                android:valueFrom="25"
+                android:valueTo="100"
+                app:labelBehavior="gone" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+            <Button
+                android:id="@+id/btnMinSpaceWidthInc"
+                style="@style/PanelButtonBorderless"
+                android:layout_gravity="center_vertical"
+                android:contentDescription="@string/increase_minimum_space_width"
+                app:icon="@drawable/ic_action_inc" />
 
-    </LinearLayout -->
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </LinearLayout>

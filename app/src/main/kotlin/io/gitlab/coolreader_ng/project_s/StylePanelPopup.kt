@@ -157,6 +157,7 @@ class StylePanelPopup(private val parent: View, contentView: View) {
     private val mTabsData = HashMap<String, Any?>()
     private var mProps = SRProperties()
     private var mBookLang = ""
+    private var mMaxPageHeight = -1
 
     fun show(props: SRProperties, bookLang: String) {
         mBookLang = bookLang
@@ -227,10 +228,32 @@ class StylePanelPopup(private val parent: View, contentView: View) {
             )
         }.attach()
         mViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                super.onPageSelected(position)
-                if (position in 0..<TABS_COUNT)
-                    mTabHolders[position]?.onUpdateViewImpl()
+            override fun onPageScrolled(
+                position: Int,
+                positionOffset: Float,
+                positionOffsetPixels: Int
+            ) {
+                super.onPageScrolled(position, positionOffset, positionOffsetPixels)
+                if (position in 0..<TABS_COUNT) {
+                    val holder = mTabHolders[position]
+                    holder?.onUpdateViewImpl()
+                    val pageView = holder?.itemView
+                    pageView?.post {
+                        val wMeasureSpec = View.MeasureSpec.makeMeasureSpec(
+                            pageView.width,
+                            View.MeasureSpec.EXACTLY
+                        )
+                        val hMeasureSpec =
+                            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                        pageView.measure(wMeasureSpec, hMeasureSpec)
+                        if (mMaxPageHeight < pageView.measuredHeight)
+                            mMaxPageHeight = pageView.measuredHeight
+                        if (mViewPager.layoutParams.height < mMaxPageHeight) {
+                            mViewPager.layoutParams.height = mMaxPageHeight
+                            mViewPager.requestLayout()
+                        }
+                    }
+                }
             }
         })
 

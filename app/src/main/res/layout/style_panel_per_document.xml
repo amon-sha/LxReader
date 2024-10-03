@@ -10,7 +10,7 @@
         android:maxLines="2"
         android:singleLine="false"
         android:text="@string/following_options_apply_only_to_current_document_"
-        android:textSize="6pt" />
+        android:textSize="12sp" />
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/embeddedStylesSwitch"
@@ -48,6 +48,6 @@
         android:maxLines="4"
         android:singleLine="false"
         android:text="@string/_disables_support_for_multilingual_documents_the_float_property_ruby_and_mathml_elements_"
-        android:textSize="6pt" />
+        android:textSize="12sp" />
 
 </LinearLayout>

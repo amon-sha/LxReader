@@ -54,19 +54,14 @@
         android:id="@+id/languageGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            style="@style/PanelLabel"
-            android:text="@string/fallback_language_" />
+        android:orientation="vertical">
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/fallbackLangLayout"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/select_language">
+            android:hint="@string/fallback_language_">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/fallbackLangEdit"
@@ -92,19 +87,14 @@
         android:id="@+id/hyphenationDictGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            style="@style/PanelLabel"
-            android:text="@string/hyphenation_dictionary_" />
+        android:orientation="vertical">
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/hyphenDictLayout"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/select_dictionary">
+            android:hint="@string/hyphenation_dictionary_">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/hyphenDictEdit"

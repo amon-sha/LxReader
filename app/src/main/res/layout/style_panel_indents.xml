@@ -27,7 +27,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_20_px"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -81,7 +81,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_20_px"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -135,7 +135,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_20_px"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -189,7 +189,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_20_px"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -244,7 +244,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_100_percent"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button

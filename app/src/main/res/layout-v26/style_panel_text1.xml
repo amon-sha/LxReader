@@ -43,7 +43,7 @@
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
                 android:text="@string/stub_12_pt"
-                android:textSize="6pt" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <Button
@@ -76,33 +76,22 @@
 
     </LinearLayout>
 
-    <LinearLayout
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/fontWeightLayout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:hint="@string/default_font_weight">
 
-        <TextView
-            style="@style/PanelLabel"
-            android:text="@string/default_font_weight" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/fontWeightLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            android:id="@+id/fontWeightEdit"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/default_font_weight">
+            android:editable="false"
+            android:hint="@string/default_font_weight"
+            android:inputType="none" />
 
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/fontWeightEdit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:editable="false"
-                android:hint="@string/default_font_weight"
-                android:inputType="none" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+    </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/kerningSwitch"
