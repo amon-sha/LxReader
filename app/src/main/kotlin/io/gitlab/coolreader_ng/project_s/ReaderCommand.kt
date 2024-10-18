@@ -131,9 +131,7 @@ enum class ReaderCommand constructor(val nativeId: Int) {
     DCMD_BACKLIGHT_SET_DEFAULT(2058),
     DCMD_SHOW_SYSTEM_BACKLIGHT_DIALOG(2059),
 
-    DCMD_GOOGLEDRIVE_SYNC(2100),
-
-    DCMD_SAVE_LOGCAT(2200);
+    DCMD_GOOGLEDRIVE_SYNC(2100);
 
     companion object {
         // Flags for the DCMD_SELECT_* command family parameter

@@ -3819,7 +3819,6 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_BACKLIGHT_SET_DEFAULT -> {}  // TODO: implement this
             ReaderCommand.DCMD_SHOW_SYSTEM_BACKLIGHT_DIALOG -> {}   // TODO: implement this
             ReaderCommand.DCMD_GOOGLEDRIVE_SYNC -> {}   // TODO: implement this
-            ReaderCommand.DCMD_SAVE_LOGCAT -> {}    // TODO: implement this
             else -> {}
         }
     }
