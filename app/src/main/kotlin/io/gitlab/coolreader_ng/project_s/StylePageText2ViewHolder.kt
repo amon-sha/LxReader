@@ -31,6 +31,7 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import io.gitlab.coolreader_ng.project_s.extensions.getCurrentSelectedPosition
 import io.gitlab.coolreader_ng.project_s.extensions.setCurrentSelectedItem
+import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import io.gitlab.coolreader_ng.project_s.extensions.setSimpleItems
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -220,7 +221,7 @@ class StylePageText2ViewHolder(itemView: View, props: SRProperties) :
 
             override fun afterTextChanged(s: Editable?) {
                 val prevTextShapingCode = mProps.getInt(PropNames.Engine.PROP_FONT_SHAPING, 0)
-                val textShapingCode = when (mTextShapingEdit!!.getCurrentSelectedPosition()) {
+                val textShapingCode = when (mTextShapingEdit.getCurrentSelectedPosition()) {
                     0 -> 1  // HarfBuzz light
                     1 -> 2  // HarfBuzz full
                     else -> 2
@@ -257,6 +258,11 @@ class StylePageText2ViewHolder(itemView: View, props: SRProperties) :
         }
 
         // Minimum space width
+        val minSpaceLabel = itemView.findViewById<TextView>(R.id.minSpaceLabel)
+        minSpaceLabel.setHyphenatedText(
+            SettingsManager.activeLang.langTag,
+            minSpaceLabel.text.toString()
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             // On API 16 (and possible some one) using label program crashed (when slider is using on PopupWindow)
             // TODO: Test on other API, new material design library (possible fixed)

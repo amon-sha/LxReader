@@ -35,6 +35,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import io.gitlab.coolreader_ng.mycolorselectorview.MyColorSelectorView
+import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -302,6 +303,15 @@ class StylePageCommonViewHolder(itemView: View, props: SRProperties) :
                 commitChanges()
             }
         }
+
+        mBackgroundSolidColor.setHyphenatedText(
+            SettingsManager.activeLang.langTag,
+            mBackgroundSolidColor.text.toString()
+        )
+        mBackgroundImage.setHyphenatedText(
+            SettingsManager.activeLang.langTag,
+            mBackgroundImage.text.toString()
+        )
         mBackgroundStyle.setOnCheckedChangeListener { _, checkedId ->
             val newBackgroundStyle = when (checkedId) {
                 R.id.rbBackgroundSolidColor -> 0

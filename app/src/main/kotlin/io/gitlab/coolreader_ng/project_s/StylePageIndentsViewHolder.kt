@@ -24,6 +24,7 @@ import android.widget.Button
 import android.widget.TextView
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
+import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import kotlin.math.roundToInt
 
 class StylePageIndentsViewHolder(itemView: View, props: SRProperties) :
@@ -313,6 +314,11 @@ class StylePageIndentsViewHolder(itemView: View, props: SRProperties) :
         }
 
         // Line spacing
+        val lineSpacingLabel = itemView.findViewById<TextView>(R.id.lineSpacingLabel)
+        lineSpacingLabel.setHyphenatedText(
+            SettingsManager.activeLang.langTag,
+            lineSpacingLabel.text.toString()
+        )
         mLineSpacingSlider.valueFrom = LINE_SPACE_VALUES.first().toFloat()
         mLineSpacingSlider.valueTo = LINE_SPACE_VALUES.last().toFloat()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {

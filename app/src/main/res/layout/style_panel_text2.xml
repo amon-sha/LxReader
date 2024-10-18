@@ -93,9 +93,10 @@
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
+                android:id="@+id/minSpaceLabel"
                 style="@style/PanelLabel"
                 android:layout_width="match_parent"
-                android:maxLines="3"
+                android:maxLines="5"
                 android:singleLine="false"
                 android:text="@string/minimum_space_width" />
 

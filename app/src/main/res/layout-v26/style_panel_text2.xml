@@ -52,8 +52,10 @@
             android:id="@+id/textShapingEdit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:breakStrategy="high_quality"
             android:editable="false"
             android:hint="@string/text_shaping"
+            android:hyphenationFrequency="full"
             android:inputType="none"
             app:simpleItems="@array/text_shaping" />
 
@@ -83,9 +85,10 @@
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
+                android:id="@+id/minSpaceLabel"
                 style="@style/PanelLabel"
                 android:layout_width="match_parent"
-                android:maxLines="3"
+                android:maxLines="5"
                 android:singleLine="false"
                 android:text="@string/minimum_space_width" />
 

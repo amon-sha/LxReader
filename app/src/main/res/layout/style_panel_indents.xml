@@ -233,9 +233,10 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/lineSpacingLabel"
                 style="@style/PanelLabel"
                 android:layout_gravity="center_horizontal"
-                android:maxLines="3"
+                android:maxLines="4"
                 android:singleLine="false"
                 android:text="@string/line_spacing" />
 
