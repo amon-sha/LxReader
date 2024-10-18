@@ -18,6 +18,7 @@
         app:iconSpaceReserved="false"
         app:isPreferenceVisible="false"
         app:key="pref_fullscreen"
+        app:singleLineTitle="false"
         app:title="@string/fullscreen_mode" />
 
     <ListPreference
@@ -40,6 +41,7 @@
         app:entryValues="@array/pages_in_landscape_values"
         app:iconSpaceReserved="false"
         app:key="pref_landscape_pages"
+        app:singleLineTitle="false"
         app:title="@string/pages_in_landscape"
         app:useSimpleSummaryProvider="true" />
 
@@ -160,6 +162,7 @@
             app:entryValues="@array/screen_lock_values"
             app:iconSpaceReserved="false"
             app:key="pref_screen_lock_duration"
+            app:singleLineTitle="false"
             app:title="@string/leave_screen_on_for_up_to"
             app:useSimpleSummaryProvider="true" />
 
