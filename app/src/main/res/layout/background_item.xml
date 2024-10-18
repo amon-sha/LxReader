@@ -27,10 +27,12 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:ellipsize="middle"
-                android:padding="4dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:paddingBottom="4dp"
                 android:text="@string/stub"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textSize="5pt" />
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textSize="11sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
