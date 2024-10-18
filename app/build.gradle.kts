@@ -153,9 +153,10 @@ dependencies {
     // For minSDK less than 21
     implementation("androidx.multidex:multidex:2.0.1")
 
-    implementation(project(mapOf("path" to ":genrescollection")))
-    implementation(project(mapOf("path" to ":mygesturedetector")))
-    implementation(project(mapOf("path" to ":TextValidators")))
-    implementation(project(mapOf("path" to ":MyColorSelectorView")))
-    implementation(project(mapOf("path" to ":ViewPager2NestedScroll")))
+    implementation(project(":genrescollection"))
+    implementation(project(":mygesturedetector"))
+    implementation(project(":TextValidators"))
+    implementation(project(":MyColorSelectorView"))
+    implementation(project(":ViewPager2NestedScroll"))
+    implementation(project(":MyFlexRowLayout"))
 }

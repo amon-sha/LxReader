@@ -24,6 +24,7 @@ import android.transition.Slide
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.MarginLayoutParams
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.PopupWindow
@@ -31,8 +32,8 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.button.MaterialButton
+import io.gitlab.coolreader_ng.myflexrowlayout.MyFlexRowLayout
 import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import kotlin.math.roundToInt
@@ -42,6 +43,8 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         get() = mPopup.isShowing
 
     private var mPopup: PopupWindow
+    private val context = contentView.context
+    private var mButtonsGroup: MyFlexRowLayout
 
     // External alternative insets for API < 30
     internal var altInsets: Insets? = null
@@ -50,6 +53,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
             mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
+        mButtonsGroup.reset()
     }
 
     fun hide() {
@@ -94,7 +98,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
 
     private fun addActionButton(group: ViewGroup, action: ReaderAction) {
         val button = buildActionButton(group.context, action)
-        val layoutParams = FlexboxLayout.LayoutParams(
+        val layoutParams = MarginLayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -119,9 +123,9 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         val glassView = contentView.findViewById<View>(R.id.glass)
         glassView.setOnClickListener { hide() }
 
-        val buttonsGroup = contentView.findViewById<FlexboxLayout>(R.id.flexbox)
+        mButtonsGroup = contentView.findViewById(R.id.flexbox)
 
-        ViewCompat.setOnApplyWindowInsetsListener(buttonsGroup) { v, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(mButtonsGroup) { v, windowInsets ->
             val insets = altInsets ?: windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                         WindowInsetsCompat.Type.displayCutout()
@@ -132,23 +136,27 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
             WindowInsetsCompat.CONSUMED
         }
 
-        addActionButton(buttonsGroup, ReaderActionRegistry.GO_BACK)
-        addActionButton(buttonsGroup, ReaderActionRegistry.NEW_BOOKMARK_PAGE)
-        addActionButton(buttonsGroup, ReaderActionRegistry.BOOK_INFO)
-        addActionButton(buttonsGroup, ReaderActionRegistry.TTS_PLAY)
-        addActionButton(buttonsGroup, ReaderActionRegistry.TOC)
-        addActionButton(buttonsGroup, ReaderActionRegistry.BOOKMARKS)
-        addActionButton(buttonsGroup, ReaderActionRegistry.SHOW_GO_PANEL)
-        addActionButton(buttonsGroup, ReaderActionRegistry.STYLE)
-        addActionButton(buttonsGroup, ReaderActionRegistry.START_SELECTION)
+        val moreButton = buildActionButton(context, ReaderActionRegistry.MENU_MORE)
+        moreButton.visibility = View.GONE
+        mButtonsGroup.goNextButton = moreButton
+
+        addActionButton(mButtonsGroup, ReaderActionRegistry.GO_BACK)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.NEW_BOOKMARK_PAGE)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.BOOK_INFO)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.TTS_PLAY)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.TOC)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.BOOKMARKS)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.SHOW_GO_PANEL)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.STYLE)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.START_SELECTION)
         // TODO: add "search", etc
-        addActionButton(buttonsGroup, ReaderActionRegistry.OPTIONS)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.OPTIONS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT)
-            addActionButton(buttonsGroup, ReaderActionRegistry.TOGGLE_FULLSCREEN)
-        addActionButton(buttonsGroup, ReaderActionRegistry.OPEN_BOOK)
-        addActionButton(buttonsGroup, ReaderActionRegistry.RECENT_BOOKS)
-        addActionButton(buttonsGroup, ReaderActionRegistry.LIBRARY)
-        addActionButton(buttonsGroup, ReaderActionRegistry.ABOUT)
-        addActionButton(buttonsGroup, ReaderActionRegistry.EXIT)
+            addActionButton(mButtonsGroup, ReaderActionRegistry.TOGGLE_FULLSCREEN)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.OPEN_BOOK)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.RECENT_BOOKS)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.LIBRARY)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.ABOUT)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.EXIT)
     }
 }

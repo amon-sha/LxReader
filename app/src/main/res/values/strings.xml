@@ -460,4 +460,5 @@
     <string name="full_path_to_the_dictionary_file">Full path to the dictionary file</string>
     <string name="there_is_no_open_book">There is no open book</string>
     <string name="app_welcome_message">Welcome to LxReader! Please select file to open. The reading menu can be opened at any time by tapping in the center of the screen.</string>
+    <string name="action_more">More…</string>
 </resources>

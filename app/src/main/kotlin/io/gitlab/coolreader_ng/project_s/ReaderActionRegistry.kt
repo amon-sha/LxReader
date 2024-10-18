@@ -302,6 +302,16 @@ object ReaderActionRegistry {
             R.drawable.ic_action_read_aloud
         )
 
+    @JvmField
+    val MENU_MORE =
+        ReaderAction(
+            "MENU_MORE",
+            R.string.action_more,
+            ReaderCommand.DCMD_NONE,
+            0,
+            R.drawable.ic_action_more
+        )
+
     val AVAILABLE_ACTIONS: Array<ReaderAction>
 
     fun findById(id: String?): ReaderAction {
