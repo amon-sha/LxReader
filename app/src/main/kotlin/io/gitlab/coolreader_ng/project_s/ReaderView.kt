@@ -4351,6 +4351,8 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun startTTS() {
+        if (!mBookOpened)
+            return
         BackgroundThread.executeGUI {
             activityControl?.showToast(R.string.initializing_TTS_)
             activityControl?.lockOrientation()
