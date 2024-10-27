@@ -558,7 +558,20 @@ class TTSControlService : AbstractService("tts") {
                     getBookCover(it, object : OnBookCoverLoaded {
                         override fun onBookCoverLoaded(bitmap: Bitmap?) {
                             mCoverBitmap = bitmap
-                            // TODO: update notification
+                            // Update notification
+                            val notification = buildNotification(null)
+                            if (null != notification) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                                    startForeground(
+                                        NOTIFICATION_ID,
+                                        notification,
+                                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                                    )
+                                else
+                                    startForeground(NOTIFICATION_ID, notification)
+                            } else {
+                                log.error("Failed to build notification!")
+                            }
                         }
                     })
                 }
@@ -1583,12 +1596,6 @@ class TTSControlService : AbstractService("tts") {
                     builder = builder.setVisibility(Notification.VISIBILITY_PUBLIC)
                     mCoverBitmap?.let {
                         builder = builder.setLargeIcon(it)
-                    } ?: run {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            builder = builder.setLargeIcon(
-                                Icon.createWithResource(this, R.drawable.ic_logo)
-                            )
-                        }
                     }
                 }
             }
