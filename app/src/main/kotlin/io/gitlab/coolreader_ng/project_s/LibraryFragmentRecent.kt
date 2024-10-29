@@ -317,9 +317,9 @@ class LibraryFragmentRecent(
                 ReaderActivity::class.java
             ).apply {
                 setPackage(requireContext().packageName)
-                putExtra("parent", LibraryActivity::class.qualifiedName)
             })
-            requireActivity().finish()
+            if (finishWhenOpeningBook)
+                requireActivity().finish()
         }
     }
 

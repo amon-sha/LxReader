@@ -19,6 +19,10 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -27,6 +31,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
@@ -61,6 +66,19 @@ class LibraryActivity : AppCompatActivity() {
     private var mActiveLibraryFragmentPos = 0
     private val mDBServiceAccessor = DBServiceAccessor(this)
     private var mEngineObjects: ReaderEngineObjectsAccessor.EngineObjects? = null
+    private var mFinishWhenOpeningBook = false
+    private val mAppSettingsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.getStringExtra("action")
+            log.debug("received action: $action")
+            when (action) {
+                "finish" -> {
+                    log.debug("finish this activity")
+                    this@LibraryActivity.finish()
+                }
+            }
+        }
+    }
 
     private inner class LibraryPagerAdapter(
         fa: FragmentActivity,
@@ -77,6 +95,7 @@ class LibraryActivity : AppCompatActivity() {
             }
             // Save the fragment's position in the fragment itself
             fragment.customTag = position.toString()
+            fragment.finishWhenOpeningBook = mFinishWhenOpeningBook
             mTabFragments[position] = fragment
             if (position == mActiveLibraryFragmentPos)
                 mActiveLibraryFragment = fragment
@@ -117,9 +136,13 @@ class LibraryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         log.debug("onCreate()")
+        savedInstanceState?.let {
+            mFinishWhenOpeningBook = it.getBoolean("finishWhenOpeningBook", false)
+        }
         var pageNo = -1
         intent?.let {
             pageNo = it.getIntExtra("pageNo", -1)
+            mFinishWhenOpeningBook = it.getBooleanExtra("finishWhenOpeningBook", false)
         }
         mSettingsManager = SettingsManager(this, object : SettingsManager.OnSettingsChangeListener {
             override fun onSettingsChanged(props: SRProperties, oldProps: SRProperties?) {
@@ -230,6 +253,19 @@ class LibraryActivity : AppCompatActivity() {
                 }
             }
         )
+
+        // Register broadcast receiver for ReaderActivity
+        ContextCompat.registerReceiver(
+            this,
+            mAppSettingsReceiver,
+            IntentFilter("${ReaderActivity::class.qualifiedName}.action"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("finishWhenOpeningBook", mFinishWhenOpeningBook)
     }
 
     override fun onResume() {
@@ -240,6 +276,7 @@ class LibraryActivity : AppCompatActivity() {
     override fun onDestroy() {
         log.debug("onDestroy()")
         super.onDestroy()
+        unregisterReceiver(mAppSettingsReceiver)
         mDBServiceAccessor.unbind()
         ReaderEngineObjectsAccessor.releaseEngineObject(mEngineObjects)
     }

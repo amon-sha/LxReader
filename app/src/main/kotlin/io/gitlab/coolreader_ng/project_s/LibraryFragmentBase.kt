@@ -48,6 +48,7 @@ abstract class LibraryFragmentBase() : Fragment() {
             propertiesObserver?.settingsIsSet(field)
         }
     internal var customTag: Any? = null
+    internal var finishWhenOpeningBook = false
     internal var propertiesObserver: PropertiesObserver? = null
 
     constructor(
@@ -67,13 +68,21 @@ abstract class LibraryFragmentBase() : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (null == customTag)
-            customTag = savedInstanceState?.getString("customTag")
+        savedInstanceState?.let {
+            val keySet = it.keySet()
+            if (keySet.contains("customTag")) {
+                if (null == customTag)
+                    customTag = it.getString("customTag")
+            }
+            if (keySet.contains("finishWhenOpeningBook"))
+                finishWhenOpeningBook = it.getBoolean("finishWhenOpeningBook", false)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("customTag", customTag?.toString())
+        outState.putBoolean("finishWhenOpeningBook", finishWhenOpeningBook)
     }
 
     override fun onResume() {

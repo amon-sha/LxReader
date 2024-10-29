@@ -19,7 +19,10 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.TypedArray
 import android.graphics.Color
 import android.os.Build
@@ -31,6 +34,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.app.NavUtils
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -891,6 +895,18 @@ class SettingsActivity : AppCompatActivity(),
     private lateinit var mMainLayout: View
     private lateinit var mTopAppBar: MaterialToolbar
     private val mTitleStack = Stack<String>()
+    private val mAppSettingsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.getStringExtra("action")
+            log.debug("received action: $action")
+            when (action) {
+                "finish" -> {
+                    log.debug("finish this activity")
+                    this@SettingsActivity.finish()
+                }
+            }
+        }
+    }
 
     override fun setTheme(resId: Int) {
         super.setTheme(resId)
@@ -1053,6 +1069,19 @@ class SettingsActivity : AppCompatActivity(),
                 transaction.commit()
             }
         }
+
+        // Register broadcast receiver for ReaderActivity
+        ContextCompat.registerReceiver(
+            this,
+            mAppSettingsReceiver,
+            IntentFilter("${ReaderActivity::class.qualifiedName}.action"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(mAppSettingsReceiver)
     }
 
     override fun onPreferenceStartFragment(
@@ -1174,6 +1203,8 @@ class SettingsActivity : AppCompatActivity(),
     }
 
     companion object {
+        private val log = SRLog.create("settings")
+
         const val PREF_KEY_THEME = "pref_theme"
         const val PREF_KEY_LANG = "pref_language"
         const val PREF_KEY_FULLSCREEN = "pref_fullscreen"

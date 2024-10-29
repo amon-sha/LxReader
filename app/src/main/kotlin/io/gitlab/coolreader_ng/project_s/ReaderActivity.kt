@@ -299,7 +299,7 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         override fun openLibrary(pageNo: Int) {
-            openLibraryImpl(pageNo)
+            openLibraryImpl(pageNo, true)
         }
 
         override fun openFileSelector() {
@@ -335,6 +335,12 @@ class ReaderActivity : AppCompatActivity() {
         override fun exitReader() {
             //finish()
             finishAffinity()
+            // Send broadcast to close all app activity
+            val data = Intent()
+            data.setPackage(packageName)
+            data.putExtra("action", "finish")
+            data.action = "${ReaderActivity::class.qualifiedName}.action"
+            sendBroadcast(data)
         }
     }
 
@@ -725,7 +731,7 @@ class ReaderActivity : AppCompatActivity() {
                     startupAction = PropNames.App.STARTUP_ACTION_LAST_BOOK
                 when (startupAction) {
                     PropNames.App.STARTUP_ACTION_LIBRARY -> {
-                        openLibraryImpl(-1)
+                        openLibraryImpl(-1, false)
                         finish()
                     }
 
@@ -1665,11 +1671,11 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun openLibraryImpl(pageNo: Int) {
+    private fun openLibraryImpl(pageNo: Int, finishWhenOpeningBook: Boolean) {
         startActivity(Intent(applicationContext, LibraryActivity::class.java).apply {
             setPackage(packageName)
-            putExtra("parent", ReaderActivity::class.qualifiedName)
             putExtra("pageNo", pageNo)
+            putExtra("finishWhenOpeningBook", finishWhenOpeningBook)
         })
     }
 
@@ -1899,7 +1905,7 @@ class ReaderActivity : AppCompatActivity() {
             R.id.read_aloud -> action = ReaderActionRegistry.TTS_PLAY
             //R.id.search -> action = ReaderActionRegistry.SEARCH
             R.id.library -> {
-                openLibraryImpl(1)
+                openLibraryImpl(1, true)
                 return true
             }
 
