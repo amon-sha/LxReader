@@ -442,4 +442,7 @@
     <string name="there_is_no_open_book">Нет открытой книги</string>
     <string name="app_welcome_message">Добро пожаловать в LxReader! Выберите файл для открытия. Меню чтения можно открыть в любое время, нажав в центре экрана.</string>
     <string name="action_more">Ещё…</string>
+    <string name="action_on_startup">Действие при запуске</string>
+    <string name="open_last_book">Открыть последнюю книгу</string>
+    <string name="open_library">Открыть библиотеку</string>
 </resources>

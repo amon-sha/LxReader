@@ -211,6 +211,9 @@ object PropNames {
         const val TEXTLANG_FALLBACK_MAIN_LANG_AUTOSET =
             "app.crengine.textlang.fallback.main.lang.autoset"
 
+        // Action of startup: 0 - open last book, 1 - open library
+        const val STARTUP_ACTION = "app.startup.action"
+
         // Day/Night bookmarks/comments colors
         const val HIGHLIGHT_SELECTION_COLOR_DAY = "crengine.highlight.selection.color.day"
         const val HIGHLIGHT_BOOKMARK_COLOR_COMMENT_DAY =
@@ -244,6 +247,10 @@ object PropNames {
         const val TOOLBAR_LOCATION_NONE = 0
         const val TOOLBAR_LOCATION_TOP = 1
         const val TOOLBAR_LOCATION_BOTTOM = 2
+
+        // available options for STARTUP_ACTION
+        const val STARTUP_ACTION_LAST_BOOK = 0
+        const val STARTUP_ACTION_LIBRARY = 1
     }
 
     // per document properties

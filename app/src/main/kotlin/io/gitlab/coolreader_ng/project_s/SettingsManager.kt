@@ -381,7 +381,8 @@ class SettingsManager(var context: Context) {
             PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS to "0",
             PropNames.App.LOGGING_ALWAYS to "0",
             PropNames.App.NIGHT_MODE to "0",
-            PropNames.App.DICTIONARY to ExtDictionaryRegistry.DEFAULT.id
+            PropNames.App.DICTIONARY to ExtDictionaryRegistry.DEFAULT.id,
+            PropNames.App.STARTUP_ACTION to "0"
         )
         var GFF: Map<String, String> = mapOf()
             private set

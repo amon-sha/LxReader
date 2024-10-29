@@ -45,6 +45,15 @@
         app:title="@string/pages_in_landscape"
         app:useSimpleSummaryProvider="true" />
 
+    <ListPreference
+        app:entries="@array/action_on_startup_titles"
+        app:entryValues="@array/action_on_startup_values"
+        app:iconSpaceReserved="false"
+        app:key="pref_startup_action"
+        app:singleLineTitle="false"
+        app:title="@string/action_on_startup"
+        app:useSimpleSummaryProvider="true" />
+
     <PreferenceCategory
         app:key="category_rendering"
         app:title="@string/rendering">

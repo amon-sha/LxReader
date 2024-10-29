@@ -461,4 +461,7 @@
     <string name="there_is_no_open_book">There is no open book</string>
     <string name="app_welcome_message">Welcome to LxReader! Please select file to open. The reading menu can be opened at any time by tapping in the center of the screen.</string>
     <string name="action_more">More…</string>
+    <string name="action_on_startup">Action on startup</string>
+    <string name="open_last_book">Open the last book</string>
+    <string name="open_library">Open library</string>
 </resources>

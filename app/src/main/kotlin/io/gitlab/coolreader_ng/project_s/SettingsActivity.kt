@@ -488,6 +488,9 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_TTS_USE_DICTIONARY -> res =
                     properties.getProperty(PropNames.App.TTS_USE_DICTIONARY, "")
 
+                PREF_KEY_STARTUP_ACTION -> res =
+                    properties.getProperty(PropNames.App.STARTUP_ACTION, "0")
+
                 // TODO: other prefs
                 else -> res = ""
             }
@@ -866,6 +869,8 @@ class SettingsActivity : AppCompatActivity(),
 
                 PREF_KEY_TTS_USE_DICTIONARY ->
                     list.add(Pair(PropNames.App.TTS_USE_DICTIONARY, value))
+
+                PREF_KEY_STARTUP_ACTION -> list.add(Pair(PropNames.App.STARTUP_ACTION, value))
 
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
@@ -1257,5 +1262,6 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TTS_END_SENTENCE_WORKAROUND = "pref_tts_sentence_end_workaround"
         const val PREF_KEY_TTS_USE_DICTIONARY = "pref_tts_use_dictionary"
         const val PREF_KEY_TTS_IMPORT_DICT = "pref_tts_import_dict"
+        const val PREF_KEY_STARTUP_ACTION = "pref_startup_action"
     }
 }

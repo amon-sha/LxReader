@@ -717,25 +717,41 @@ class ReaderActivity : AppCompatActivity() {
         if (mJustCreated) {
             mJustCreated = false
             if (!processIntent(intent)) {
-                // the intent can't be processed, open the last book being read
-                mDBServiceAccessor.runWithService(object : DBServiceAccessor.Callback {
-                    override fun run(binder: DBServiceBinder) {
-                        binder.getCurrentBook(object : DBService.StringResultCallback {
-                            override fun onResult(result: String) {
-                                if (result.isNotEmpty()) {
-                                    binder.unsetCurrentBook()
-                                    loadDocument(result, errorRunnable = {
-                                        // Show reading menu
-                                        mReaderView?.processReaderAction(ReaderActionRegistry.READER_MENU)
-                                    })
-                                } else {
-                                    // Show reading menu
-                                    mReaderView?.processReaderAction(ReaderActionRegistry.READER_MENU)
-                                }
+                // the intent can't be processed, running startup action
+                var startupAction = settings.getInt(PropNames.App.STARTUP_ACTION, 0)
+                if (startupAction < PropNames.App.STARTUP_ACTION_LAST_BOOK ||
+                    startupAction > PropNames.App.STARTUP_ACTION_LIBRARY
+                )
+                    startupAction = PropNames.App.STARTUP_ACTION_LAST_BOOK
+                when (startupAction) {
+                    PropNames.App.STARTUP_ACTION_LIBRARY -> {
+                        openLibraryImpl(-1)
+                        finish()
+                    }
+
+                    PropNames.App.STARTUP_ACTION_LAST_BOOK -> {
+                        mDBServiceAccessor.runWithService(object : DBServiceAccessor.Callback {
+                            override fun run(binder: DBServiceBinder) {
+                                binder.getCurrentBook(object : DBService.StringResultCallback {
+                                    override fun onResult(result: String) {
+                                        if (result.isNotEmpty()) {
+                                            binder.unsetCurrentBook()
+                                            loadDocument(result, errorRunnable = {
+                                                // Show reading menu
+                                                mReaderView?.processReaderAction(
+                                                    ReaderActionRegistry.READER_MENU
+                                                )
+                                            })
+                                        } else {
+                                            // Show reading menu
+                                            mReaderView?.processReaderAction(ReaderActionRegistry.READER_MENU)
+                                        }
+                                    }
+                                })
                             }
                         })
                     }
-                })
+                }
             }
         }
         log.debug("onStart() leave")
