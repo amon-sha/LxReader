@@ -36,7 +36,7 @@ import java.io.IOException
 class BookCoverManager(
     private val context: Context,
     private val dbServiceAccessor: DBServiceAccessor,
-    private val crEngineNGBinding: CREngineNGBinding
+    internal val crEngineNGBinding: CREngineNGBinding
 ) {
 
     interface BookCoverDrawableResultCallback {

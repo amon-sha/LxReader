@@ -42,6 +42,8 @@ abstract class LibraryFragmentBase() : Fragment() {
             field = value
             propertiesObserver?.bookCoverManagerIsSet(field)
         }
+    internal val crEngineNGBinding: CREngineNGBinding?
+        get() = bookCoverManager?.crEngineNGBinding
     internal var settings: SRProperties? = null
         set(value) {
             field = value
