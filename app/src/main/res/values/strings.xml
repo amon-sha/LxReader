@@ -464,4 +464,8 @@
     <string name="action_on_startup">Action on startup</string>
     <string name="open_last_book">Open the last book</string>
     <string name="open_library">Open library</string>
+    <string name="file_size_suffix_bytes">B</string>
+    <string name="file_size_suffix_kilobytes">kB</string>
+    <string name="file_size_suffix_megabytes">MB</string>
+    <string name="file_size_suffix_gigabytes">GB</string>
 </resources>

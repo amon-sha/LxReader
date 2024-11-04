@@ -57,6 +57,7 @@ import java.io.InputStream
 import java.io.ObjectOutputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.text.NumberFormat
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -1105,5 +1106,59 @@ object Utils {
         else if (null == a2)
             return true
         return false
+    }
+
+    /**
+     * Format the file size into a human-readable string.
+     * @param size file size to format
+     * @param context Context instance for retrieving string resources
+     * @param locale Locale instance for number formatting
+     */
+    fun getHumanReadableFileSize(size: Long, context: Context, locale: Locale? = null): String {
+        val maximumFractionDigits: Int
+        val suffix: String
+        val value: Double = if (size < 10240L) {
+            // 0 <= x < 10kB
+            maximumFractionDigits = 0
+            suffix = context.getString(R.string.file_size_suffix_bytes)
+            size.toDouble()
+        } else if (size < 1048576L) {
+            // 10kB <= x < 1MB
+            maximumFractionDigits = 0
+            suffix = context.getString(R.string.file_size_suffix_kilobytes)
+            size.toDouble() / 1024.0
+        } else if (size < 10485760L) {
+            // 1MB <= x < 10MB
+            maximumFractionDigits = 2
+            suffix = context.getString(R.string.file_size_suffix_megabytes)
+            size.toDouble() / 1048576.0
+        } else if (size < 104857600L) {
+            // 10MB <= x < 100MB
+            maximumFractionDigits = 1
+            suffix = context.getString(R.string.file_size_suffix_megabytes)
+            size.toDouble() / 1048576.0
+        } else if (size < 1073741824L) {
+            // 100MB <= x < 1GB
+            maximumFractionDigits = 0
+            suffix = context.getString(R.string.file_size_suffix_megabytes)
+            size.toDouble() / 1048576.0
+        } else if (size < 10737418240L) {
+            // 1GB <= x < 10GB
+            maximumFractionDigits = 2
+            suffix = context.getString(R.string.file_size_suffix_gigabytes)
+            size.toDouble() / 1048576.0
+        } else {
+            // x >= 10GB
+            maximumFractionDigits = 1
+            suffix = context.getString(R.string.file_size_suffix_gigabytes)
+            size.toDouble() / 1073741824.0
+        }
+        val numberFormat = if (null != locale)
+            NumberFormat.getInstance(locale)
+        else
+            NumberFormat.getInstance()
+        numberFormat.minimumFractionDigits = 0
+        numberFormat.maximumFractionDigits = maximumFractionDigits
+        return numberFormat.format(value) + " " + suffix
     }
 }
