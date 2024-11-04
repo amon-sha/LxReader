@@ -445,6 +445,9 @@
     <string name="action_on_startup">Действие при запуске</string>
     <string name="open_last_book">Открыть последнюю книгу</string>
     <string name="open_library">Открыть библиотеку</string>
+    <string name="tab_filesystem">Папки</string>
+    <string name="file_type_icon">значёк файла</string>
+    <string name="_dir_">[кат]</string>
     <string name="file_size_suffix_bytes">Б</string>
     <string name="file_size_suffix_kilobytes">кБ</string>
     <string name="file_size_suffix_megabytes">МБ</string>

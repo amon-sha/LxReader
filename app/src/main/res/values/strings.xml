@@ -464,6 +464,9 @@
     <string name="action_on_startup">Action on startup</string>
     <string name="open_last_book">Open the last book</string>
     <string name="open_library">Open library</string>
+    <string name="tab_filesystem">Filesystem</string>
+    <string name="file_type_icon">file type icon</string>
+    <string name="_dir_">[dir]</string>
     <string name="file_size_suffix_bytes">B</string>
     <string name="file_size_suffix_kilobytes">kB</string>
     <string name="file_size_suffix_megabytes">MB</string>

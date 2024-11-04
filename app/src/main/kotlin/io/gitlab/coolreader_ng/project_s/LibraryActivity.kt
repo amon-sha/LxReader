@@ -91,6 +91,7 @@ class LibraryActivity : AppCompatActivity() {
                 0 -> LibraryFragmentRecent(dbServiceAccessor, bookCoverManager, settings)
                 1 -> LibraryFragmentContents(dbServiceAccessor, bookCoverManager, settings)
                 2 -> LibraryFragmentImport(dbServiceAccessor, bookCoverManager, settings)
+                3 -> LibraryFragmentFolderView(dbServiceAccessor, bookCoverManager, settings)
                 else -> throw IllegalArgumentException("Invalid position $position")
             }
             // Save the fragment's position in the fragment itself
@@ -113,9 +114,8 @@ class LibraryActivity : AppCompatActivity() {
             // (They are recreated using the default constructor in Activity.onCreate() from savedInstanceState)
             // Also here we must restore the contents of mTabFragments
             // Note: onBindViewHolder() will be called *after* this function
-            val libraryFragments = supportFragmentManager.fragments.filterIsInstance(
-                LibraryFragmentBase::class.java
-            )
+            val libraryFragments =
+                supportFragmentManager.fragments.filterIsInstance<LibraryFragmentBase>()
             for (fragment in libraryFragments) {
                 val position = fragment.customTag?.toString()?.toInt()
                 position?.let { mTabFragments[it] = fragment }
@@ -201,6 +201,7 @@ class LibraryActivity : AppCompatActivity() {
                 0 -> getString(R.string.tab_recent)  // tab "Recent"
                 1 -> getString(R.string.tab_library) // tab "Library"
                 2 -> getString(R.string.tab_import)  // tab "Import"
+                3 -> getString(R.string.tab_filesystem)  // tab "Folder"
                 else -> throw IllegalArgumentException("Invalid position $position")
             }
         }.attach()
@@ -368,7 +369,7 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val TABS_COUNT = 3
+        const val TABS_COUNT = 4
         private val log = SRLog.create("library")
     }
 }
