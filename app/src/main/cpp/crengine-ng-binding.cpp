@@ -632,7 +632,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableSynthFont
  */
 JNIEXPORT jstring JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getHumanReadableLocaleName_1native(
-        JNIEnv *env_, jclass clazz, jstring lang_tag) {
+        JNIEnv *env_, jclass, jstring lang_tag) {
     CRJNIEnv env(env_);
     lString32 res;
 #if USE_LOCALE_DATA == 1
@@ -653,6 +653,62 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getHumanReadableLocal
     res = cs32("Undetermined");
 #endif
     return env.toJavaString(res);
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
+ * Method:    listFiles_native
+ * Signature: (Ljava/io/File;)[Ljava/io/File;
+ */
+JNIEXPORT jobjectArray JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_listFiles_1native(
+        JNIEnv *env_, jobject, jobject jdir) {
+    CRJNIEnv env(env_);
+    if (nullptr == jdir)
+        return nullptr;
+    jclass pjcFile = env->GetObjectClass(jdir);
+    if (nullptr == pjcFile)
+        return nullptr;
+    jmethodID pjmFile_GetAbsolutePath = env->GetMethodID(pjcFile, "getAbsolutePath",
+                                                         "()Ljava/lang/String;");
+    if (nullptr == pjmFile_GetAbsolutePath)
+        return nullptr;
+    jmethodID pjmFile_ctor = env->GetMethodID(pjcFile, "<init>", "(Ljava/lang/String;)V");
+    if (nullptr == pjmFile_ctor)
+        return nullptr;
+    auto jpathname = (jstring) env->CallObjectMethod(jdir, pjmFile_GetAbsolutePath);
+    if (nullptr == jpathname)
+        return nullptr;
+    lString32 path = env.fromJavaString(jpathname);
+    jobjectArray jarray = nullptr;
+    LVContainerRef dir = LVOpenDirectory(path);
+    if (!dir.isNull()) {
+        jstring emptyString = env->NewStringUTF("");
+        jobject emptyFile = env->NewObject(pjcFile, pjmFile_ctor, emptyString);
+        jarray = env->NewObjectArray(dir->GetObjectCount(), pjcFile, emptyFile);
+        if (nullptr != jarray) {
+            for (int i = 0; i < dir->GetObjectCount(); i++) {
+                const LVContainerItemInfo *item = dir->GetObjectInfo(i);
+                if (item && item->GetName()) {
+                    lString32 fileName = path + "/" + item->GetName();
+                    jstring jfilename = env.toJavaString(fileName);
+                    if (nullptr != jfilename) {
+                        env->ExceptionClear();
+                        jobject jfile = env->NewObject(pjcFile, pjmFile_ctor, jfilename);
+                        if (JNI_TRUE == env->ExceptionCheck())
+                            env->ExceptionClear();
+                        else {
+                            if (nullptr != jfile)
+                                env->SetObjectArrayElement(jarray, i, jfile);
+                        }
+                        env->DeleteLocalRef(jfile);
+                        env->DeleteLocalRef(jfilename);
+                    }
+                }
+            }
+        }
+    }
+    return jarray;
 }
 
 #ifdef __cplusplus

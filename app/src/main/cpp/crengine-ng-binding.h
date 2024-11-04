@@ -161,7 +161,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_hyphenateWord_1native
  */
 JNIEXPORT jintArray JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableFontWeight_1native(
-        JNIEnv *env, jclass clazz, jstring font_face);
+        JNIEnv *, jclass, jstring);
 
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
@@ -170,7 +170,7 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableFontWeigh
  */
 JNIEXPORT jintArray JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableSynthFontWeight_1native(
-        JNIEnv *env, jclass clazz);
+        JNIEnv *, jclass);
 
 /*
  * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
@@ -179,7 +179,16 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableSynthFont
  */
 JNIEXPORT jstring JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getHumanReadableLocaleName_1native(
-        JNIEnv *env, jclass clazz, jstring lang_tag);
+        JNIEnv *, jclass, jstring);
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_CREngineNGBinding
+ * Method:    listFiles_native
+ * Signature: (Ljava/io/File;)[Ljava/io/File;
+ */
+JNIEXPORT jobjectArray JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_listFiles_1native(
+        JNIEnv *, jobject, jobject);
 
 #ifdef __cplusplus
 }

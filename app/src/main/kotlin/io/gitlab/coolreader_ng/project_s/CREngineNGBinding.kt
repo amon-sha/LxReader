@@ -215,6 +215,10 @@ class CREngineNGBinding {
         }
     }
 
+    fun listFiles(dir: File): Array<File?>? {
+        return listFiles_native(dir)
+    }
+
     fun recycle() {
         engineCleanup_native()
     }
@@ -244,7 +248,7 @@ class CREngineNGBinding {
         seriesNumber: Int,
         bpp: Int
     ): Bitmap?
-
+    private external fun listFiles_native(dir: File): Array<File?>?
 
     companion object {
         private val log = SRLog.create("crbind")

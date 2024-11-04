@@ -80,6 +80,8 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getAvailableSynthFontWeight_1native)},
             {"getHumanReadableLocaleName_native",  "(Ljava/lang/String;)Ljava/lang/String;",
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getHumanReadableLocaleName_1native)},
+            {"listFiles_native",                   "(Ljava/io/File;)[Ljava/io/File;",
+                    reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_listFiles_1native)},
     };
     // LVDocViewWrapper class' native methods.
     static const JNINativeMethod methods2[] = {
