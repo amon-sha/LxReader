@@ -162,11 +162,11 @@ class FileInfo : Parcelable {
      */
 
     private fun fromFile(f: File) {
+        modificationTime = f.lastModified()
         if (!f.isDirectory) {
             fileName = f.name
             dirPath = f.parent
             pathName = f.absolutePath
-            modificationTime = f.lastModified()
             size = f.length()
         } else {
             fileName = f.name
