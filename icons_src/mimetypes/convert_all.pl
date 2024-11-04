@@ -26,7 +26,9 @@ my %ic_actions_list = (
     'cr3_browser_book_pdb-48x48-src.svg' => 'cr3_browser_book_pdb.png',
     'cr3_browser_book_rtf-48x48-src.svg' => 'cr3_browser_book_rtf.png',
     'cr3_browser_book_txt-48x48-src.svg' => 'cr3_browser_book_txt.png',
-    'cr3_browser_book_odt-48x48-src.svg' => 'cr3_browser_book_odt.png'
+    'cr3_browser_book_odt-48x48-src.svg' => 'cr3_browser_book_odt.png',
+    'mime-folder-48x48-src.svg' => 'mime_folder.png',
+    'mime-text-x-generic-template-48x48-src.svg' => 'mime_text_x_generic_template.png'
 );
 
 my %ic_tabs_list=(
