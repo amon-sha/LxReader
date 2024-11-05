@@ -68,6 +68,11 @@ abstract class LibraryFragmentBase() : Fragment() {
      */
     protected abstract fun onUpdateViewImpl()
 
+    /**
+     * Called when the fragment becomes inactive.
+     */
+    internal abstract fun onHideFragment()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let {

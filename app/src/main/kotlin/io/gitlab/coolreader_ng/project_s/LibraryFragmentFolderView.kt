@@ -98,6 +98,9 @@ class LibraryFragmentFolderView(
         }
     }
 
+    override fun onHideFragment() {
+    }
+
     /**
      * Called by the activity when the user presses Back.
      * @return true if this fragment processed and consumed the event;

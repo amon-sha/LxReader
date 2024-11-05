@@ -81,6 +81,13 @@ class LibraryFragmentRecent(
         })
     }
 
+    override fun onHideFragment() {
+        mActionMode?.let {
+            it.finish()
+            mActionMode = null
+        }
+    }
+
     override fun onBackPressed(): Boolean {
         if (childFragmentManager.backStackEntryCount > 0) {
             childFragmentManager.popBackStack()

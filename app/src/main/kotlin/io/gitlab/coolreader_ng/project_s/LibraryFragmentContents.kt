@@ -183,6 +183,13 @@ class LibraryFragmentContents(
         }
     }
 
+    override fun onHideFragment() {
+        mActionMode?.let {
+            it.finish()
+            mActionMode = null
+        }
+    }
+
     override fun onBackPressed(): Boolean {
         if (mSearchView.isShowing) {
             mSearchView.hide()

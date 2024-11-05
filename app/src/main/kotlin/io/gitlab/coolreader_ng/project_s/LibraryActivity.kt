@@ -208,9 +208,12 @@ class LibraryActivity : AppCompatActivity() {
         mViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
+                val prevActiveFragment = mActiveLibraryFragment
                 mActiveLibraryFragmentPos = position
                 if (position in 0..<TABS_COUNT)
                     mActiveLibraryFragment = mTabFragments[position]
+                if (prevActiveFragment != mActiveLibraryFragment)
+                    prevActiveFragment?.onHideFragment()
             }
         })
         if (pageNo >= 0)

@@ -102,6 +102,9 @@ class LibraryFragmentImport(
         })
     }
 
+    override fun onHideFragment() {
+    }
+
     override fun onBackPressed(): Boolean {
         val fragment = childFragmentManager.findFragmentById(R.id.fragmentView)
         val processed = if (fragment is AbleBackwards) fragment.onBackPressed() else false
