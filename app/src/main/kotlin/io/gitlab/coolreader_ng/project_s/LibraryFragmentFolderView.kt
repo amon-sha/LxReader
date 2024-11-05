@@ -40,6 +40,19 @@ class LibraryFragmentFolderView(
     settings: SRProperties? = null
 ) : LibraryFragmentBase(dbServiceAccessor, bookCoverManager, settings), AbleBackwards {
 
+    enum class FileSortType {
+        SortNone,
+        SortByName,
+        SortByExt,
+        SortBySize,
+        SortByDate
+    }
+
+    data class FileSorting(
+        var sortType: FileSortType = FileSortType.SortNone,
+        var sortDesc: Boolean = false
+    )
+
     private lateinit var mProgressView: View
     private lateinit var mProgressPopup: ProgressPopup
     private lateinit var mAdapter: LibraryFileListViewAdapter
@@ -47,6 +60,7 @@ class LibraryFragmentFolderView(
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
+    private val fileSorting = FileSorting(FileSortType.SortByName, sortDesc = false)
 
     /**
      * Called when the fragment needs to update its view.
@@ -70,7 +84,7 @@ class LibraryFragmentFolderView(
                             flist.add(FileInfo(item))
                         }
                     }
-                    // TODO: sort list
+                    flist.sortWith(FileInfoComparator(fileSorting))
                 } ?: run {
                     log.debug("list is null")
                 }
@@ -177,6 +191,67 @@ class LibraryFragmentFolderView(
 
     private fun hideProgress() {
         mProgressPopup.hide()
+    }
+
+    private class FileInfoComparator(private val fileSorting: FileSorting) : Comparator<FileInfo> {
+        override fun compare(f1: FileInfo?, f2: FileInfo?): Int {
+            if (null != f1 && null != f2) {
+                if (f1.isDirectory && !f2.isDirectory)
+                    return 1
+                else if (!f1.isDirectory && f2.isDirectory)
+                    return -1
+                // Both directories or both files
+                val f1Name = if (f1.isArchive) {
+                    val f = File(f1.archiveName.toString())
+                    f.name
+                } else
+                    f1.fileName.toString()
+                val f2Name = if (f2.isArchive) {
+                    val f = File(f2.archiveName.toString())
+                    f.name
+                } else
+                    f2.fileName.toString()
+                var compareRes = 0
+                when (fileSorting.sortType) {
+                    FileSortType.SortByName -> compareRes = f1Name.compareTo(f2Name)
+                    FileSortType.SortNone -> compareRes = 0
+                    FileSortType.SortByExt -> {
+                        var f1Ext = ""
+                        var f2Ext = ""
+                        var pos = f1Name.lastIndexOf('.')
+                        if (pos >= 0)
+                            f1Ext = f1Name.substring(pos)
+                        pos = f2Name.lastIndexOf('.')
+                        if (pos >= 0)
+                            f2Ext = f2Name.substring(pos)
+                        compareRes = f1Ext.compareTo(f2Ext)
+                        if (0 == compareRes)
+                            compareRes = f1Name.compareTo(f2Name)
+                    }
+
+                    FileSortType.SortBySize -> {
+                        compareRes = f1.size.compareTo(f2.size)
+                        if (0 == compareRes)
+                            compareRes = f1Name.compareTo(f2Name)
+                    }
+
+                    FileSortType.SortByDate -> {
+                        compareRes = f1.modificationTime.compareTo(f2.modificationTime)
+                        if (0 == compareRes)
+                            compareRes = f1Name.compareTo(f2Name)
+                    }
+                }
+                if (fileSorting.sortDesc)
+                    compareRes = -compareRes
+                return compareRes
+            } else if (null == f1 && null == f2) {
+                return 0
+            } else if (null == f1) {
+                return -1
+            } else {
+                return 1
+            }
+        }
     }
 
     companion object {
