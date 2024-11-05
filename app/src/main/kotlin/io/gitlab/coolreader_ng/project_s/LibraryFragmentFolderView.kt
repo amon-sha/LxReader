@@ -57,6 +57,7 @@ class LibraryFragmentFolderView(
     private lateinit var mProgressPopup: ProgressPopup
     private lateinit var mAdapter: LibraryFileListViewAdapter
     private lateinit var mRecyclerView: RecyclerView
+    private lateinit var mTopAppBar: MaterialToolbar
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
@@ -78,7 +79,7 @@ class LibraryFragmentFolderView(
                 val list = cre.listFiles(f)
                 val flist = ArrayList<FileInfo>()
                 list?.let {
-                    // TODO: filter unsupported files (if required)
+                    // TODO: filter unsupported files (if requested)
                     for (item in it) {
                         if (null != item) {
                             flist.add(FileInfo(item))
@@ -89,6 +90,7 @@ class LibraryFragmentFolderView(
                     log.debug("list is null")
                 }
                 BackgroundThread.postGUI {
+                    mTopAppBar.title = f.name
                     Utils.syncListByReference(mFileList, flist, mAdapter)
                     hideProgress()
                 }
@@ -104,10 +106,17 @@ class LibraryFragmentFolderView(
     /**
      * Called by the activity when the user presses Back.
      * @return true if this fragment processed and consumed the event;
-     *  false - if this fragment ignores this event and it must be handled in the next element of the chain.
+     *  false - if this fragment ignores this event and it must be handled in the next element (parent) of the chain.
      */
     override fun onBackPressed(): Boolean {
-        // TODO: implemented this
+        val parentPath = getParentPath(mPath)
+        parentPath?.let {
+            if (it.isNotEmpty() && it != mPath) {
+                mPath = it
+                requestFragmentUpdate()
+                return true
+            }
+        }
         return false
     }
 
@@ -125,7 +134,7 @@ class LibraryFragmentFolderView(
 
         mProgressPopup = ProgressPopup(contentView, mProgressView)
 
-        val topAppBar = contentView.findViewById<MaterialToolbar>(R.id.topAppBar)
+        mTopAppBar = contentView.findViewById(R.id.topAppBar)
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
         mAdapter = LibraryFileListViewAdapter(mFileList)
         mRecyclerView.layoutManager = LinearLayoutManager(context)
@@ -162,12 +171,15 @@ class LibraryFragmentFolderView(
                         }
                     }
             })
+        mTopAppBar.setNavigationOnClickListener {
+            onBackPressed()
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
             val mask = WindowInsetsCompat.Type.systemBars() or
                     WindowInsetsCompat.Type.displayCutout()
             val insets = windowInsets.getInsets(mask)
-            topAppBar.updatePadding(
+            mTopAppBar.updatePadding(
                 left = insets.left,
                 right = insets.right,
                 top = insets.top
@@ -194,6 +206,15 @@ class LibraryFragmentFolderView(
 
     private fun hideProgress() {
         mProgressPopup.hide()
+    }
+
+    private fun getParentPath(path: String): String? {
+        val file = File(path)
+        file.parentFile?.let {
+            if (it.isDirectory && it.canRead() && it.canExecute())
+                return it.absolutePath
+        }
+        return null
     }
 
     private class FileInfoComparator(private val fileSorting: FileSorting) : Comparator<FileInfo> {
