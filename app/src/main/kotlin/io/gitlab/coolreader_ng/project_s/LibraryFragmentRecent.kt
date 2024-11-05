@@ -367,7 +367,7 @@ class LibraryFragmentRecent(
                                     }
                                     onCompleteCallback()
                                     // Update list if at least one file was deleted
-                                    onUpdateViewImpl()
+                                    requestFragmentUpdate()
                                 }
                             }
                         })

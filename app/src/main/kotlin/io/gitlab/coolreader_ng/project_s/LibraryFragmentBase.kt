@@ -73,6 +73,15 @@ abstract class LibraryFragmentBase() : Fragment() {
      */
     internal abstract fun onHideFragment()
 
+    /**
+     * Force update of this fragment's view
+     */
+    fun requestFragmentUpdate() {
+        BackgroundThread.executeGUI {
+            onUpdateViewImpl()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let {

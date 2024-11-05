@@ -149,7 +149,7 @@ class LibraryFragmentFolderView(
                             fileInfo?.let { bi ->
                                 if (bi.isDirectory) {
                                     mPath = mPath + File.separator + bi.fileName
-                                    onUpdateViewImpl()
+                                    requestFragmentUpdate()
                                 } else {
                                     // TODO: try to open book
                                 }

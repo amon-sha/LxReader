@@ -476,7 +476,7 @@ class LibraryFragmentContents(
                 if (text.isEmpty() && mSearchText.isNotEmpty()) {
                     mSearchText = ""
                     mSearchBar.setText("")
-                    onUpdateViewImpl()
+                    requestFragmentUpdate()
                 }
             }
         }
@@ -559,7 +559,7 @@ class LibraryFragmentContents(
         mSearchBar.setText(mSearchText)
         log.debug("startToSearch(): mSearchBar.text=${mSearchBar.text}")
         mSearchView.hide()
-        onUpdateViewImpl()
+        requestFragmentUpdate()
         if (mSearchText.isNotEmpty() && !mSearchHistory.haveSearchQuery(mSearchText)) {
             // Save search query to DB
             val searchQueryToSave = DBService.SearchHistoryItem(Utils.timeStamp(), mSearchText)
@@ -593,7 +593,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -603,7 +603,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -613,7 +613,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -623,7 +623,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -633,7 +633,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -643,7 +643,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -653,7 +653,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -663,7 +663,7 @@ class LibraryFragmentContents(
                     if (mBookSorting != newSorting) {
                         mBookSorting = newSorting
                         updateSortButton()
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     }
                 }
 
@@ -684,7 +684,7 @@ class LibraryFragmentContents(
                 log.debug("accepting new filters: $filters")
                 mBookFilters.replace(filters)
                 updateFilterButton()
-                onUpdateViewImpl()
+                requestFragmentUpdate()
             }
         }
         val args = Bundle()
@@ -892,7 +892,7 @@ class LibraryFragmentContents(
                                         onCompleteCallback()
                                         if (deletedCount > 0) {
                                             // Update list if at least one file was deleted
-                                            onUpdateViewImpl()
+                                            requestFragmentUpdate()
                                         }
                                     }
                                 }
@@ -918,7 +918,7 @@ class LibraryFragmentContents(
                         dialog.showDialog(requireContext())
                     }
                     if (deletedCount > 0)
-                        onUpdateViewImpl()
+                        requestFragmentUpdate()
                     onCompleteCallback()
                 }
             }
