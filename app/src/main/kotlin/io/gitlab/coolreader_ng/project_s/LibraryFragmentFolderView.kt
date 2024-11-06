@@ -18,6 +18,7 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.graphics.Point
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -29,10 +30,12 @@ import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.io.File
+import java.util.Stack
 
 class LibraryFragmentFolderView(
     dbServiceAccessor: DBServiceAccessor? = null,
@@ -57,7 +60,11 @@ class LibraryFragmentFolderView(
     private lateinit var mProgressPopup: ProgressPopup
     private lateinit var mAdapter: LibraryFileListViewAdapter
     private lateinit var mRecyclerView: RecyclerView
+    private lateinit var mAppBarLayout: AppBarLayout
     private lateinit var mTopAppBar: MaterialToolbar
+    private var mRecyclerViewScrollPoxX = 0
+    private var mRecyclerViewScrollPoxY = 0
+    private val mRecyclerViewPosStack = Stack<Point>()
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
@@ -71,7 +78,7 @@ class LibraryFragmentFolderView(
             if (StorageEnumerator.storageEntries.isNotEmpty())
                 mPath = StorageEnumerator.storageEntries.first().path
         }
-        updateFileList()
+        updateFileList(false)
     }
 
     override fun onHideFragment() {
@@ -100,6 +107,7 @@ class LibraryFragmentFolderView(
 
         mProgressPopup = ProgressPopup(contentView, mProgressView)
 
+        mAppBarLayout = contentView.findViewById(R.id.appBarLayout)
         mTopAppBar = contentView.findViewById(R.id.topAppBar)
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
         mAdapter = LibraryFileListViewAdapter(mFileList)
@@ -123,8 +131,15 @@ class LibraryFragmentFolderView(
                                 if (index >= 0 && index < mFileList.size) mFileList[index] else null
                             fileInfo?.let { bi ->
                                 if (bi.isDirectory) {
+                                    // Save current scroll position to stack
+                                    val scrollPos =
+                                        Point(mRecyclerViewScrollPoxX, mRecyclerViewScrollPoxY)
+                                    mRecyclerViewPosStack.push(scrollPos)
+                                    // Change current path
                                     mPath = mPath + File.separator + bi.fileName
-                                    updateFileList()
+                                    updateFileList(false)
+                                    mRecyclerViewScrollPoxX = 0
+                                    mRecyclerViewScrollPoxY = 0
                                 } else {
                                     // TODO: try to open book
                                 }
@@ -137,6 +152,13 @@ class LibraryFragmentFolderView(
                         }
                     }
             })
+        mRecyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                mRecyclerViewScrollPoxX += dx
+                mRecyclerViewScrollPoxY += dy
+                super.onScrolled(recyclerView, dx, dy)
+            }
+        })
         mTopAppBar.setNavigationOnClickListener {
             backToParentImpl()
         }
@@ -174,7 +196,7 @@ class LibraryFragmentFolderView(
         mProgressPopup.hide()
     }
 
-    private fun updateFileList() {
+    private fun updateFileList(restoreScrollPos: Boolean) {
         BackgroundThread.executeGUI {
             showProgress()
             // Get folder contents in background thread
@@ -204,6 +226,16 @@ class LibraryFragmentFolderView(
                         }
                         mTopAppBar.title = title
                         Utils.syncListByReference(mFileList, flist, mAdapter)
+                        mAppBarLayout.setExpanded(true, true)
+                        if (restoreScrollPos) {
+                            if (mRecyclerViewPosStack.isNotEmpty()) {
+                                val scrollPos = mRecyclerViewPosStack.pop()
+                                mRecyclerView.scrollTo(0, 0)
+                                mRecyclerView.smoothScrollBy(scrollPos.x, scrollPos.y)
+                            }
+                        } else {
+                            mRecyclerView.scrollToPosition(0)
+                        }
                         hideProgress()
                     }
                 } ?: run {
@@ -218,7 +250,7 @@ class LibraryFragmentFolderView(
         file.parentFile?.let {
             if (it.isDirectory && it.canRead() && it.canExecute()) {
                 mPath = it.absolutePath
-                updateFileList()
+                updateFileList(true)
                 return true
             }
         }
