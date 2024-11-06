@@ -71,33 +71,7 @@ class LibraryFragmentFolderView(
             if (StorageEnumerator.storageEntries.isNotEmpty())
                 mPath = StorageEnumerator.storageEntries.first().path
         }
-        showProgress()
-        // Get folder contents in background thread
-        BackgroundThread.postBackground {
-            crEngineNGBinding?.let { cre ->
-                val f = File(mPath)
-                val list = cre.listFiles(f)
-                val flist = ArrayList<FileInfo>()
-                list?.let {
-                    // TODO: filter unsupported files (if requested)
-                    for (item in it) {
-                        if (null != item) {
-                            flist.add(FileInfo(item))
-                        }
-                    }
-                    flist.sortWith(FileInfoComparator(fileSorting))
-                } ?: run {
-                    log.debug("list is null")
-                }
-                BackgroundThread.postGUI {
-                    mTopAppBar.title = f.name
-                    Utils.syncListByReference(mFileList, flist, mAdapter)
-                    hideProgress()
-                }
-            } ?: run {
-                log.error("crEngineNGBinding is null!")
-            }
-        }
+        updateFileList()
     }
 
     override fun onHideFragment() {
@@ -109,15 +83,7 @@ class LibraryFragmentFolderView(
      *  false - if this fragment ignores this event and it must be handled in the next element (parent) of the chain.
      */
     override fun onBackPressed(): Boolean {
-        val parentPath = getParentPath(mPath)
-        parentPath?.let {
-            if (it.isNotEmpty() && it != mPath) {
-                mPath = it
-                requestFragmentUpdate()
-                return true
-            }
-        }
-        return false
+        return backToParentImpl()
     }
 
     override fun onCreateView(
@@ -158,7 +124,7 @@ class LibraryFragmentFolderView(
                             fileInfo?.let { bi ->
                                 if (bi.isDirectory) {
                                     mPath = mPath + File.separator + bi.fileName
-                                    requestFragmentUpdate()
+                                    updateFileList()
                                 } else {
                                     // TODO: try to open book
                                 }
@@ -172,7 +138,7 @@ class LibraryFragmentFolderView(
                     }
             })
         mTopAppBar.setNavigationOnClickListener {
-            onBackPressed()
+            backToParentImpl()
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
@@ -208,13 +174,55 @@ class LibraryFragmentFolderView(
         mProgressPopup.hide()
     }
 
-    private fun getParentPath(path: String): String? {
-        val file = File(path)
-        file.parentFile?.let {
-            if (it.isDirectory && it.canRead() && it.canExecute())
-                return it.absolutePath
+    private fun updateFileList() {
+        BackgroundThread.executeGUI {
+            showProgress()
+            // Get folder contents in background thread
+            BackgroundThread.postBackground {
+                crEngineNGBinding?.let { cre ->
+                    val f = File(mPath)
+                    val list = cre.listFiles(f)
+                    val flist = ArrayList<FileInfo>()
+                    list?.let {
+                        // TODO: filter unsupported files (if requested)
+                        for (item in it) {
+                            if (null != item) {
+                                flist.add(FileInfo(item))
+                            }
+                        }
+                        flist.sortWith(FileInfoComparator(fileSorting))
+                    } ?: run {
+                        log.debug("list is null")
+                    }
+                    BackgroundThread.postGUI {
+                        var title = f.name
+                        for (entry in StorageEnumerator.storageEntries) {
+                            if (f.absolutePath == entry.path) {
+                                title = entry.label
+                                break
+                            }
+                        }
+                        mTopAppBar.title = title
+                        Utils.syncListByReference(mFileList, flist, mAdapter)
+                        hideProgress()
+                    }
+                } ?: run {
+                    log.error("crEngineNGBinding is null!")
+                }
+            }
         }
-        return null
+    }
+
+    private fun backToParentImpl(): Boolean {
+        val file = File(mPath)
+        file.parentFile?.let {
+            if (it.isDirectory && it.canRead() && it.canExecute()) {
+                mPath = it.absolutePath
+                updateFileList()
+                return true
+            }
+        }
+        return false
     }
 
     private class FileInfoComparator(private val fileSorting: FileSorting) : Comparator<FileInfo> {
