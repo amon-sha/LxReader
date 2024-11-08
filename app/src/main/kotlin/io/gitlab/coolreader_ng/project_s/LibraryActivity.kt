@@ -372,7 +372,7 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val TABS_COUNT = 4
+        val TABS_COUNT = if (BuildConfig.ENABLE_INT_FM) 4 else 3
         private val log = SRLog.create("library")
     }
 }
