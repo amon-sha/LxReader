@@ -18,7 +18,9 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.content.Intent
 import android.graphics.Point
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -144,14 +146,13 @@ class LibraryFragmentFolderView(
                                     mRecyclerViewScrollPoxX = 0
                                     mRecyclerViewScrollPoxY = 0
                                 } else {
-                                    // TODO: try to open book
+                                    // try to open book
+                                    openBookInReaderViewImpl(bi)
                                 }
                             }
                         }
 
                         override fun onLongPressed(index: Int) {
-                            // TODO: think about this
-                            // mRecyclerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         }
                     }
             })
@@ -271,6 +272,35 @@ class LibraryFragmentFolderView(
             }
         }
         return false
+    }
+
+    private fun openBookInReaderViewImpl(fileInfo: FileInfo) {
+        if (!fileInfo.isFileExists) {
+            val dialog =
+                MessageDialog(R.string.error, R.string.file_is_missing_it_may_have_been_deleted)
+            dialog.setButton(MessageDialog.StandardButtons.Ok)
+            dialog.showDialog(requireContext())
+        } else if (!fileInfo.isFileReadable) {
+            val dialog = MessageDialog(
+                R.string.error,
+                R.string.file_is_unavailable_may_not_have_read_permissions
+            )
+            dialog.setButton(MessageDialog.StandardButtons.Ok)
+            dialog.showDialog(requireContext())
+        } else {
+            // open book for reading
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.Builder().scheme("file").path(fileInfo.pathNameWA).build(),
+                    context,
+                    ReaderActivity::class.java
+                ).apply {
+                    setPackage(requireContext().packageName)
+                })
+            if (finishWhenOpeningBook)
+                requireActivity().finish()
+        }
     }
 
     private class FileInfoComparator(private val fileSorting: FileSorting) : Comparator<FileInfo> {
