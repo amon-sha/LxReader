@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.io.File
@@ -62,6 +63,7 @@ class LibraryFragmentFolderView(
     private lateinit var mRecyclerView: RecyclerView
     private lateinit var mAppBarLayout: AppBarLayout
     private lateinit var mTopAppBar: MaterialToolbar
+    private lateinit var mFabScrollToTop: FloatingActionButton
     private var mRecyclerViewScrollPoxX = 0
     private var mRecyclerViewScrollPoxY = 0
     private val mRecyclerViewPosStack = Stack<Point>()
@@ -110,6 +112,7 @@ class LibraryFragmentFolderView(
         mAppBarLayout = contentView.findViewById(R.id.appBarLayout)
         mTopAppBar = contentView.findViewById(R.id.topAppBar)
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
+        mFabScrollToTop = contentView.findViewById<FloatingActionButton>(R.id.fabScrollToTop)
         mAdapter = LibraryFileListViewAdapter(mFileList)
         mRecyclerView.layoutManager = LinearLayoutManager(context)
         mRecyclerView.adapter = mAdapter
@@ -156,11 +159,22 @@ class LibraryFragmentFolderView(
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 mRecyclerViewScrollPoxX += dx
                 mRecyclerViewScrollPoxY += dy
+                if (mRecyclerViewScrollPoxY > mRecyclerView.height / 3) {
+                    if (mFabScrollToTop.isOrWillBeHidden)
+                        mFabScrollToTop.show()
+                } else {
+                    if (mFabScrollToTop.isOrWillBeShown)
+                        mFabScrollToTop.hide()
+                }
                 super.onScrolled(recyclerView, dx, dy)
             }
         })
         mTopAppBar.setNavigationOnClickListener {
             backToParentImpl()
+        }
+        mFabScrollToTop.setOnClickListener {
+            mAppBarLayout.setExpanded(true, true)
+            mRecyclerView.smoothScrollBy(-mRecyclerViewScrollPoxX, -mRecyclerViewScrollPoxY)
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
@@ -234,6 +248,8 @@ class LibraryFragmentFolderView(
                                 mRecyclerView.smoothScrollBy(scrollPos.x, scrollPos.y)
                             }
                         } else {
+                            if (mFabScrollToTop.isOrWillBeShown)
+                                mFabScrollToTop.hide()
                             mRecyclerView.scrollToPosition(0)
                         }
                         hideProgress()

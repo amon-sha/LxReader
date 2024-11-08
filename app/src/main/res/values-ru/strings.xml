@@ -452,4 +452,5 @@
     <string name="file_size_suffix_kilobytes">кБ</string>
     <string name="file_size_suffix_megabytes">МБ</string>
     <string name="file_size_suffix_gigabytes">ГБ</string>
+    <string name="scroll_to_top">Прокрутить наверх</string>
 </resources>
