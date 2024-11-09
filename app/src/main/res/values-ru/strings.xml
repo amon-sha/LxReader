@@ -453,4 +453,5 @@
     <string name="file_size_suffix_megabytes">МБ</string>
     <string name="file_size_suffix_gigabytes">ГБ</string>
     <string name="scroll_to_top">Прокрутить наверх</string>
+    <string name="unfortunately_you_have_not_granted_storage_permissions">К сожалению вы не предоставили разрешение на доступ к хранилищу, чтобы показать содержимое папок.</string>
 </resources>

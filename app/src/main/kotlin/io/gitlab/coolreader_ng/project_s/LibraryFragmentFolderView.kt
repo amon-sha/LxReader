@@ -18,16 +18,25 @@
 
 package io.gitlab.coolreader_ng.project_s
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Point
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -66,9 +75,12 @@ class LibraryFragmentFolderView(
     private lateinit var mAppBarLayout: AppBarLayout
     private lateinit var mTopAppBar: MaterialToolbar
     private lateinit var mFabScrollToTop: FloatingActionButton
+    private lateinit var mPermissionsStubView: ViewGroup
     private var mRecyclerViewScrollPoxX = 0
     private var mRecyclerViewScrollPoxY = 0
     private val mRecyclerViewPosStack = Stack<Point>()
+    private lateinit var mStoragePermsResultLauncher: ActivityResultLauncher<Array<String>>
+    private lateinit var mAllFilesPermsResultLauncher: ActivityResultLauncher<Intent>
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
@@ -78,6 +90,11 @@ class LibraryFragmentFolderView(
      * Called when the fragment needs to update its view.
      */
     override fun onUpdateViewImpl() {
+        if (BuildConfig.ENABLE_INT_FM) {
+            mPermissionsStubView.isVisible = !Utils.checkStoragePermissions(requireContext())
+        } else {
+            mPermissionsStubView.isVisible = false
+        }
         if (mPath.isEmpty()) {
             if (StorageEnumerator.storageEntries.isNotEmpty())
                 mPath = StorageEnumerator.storageEntries.first().path
@@ -97,6 +114,55 @@ class LibraryFragmentFolderView(
         return backToParentImpl()
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Register a callback for request storage permission result
+        mStoragePermsResultLauncher =
+            registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                // external storage read & write permissions
+                val haveReadPerm =
+                    it[Manifest.permission.READ_EXTERNAL_STORAGE]
+                        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                            PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
+                                Manifest.permission.READ_EXTERNAL_STORAGE
+                            )
+                        else
+                            true    // On API less than 23, this permission is always granted
+                val haveWritePerm =
+                    it[Manifest.permission.WRITE_EXTERNAL_STORAGE]
+                        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                            PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE
+                            )
+                        else
+                            true    // On API less than 23, this permission is always granted
+                log.debug("onActivityResult(): haveReadPerm=$haveReadPerm, haveWritePerm=$haveWritePerm")
+                if (haveReadPerm && haveWritePerm) {
+                    log.info("read&write to storage permissions GRANTED")
+                    requestFragmentUpdate()
+                }
+                if (!haveReadPerm) {
+                    log.warn("read storage permission NOT granted, disabling internal FM!")
+                    val dialog = MessageDialog(R.string.warning, R.string.cant_read_storage)
+                    dialog.showDialog(requireContext())
+                }
+            }
+        // Register a callback for request all files permissions result (API30+)
+        mAllFilesPermsResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                val storagePerm = Utils.checkStoragePermissions(requireContext())
+                log.debug("activity ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION returns; storagePerm=$storagePerm")
+                if (storagePerm) {
+                    log.info("All files access permissions GRANTED")
+                    requestFragmentUpdate()
+                } else {
+                    log.warn("All files access permission NOT granted, disabling internal FM!")
+                    val dialog = MessageDialog(R.string.warning, R.string.cant_read_storage)
+                    dialog.showDialog(requireContext())
+                }
+            }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -111,6 +177,8 @@ class LibraryFragmentFolderView(
 
         mProgressPopup = ProgressPopup(contentView, mProgressView)
 
+        mPermissionsStubView = contentView.findViewById(R.id.permissionsStubView)
+        val btnRequestPerms = contentView.findViewById<Button>(R.id.btnRequestPerms)
         mAppBarLayout = contentView.findViewById(R.id.appBarLayout)
         mTopAppBar = contentView.findViewById(R.id.topAppBar)
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
@@ -176,6 +244,9 @@ class LibraryFragmentFolderView(
         mFabScrollToTop.setOnClickListener {
             mAppBarLayout.setExpanded(true, true)
             mRecyclerView.smoothScrollBy(-mRecyclerViewScrollPoxX, -mRecyclerViewScrollPoxY)
+        }
+        btnRequestPerms.setOnClickListener {
+            requestStoragePermissions()
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { _, windowInsets ->
@@ -300,6 +371,51 @@ class LibraryFragmentFolderView(
                 })
             if (finishWhenOpeningBook)
                 requireActivity().finish()
+        }
+    }
+
+    private fun requestStoragePermissions() {
+        // Check or request permission for external/shared storage
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            // before API 23 (before Android 6.0)
+            // already allowed after application installation
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // API 23 (Android 6.0) - API 29 (Android 10)
+            val readExtStoragePermissionCheck =
+                requireActivity().checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+            val writeExtStoragePermissionCheck =
+                requireActivity().checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            val needPerms: ArrayList<String> = ArrayList()
+            if (PackageManager.PERMISSION_GRANTED != readExtStoragePermissionCheck) {
+                needPerms.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            } else {
+                log.info("READ_EXTERNAL_STORAGE permission already granted.")
+            }
+            if (PackageManager.PERMISSION_GRANTED != writeExtStoragePermissionCheck) {
+                needPerms.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            } else {
+                log.info("WRITE_EXTERNAL_STORAGE permission already granted.")
+            }
+            if (needPerms.isNotEmpty()) {
+                log.info("Some permissions DENIED, requesting from user these permissions: $needPerms")
+                // request permission from user
+                mStoragePermsResultLauncher.launch(needPerms.toTypedArray())
+            }
+        } else {
+            // API 30+ (Android 11+)
+            try {
+                // https://developer.android.com/training/data-storage/manage-all-files
+                mAllFilesPermsResultLauncher.launch(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:${requireActivity().packageName}")
+                    )
+                )
+            } catch (e: ActivityNotFoundException) {
+                log.error("activity (MANAGE_ALL_FILES) not found", e)
+                val dialog = MessageDialog(R.string.warning, R.string.cant_read_storage)
+                dialog.showDialog(requireContext())
+            }
         }
     }
 

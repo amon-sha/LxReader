@@ -472,4 +472,5 @@
     <string name="file_size_suffix_megabytes">MB</string>
     <string name="file_size_suffix_gigabytes">GB</string>
     <string name="scroll_to_top">Scroll to top</string>
+    <string name="unfortunately_you_have_not_granted_storage_permissions">Unfortunately, you have not granted storage permissions to show folder contents.</string>
 </resources>
