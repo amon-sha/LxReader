@@ -30,7 +30,7 @@ object StorageEnumerator {
 
     data class StorageEntry(val label: String, val shortcut: String, val path: String)
 
-    val storageEntries: Collection<StorageEntry>
+    val storageEntries: List<StorageEntry>
         get() = mStorageEntries
 
     private var mStorageEntries: ArrayList<StorageEntry> = ArrayList()

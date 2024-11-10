@@ -454,4 +454,16 @@
     <string name="file_size_suffix_gigabytes">ГБ</string>
     <string name="scroll_to_top">Прокрутить наверх</string>
     <string name="unfortunately_you_have_not_granted_storage_permissions">К сожалению вы не предоставили разрешение на доступ к хранилищу, чтобы показать содержимое папок.</string>
+    <string name="sorting">Сортировка</string>
+    <string name="sort_by_name_asc">По имени (по возрастанию)</string>
+    <string name="sort_by_name_desc">По имени (по убыванию)</string>
+    <string name="sort_by_type_asc">По типу (по возрастанию)</string>
+    <string name="sort_by_type_desc">По типу (по убыванию)</string>
+    <string name="sort_by_size_asc">По размеру (по возрастанию)</string>
+    <string name="sort_by_size_desc">По размеру (по убыванию)</string>
+    <string name="sort_by_date_asc">По дате (по возрастанию)</string>
+    <string name="sort_by_date_desc">По дате (по убыванию)</string>
+    <string name="select_file_sorting">Выбрать сортировку файлов</string>
+    <string name="select_storage_device">Выбрать устройство хранения данных</string>
+    <string name="device">Устройство</string>
 </resources>

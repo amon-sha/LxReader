@@ -28,6 +28,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -95,10 +96,6 @@ class LibraryFragmentFolderView(
         } else {
             mPermissionsStubView.isVisible = false
         }
-        if (mPath.isEmpty()) {
-            if (StorageEnumerator.storageEntries.isNotEmpty())
-                mPath = StorageEnumerator.storageEntries.first().path
-        }
         updateFileList(false)
     }
 
@@ -116,6 +113,8 @@ class LibraryFragmentFolderView(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (StorageEnumerator.storageEntries.isNotEmpty())
+            mPath = StorageEnumerator.storageEntries.first().path
         // Register a callback for request storage permission result
         mStoragePermsResultLauncher =
             registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -192,6 +191,27 @@ class LibraryFragmentFolderView(
                 DividerItemDecoration.VERTICAL
             )
         )
+        // Add storage entries to submenu
+        mTopAppBar.menu.findItem(R.id.select_storage)?.let {
+            it.subMenu?.let { subMenu ->
+                subMenu.clear()
+                for ((i, entry) in StorageEnumerator.storageEntries.withIndex()) {
+                    if (i < MENU_IDS_FS_STORAGE.size) {
+                        val menuItem =
+                            subMenu.add(0, MENU_IDS_FS_STORAGE[i], Menu.FIRST + i, entry.label)
+                        if (mPath.startsWith(entry.path))
+                            menuItem.setIcon(R.drawable.ic_emblem_check)
+                        else
+                            menuItem.setIcon(R.drawable.ic_emblem_empty)
+                    } else {
+                        log.debug("Too much storage device entries: size=${MENU_IDS_FS_STORAGE.size}")
+                        break
+                    }
+                }
+            }
+        }
+        Utils.applyToolBarColorForMenu(requireContext(), mTopAppBar.menu)
+        updateSortingSubMenu()
         mRecyclerView.addOnItemTouchListener(
             RecyclerViewSimpleItemOnClickListener(
                 requireContext(),
@@ -240,6 +260,96 @@ class LibraryFragmentFolderView(
         })
         mTopAppBar.setNavigationOnClickListener {
             backToParentImpl()
+        }
+        mTopAppBar.setOnMenuItemClickListener { menuItem ->
+            var processed: Boolean
+            when (menuItem.itemId) {
+                R.id.sort_by_name_asc -> {
+                    fileSorting.sortType = FileSortType.SortByName
+                    fileSorting.sortDesc = false
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_name_desc -> {
+                    fileSorting.sortType = FileSortType.SortByName
+                    fileSorting.sortDesc = true
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_type_asc -> {
+                    fileSorting.sortType = FileSortType.SortByExt
+                    fileSorting.sortDesc = false
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_type_desc -> {
+                    fileSorting.sortType = FileSortType.SortByExt
+                    fileSorting.sortDesc = true
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_size_asc -> {
+                    fileSorting.sortType = FileSortType.SortBySize
+                    fileSorting.sortDesc = false
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_size_desc -> {
+                    fileSorting.sortType = FileSortType.SortBySize
+                    fileSorting.sortDesc = true
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_date_asc -> {
+                    fileSorting.sortType = FileSortType.SortByDate
+                    fileSorting.sortDesc = false
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                R.id.sort_by_date_desc -> {
+                    fileSorting.sortType = FileSortType.SortByDate
+                    fileSorting.sortDesc = true
+                    updateFileList(false)
+                    updateSortingSubMenu()
+                    processed = true
+                }
+
+                else -> processed = false
+            }
+            if (!processed) {
+                for (i in MENU_IDS_FS_STORAGE.indices) {
+                    val id = MENU_IDS_FS_STORAGE[i]
+                    if (menuItem.itemId == id) {
+                        try {
+                            val storagePath = StorageEnumerator.storageEntries[i].path
+                            if (!mPath.startsWith(storagePath)) {
+                                mPath = storagePath
+                                updateFileList(false)
+                                updateDeviceSubMenu()
+                            }
+                            processed = true
+                        } catch (e: Exception) {
+                            log.error("$e")
+                        }
+                        break
+                    }
+                }
+            }
+            return@setOnMenuItemClickListener processed
         }
         mFabScrollToTop.setOnClickListener {
             mAppBarLayout.setExpanded(true, true)
@@ -323,6 +433,8 @@ class LibraryFragmentFolderView(
                             if (mFabScrollToTop.isOrWillBeShown)
                                 mFabScrollToTop.hide()
                             mRecyclerView.scrollToPosition(0)
+                            mRecyclerViewScrollPoxX = 0
+                            mRecyclerViewScrollPoxY = 0
                         }
                         hideProgress()
                     }
@@ -372,6 +484,44 @@ class LibraryFragmentFolderView(
             if (finishWhenOpeningBook)
                 requireActivity().finish()
         }
+    }
+
+    private fun updateDeviceSubMenu() {
+        val menu = mTopAppBar.menu.findItem(R.id.select_storage).subMenu
+        menu?.let { subMenu ->
+            for ((i, entry) in StorageEnumerator.storageEntries.withIndex()) {
+                if (i < MENU_IDS_FS_STORAGE.size) {
+                    val menuItem = subMenu.findItem(MENU_IDS_FS_STORAGE[i])
+                    if (mPath.startsWith(entry.path))
+                        menuItem.setIcon(R.drawable.ic_emblem_check)
+                    else
+                        menuItem.setIcon(R.drawable.ic_emblem_empty)
+                } else {
+                    log.debug("Too much storage device entries: size=${MENU_IDS_FS_STORAGE.size}")
+                    break
+                }
+            }
+            Utils.applyToolBarColorForMenu(requireContext(), subMenu)
+        }
+    }
+
+    private fun updateSortingSubMenu() {
+        val menuId = when (fileSorting.sortType) {
+            FileSortType.SortByName ->
+                if (!fileSorting.sortDesc) R.id.sort_by_name_asc else R.id.sort_by_name_desc
+
+            FileSortType.SortByExt ->
+                if (!fileSorting.sortDesc) R.id.sort_by_type_asc else R.id.sort_by_type_desc
+
+            FileSortType.SortBySize ->
+                if (!fileSorting.sortDesc) R.id.sort_by_size_asc else R.id.sort_by_size_desc
+
+            FileSortType.SortByDate ->
+                if (!fileSorting.sortDesc) R.id.sort_by_date_asc else R.id.sort_by_date_desc
+
+            else -> -1
+        }
+        mTopAppBar.menu.findItem(R.id.sort)?.subMenu?.findItem(menuId)?.setChecked(true)
     }
 
     private fun requestStoragePermissions() {
@@ -482,5 +632,17 @@ class LibraryFragmentFolderView(
 
     companion object {
         private val log = SRLog.create("library.fs")
+        private val MENU_IDS_FS_STORAGE = intArrayOf(
+            R.id.fs_device1,
+            R.id.fs_device2,
+            R.id.fs_device3,
+            R.id.fs_device4,
+            R.id.fs_device5,
+            R.id.fs_device6,
+            R.id.fs_device7,
+            R.id.fs_device8,
+            R.id.fs_device9,
+            R.id.fs_device10,
+        )
     }
 }

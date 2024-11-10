@@ -21,6 +21,7 @@
             android:minHeight="?attr/actionBarSize"
             app:layout_scrollEffect="compress"
             app:layout_scrollFlags="scroll|enterAlways|snap"
+            app:menu="@menu/library_fs_app_bar"
             app:navigationContentDescription="@string/back"
             app:navigationIcon="@drawable/ic_action_back"
             app:navigationIconTint="?attr/toolbarButtonColor"

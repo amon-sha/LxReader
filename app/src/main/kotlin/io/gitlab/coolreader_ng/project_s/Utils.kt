@@ -1011,13 +1011,21 @@ object Utils {
         val toolbarButtonColor = a.getColorStateList(0)
         a.recycle()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            menu.forEach { item -> item.setIconTintList(toolbarButtonColor) }
+            menu.forEach { item ->
+                item.setIconTintList(toolbarButtonColor)
+                item.subMenu?.let {
+                    applyToolBarColorForMenu(context, it)
+                }
+            }
         } else {
             menu.forEach { item ->
                 item.icon?.let {
                     val drawable = DrawableCompat.wrap(it)
                     DrawableCompat.setTintList(drawable, toolbarButtonColor)
                     item.icon = drawable
+                }
+                item.subMenu?.let {
+                    applyToolBarColorForMenu(context, it)
                 }
             }
         }
