@@ -77,7 +77,6 @@ internal class LibraryFileListViewAdapter(private val fileList: List<FileInfo>) 
                         )
                 } else {
                     holder.tvFileName.text = item.fileName
-                    holder.tvFileSize.text = item.size.toString()
                     holder.tvFileSize.text = Utils.getHumanReadableFileSize(
                         item.size,
                         context,
@@ -85,8 +84,11 @@ internal class LibraryFileListViewAdapter(private val fileList: List<FileInfo>) 
                     )
                 }
             }
-            val dateFormat =
-                DateFormat.getDateInstance(DateFormat.SHORT, SettingsManager.activeLang.locale)
+            val dateFormat = DateFormat.getDateTimeInstance(
+                DateFormat.SHORT,
+                DateFormat.DEFAULT,
+                SettingsManager.activeLang.locale
+            )
             holder.tvFileDate.text = dateFormat.format(Date(item.modificationTime))
         }
     }
