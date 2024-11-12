@@ -451,6 +451,7 @@ class LibraryFragmentFolderView(
             if (it.isDirectory && it.canRead() && it.canExecute()) {
                 mPath = it.absolutePath
                 updateFileList(true)
+                updateDeviceSubMenu()
                 return true
             }
         }
