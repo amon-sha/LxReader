@@ -458,6 +458,8 @@ class LibraryFragmentFolderView(
     }
 
     private fun openBookInReaderViewImpl(fileInfo: FileInfo) {
+        val format = fileInfo.fileName?.let { DocumentFormat.byExtension(it) }
+        val isSupportedFormat = format != null && format != DocumentFormat.NONE
         if (!fileInfo.isFileExists) {
             val dialog =
                 MessageDialog(R.string.error, R.string.file_is_missing_it_may_have_been_deleted)
@@ -467,6 +469,13 @@ class LibraryFragmentFolderView(
             val dialog = MessageDialog(
                 R.string.error,
                 R.string.file_is_unavailable_may_not_have_read_permissions
+            )
+            dialog.setButton(MessageDialog.StandardButtons.Ok)
+            dialog.showDialog(requireContext())
+        } else if (!isSupportedFormat) {
+            val dialog = MessageDialog(
+                R.string.error,
+                R.string.unfortunately_this_file_type_is_not_supported
             )
             dialog.setButton(MessageDialog.StandardButtons.Ok)
             dialog.showDialog(requireContext())
