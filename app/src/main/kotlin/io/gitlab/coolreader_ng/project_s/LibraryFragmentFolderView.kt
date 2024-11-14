@@ -26,6 +26,8 @@ import android.graphics.Point
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.Menu
@@ -42,6 +44,7 @@ import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -86,6 +89,7 @@ class LibraryFragmentFolderView(
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
     private val fileSorting = FileSorting(FileSortType.SortByName, sortDesc = false)
+    private val mHandler = Handler(Looper.getMainLooper())
 
     /**
      * Called when the fragment needs to update its view.
@@ -180,8 +184,10 @@ class LibraryFragmentFolderView(
         val btnRequestPerms = contentView.findViewById<Button>(R.id.btnRequestPerms)
         mAppBarLayout = contentView.findViewById(R.id.appBarLayout)
         mTopAppBar = contentView.findViewById(R.id.topAppBar)
+        val swipeRefreshLayout =
+            contentView.findViewById<SwipeRefreshLayout>(R.id.swipeRefreshLayout)
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
-        mFabScrollToTop = contentView.findViewById<FloatingActionButton>(R.id.fabScrollToTop)
+        mFabScrollToTop = contentView.findViewById(R.id.fabScrollToTop)
         mAdapter = LibraryFileListViewAdapter(mFileList)
         mRecyclerView.layoutManager = LinearLayoutManager(context)
         mRecyclerView.adapter = mAdapter
@@ -258,6 +264,11 @@ class LibraryFragmentFolderView(
                 super.onScrolled(recyclerView, dx, dy)
             }
         })
+        swipeRefreshLayout.setOnRefreshListener {
+            mHandler.postDelayed({
+                updateFileList(false) { swipeRefreshLayout.isRefreshing = false }
+            }, 100)
+        }
         mTopAppBar.setNavigationOnClickListener {
             backToParentImpl()
         }
@@ -328,6 +339,11 @@ class LibraryFragmentFolderView(
                     processed = true
                 }
 
+                R.id.refresh -> {
+                    updateFileList(false)
+                    processed = true
+                }
+
                 else -> processed = false
             }
             if (!processed) {
@@ -392,7 +408,7 @@ class LibraryFragmentFolderView(
         mProgressPopup.hide()
     }
 
-    private fun updateFileList(restoreScrollPos: Boolean) {
+    private fun updateFileList(restoreScrollPos: Boolean, onComplete: (() -> Unit)? = null) {
         BackgroundThread.executeGUI {
             showProgress()
             // Get folder contents in background thread
@@ -437,6 +453,7 @@ class LibraryFragmentFolderView(
                             mRecyclerViewScrollPoxY = 0
                         }
                         hideProgress()
+                        onComplete?.invoke()
                     }
                 } ?: run {
                     log.error("crEngineNGBinding is null!")

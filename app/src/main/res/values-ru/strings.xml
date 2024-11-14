@@ -467,4 +467,5 @@
     <string name="select_storage_device">Выбрать устройство хранения данных</string>
     <string name="device">Устройство</string>
     <string name="unfortunately_this_file_type_is_not_supported">К сожалению этот тип файлов не поддерживается.</string>
+    <string name="refresh">Обновить</string>
 </resources>

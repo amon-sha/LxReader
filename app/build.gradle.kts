@@ -149,6 +149,8 @@ dependencies {
     implementation("androidx.preference:preference-ktx:1.2.1")
     // Flexbox Layout
     implementation("com.google.android.flexbox:flexbox:3.0.0")
+    // SwipeRefreshLayout
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // For minSDK less than 21
     implementation("androidx.multidex:multidex:2.0.1")
