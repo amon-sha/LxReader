@@ -21,10 +21,11 @@ Main features:
 * Background pictures, textures, or solid background
 * Animation of turning pages - like in a paper book or simple shift
 * Customizable actions for touch screen zones
-* Built-in book library with search and/or filtering
 * View illustrations with scrolling and zooming - by long pressing on the illustration
 * Select text and send it either to the clipboard or to another application, etc.
 * Reading aloud with the possibility of using accent dictionary
+* Built-in book library with search and/or filtering
+* Simple built-in file manager for viewing the list of files on the device (not available in Google Play version)
 
 ## Installation
 The program can be installed from various sources:
