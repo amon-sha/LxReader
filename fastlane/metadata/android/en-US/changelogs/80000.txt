@@ -1,5 +1,4 @@
-Try to fix system freeze when launching the "read aloud" function on some devices with Android 13.
 Added a program settings option to select an action when starting the program: open the last book or open the library.
 Added a "FileSystem" tab in the Library to view device's filesystem.
 Added a monochrome element to the adaptive launcher icon. This adds a themed app icon for supported launchers (for Android 13 or later).
-Fixed a bug on Android 10 (API 29) that prevented the correct request for permission to access the device storage and get the contents of the device directories.
+Bug fixes.
