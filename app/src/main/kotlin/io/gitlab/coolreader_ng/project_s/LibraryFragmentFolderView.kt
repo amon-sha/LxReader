@@ -51,6 +51,8 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.io.File
+import java.io.Serial
+import java.io.Serializable
 import java.util.Stack
 
 class LibraryFragmentFolderView(
@@ -70,7 +72,12 @@ class LibraryFragmentFolderView(
     data class FileSorting(
         var sortType: FileSortType = FileSortType.SortNone,
         var sortDesc: Boolean = false
-    )
+    ) : Serializable {
+        companion object {
+            @Serial
+            private const val serialVersionUID: Long = 5273955632552424626L
+        }
+    }
 
     private lateinit var mProgressView: View
     private lateinit var mProgressPopup: ProgressPopup
@@ -88,7 +95,7 @@ class LibraryFragmentFolderView(
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
-    private val fileSorting = FileSorting(FileSortType.SortByName, sortDesc = false)
+    private val mFileSorting = FileSorting(FileSortType.SortByName, sortDesc = false)
     private val mHandler = Handler(Looper.getMainLooper())
 
     /**
@@ -117,8 +124,21 @@ class LibraryFragmentFolderView(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (StorageEnumerator.storageEntries.isNotEmpty())
-            mPath = StorageEnumerator.storageEntries.first().path
+        val savedSorting = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            savedInstanceState?.getSerializable("sorting", FileSorting::class.java)
+        else
+            savedInstanceState?.getSerializable("sorting") as FileSorting?
+        val savedPath: String? = savedInstanceState?.getString("path")
+        savedSorting?.let {
+            mFileSorting.sortType = it.sortType
+            mFileSorting.sortDesc = it.sortDesc
+        }
+        if (null != savedPath) {
+            mPath = savedPath
+        } else {
+            if (StorageEnumerator.storageEntries.isNotEmpty())
+                mPath = StorageEnumerator.storageEntries.first().path
+        }
         // Register a callback for request storage permission result
         mStoragePermsResultLauncher =
             registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -276,64 +296,64 @@ class LibraryFragmentFolderView(
             var processed: Boolean
             when (menuItem.itemId) {
                 R.id.sort_by_name_asc -> {
-                    fileSorting.sortType = FileSortType.SortByName
-                    fileSorting.sortDesc = false
+                    mFileSorting.sortType = FileSortType.SortByName
+                    mFileSorting.sortDesc = false
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_name_desc -> {
-                    fileSorting.sortType = FileSortType.SortByName
-                    fileSorting.sortDesc = true
+                    mFileSorting.sortType = FileSortType.SortByName
+                    mFileSorting.sortDesc = true
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_type_asc -> {
-                    fileSorting.sortType = FileSortType.SortByExt
-                    fileSorting.sortDesc = false
+                    mFileSorting.sortType = FileSortType.SortByExt
+                    mFileSorting.sortDesc = false
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_type_desc -> {
-                    fileSorting.sortType = FileSortType.SortByExt
-                    fileSorting.sortDesc = true
+                    mFileSorting.sortType = FileSortType.SortByExt
+                    mFileSorting.sortDesc = true
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_size_asc -> {
-                    fileSorting.sortType = FileSortType.SortBySize
-                    fileSorting.sortDesc = false
+                    mFileSorting.sortType = FileSortType.SortBySize
+                    mFileSorting.sortDesc = false
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_size_desc -> {
-                    fileSorting.sortType = FileSortType.SortBySize
-                    fileSorting.sortDesc = true
+                    mFileSorting.sortType = FileSortType.SortBySize
+                    mFileSorting.sortDesc = true
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_date_asc -> {
-                    fileSorting.sortType = FileSortType.SortByDate
-                    fileSorting.sortDesc = false
+                    mFileSorting.sortType = FileSortType.SortByDate
+                    mFileSorting.sortDesc = false
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
                 }
 
                 R.id.sort_by_date_desc -> {
-                    fileSorting.sortType = FileSortType.SortByDate
-                    fileSorting.sortDesc = true
+                    mFileSorting.sortType = FileSortType.SortByDate
+                    mFileSorting.sortDesc = true
                     updateFileList(false)
                     updateSortingSubMenu()
                     processed = true
@@ -395,6 +415,12 @@ class LibraryFragmentFolderView(
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("path", mPath)
+        outState.putSerializable("sorting", mFileSorting)
+    }
+
     private fun showProgress() {
         mProgressPopup.isIndeterminate = true
         mProgressPopup.x = 0
@@ -424,7 +450,7 @@ class LibraryFragmentFolderView(
                                 flist.add(FileInfo(item))
                             }
                         }
-                        flist.sortWith(FileInfoComparator(fileSorting))
+                        flist.sortWith(FileInfoComparator(mFileSorting))
                     } ?: run {
                         log.debug("list is null")
                     }
@@ -533,18 +559,18 @@ class LibraryFragmentFolderView(
     }
 
     private fun updateSortingSubMenu() {
-        val menuId = when (fileSorting.sortType) {
+        val menuId = when (mFileSorting.sortType) {
             FileSortType.SortByName ->
-                if (!fileSorting.sortDesc) R.id.sort_by_name_asc else R.id.sort_by_name_desc
+                if (!mFileSorting.sortDesc) R.id.sort_by_name_asc else R.id.sort_by_name_desc
 
             FileSortType.SortByExt ->
-                if (!fileSorting.sortDesc) R.id.sort_by_type_asc else R.id.sort_by_type_desc
+                if (!mFileSorting.sortDesc) R.id.sort_by_type_asc else R.id.sort_by_type_desc
 
             FileSortType.SortBySize ->
-                if (!fileSorting.sortDesc) R.id.sort_by_size_asc else R.id.sort_by_size_desc
+                if (!mFileSorting.sortDesc) R.id.sort_by_size_asc else R.id.sort_by_size_desc
 
             FileSortType.SortByDate ->
-                if (!fileSorting.sortDesc) R.id.sort_by_date_asc else R.id.sort_by_date_desc
+                if (!mFileSorting.sortDesc) R.id.sort_by_date_asc else R.id.sort_by_date_desc
 
             else -> -1
         }
