@@ -3791,7 +3791,12 @@ class ReaderView : SurfaceView, Recyclable {
             ReaderCommand.DCMD_OPEN_FILE -> activityControl?.openFileSelector()
             ReaderCommand.DCMD_RECENT_BOOKS_LIST -> activityControl?.openLibrary(0)
             ReaderCommand.DCMD_OPEN_LIBRARY -> activityControl?.openLibrary(1)
-            ReaderCommand.DCMD_SEARCH -> {} // TODO: implement this
+            ReaderCommand.DCMD_SEARCH -> {
+                mBookInfo?.let {
+                    activityControl?.openSearchFragment(it)
+                }
+            }
+
             ReaderCommand.DCMD_EXIT -> activityControl?.exitReader()
             ReaderCommand.DCMD_BOOKMARKS -> showBookmarks()
             ReaderCommand.DCMD_NEW_BOOKMARK -> {

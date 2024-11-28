@@ -149,7 +149,8 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         addActionButton(mButtonsGroup, ReaderActionRegistry.SHOW_GO_PANEL)
         addActionButton(mButtonsGroup, ReaderActionRegistry.STYLE)
         addActionButton(mButtonsGroup, ReaderActionRegistry.START_SELECTION)
-        // TODO: add "search", etc
+        addActionButton(mButtonsGroup, ReaderActionRegistry.SEARCH)
+        // TODO: add "OPDS", etc
         addActionButton(mButtonsGroup, ReaderActionRegistry.OPTIONS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT)
             addActionButton(mButtonsGroup, ReaderActionRegistry.TOGGLE_FULLSCREEN)

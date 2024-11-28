@@ -318,6 +318,10 @@ class ReaderActivity : AppCompatActivity() {
             openURLImpl(url, confirmation)
         }
 
+        override fun openSearchFragment(bookInfo: BookInfo) {
+            openSearchFragmentImpl(bookInfo)
+        }
+
         override fun overrideToScrollViewMode() {
             if (!mOverriddenScrollMode) {
                 mOverriddenScrollMode = true
@@ -1727,6 +1731,27 @@ class ReaderActivity : AppCompatActivity() {
                 getString(R.string.failed_to_start_dictionary__, dict.name),
                 Toast.LENGTH_LONG
             )
+        }
+    }
+
+    private fun openSearchFragmentImpl(bookInfo: BookInfo) {
+        val dialogFragment = SearchDialogFragment(bookInfo)
+        val args = Bundle()
+        args.putBoolean("asDialog", mIsLargeLayout)
+        args.putInt(
+            "toolbar",
+            settings.getInt(PropNames.App.TOOLBAR_LOCATION, PropNames.App.TOOLBAR_LOCATION_NONE)
+        )
+        dialogFragment.arguments = args
+        if (mIsLargeLayout) {
+            dialogFragment.show(supportFragmentManager, "search")
+        } else {
+            val transaction = supportFragmentManager.beginTransaction()
+            transaction.setReorderingAllowed(true)
+            //transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            transaction.add(R.id.substituteFragmentView, dialogFragment)
+                .addToBackStack(null)
+            transaction.commit()
         }
     }
 

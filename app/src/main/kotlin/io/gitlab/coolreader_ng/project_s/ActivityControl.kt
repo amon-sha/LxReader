@@ -46,6 +46,7 @@ interface ActivityControl {
     fun openExternalDictionary(text: String)
     fun requestPostNotificationPermissions()
     fun openURL(url: String, confirmation: Boolean)
+    fun openSearchFragment(bookInfo: BookInfo)
     fun overrideToScrollViewMode()
     fun restoreViewMode()
     fun exitReader()

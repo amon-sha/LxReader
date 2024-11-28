@@ -468,4 +468,10 @@
     <string name="device">Устройство</string>
     <string name="unfortunately_this_file_type_is_not_supported">К сожалению этот тип файлов не поддерживается.</string>
     <string name="refresh">Обновить</string>
+    <string name="search_phrase">Поисковая фраза</string>
+    <string name="case_sensitivity">С учётом регистра</string>
+    <string name="search_back">Поиск назад</string>
+    <string name="recent_searches">Недавние поиски</string>
+    <string name="search_completed">Поиск завершён</string>
+    <string name="nothing_found">Ничего не найдено</string>
 </resources>
