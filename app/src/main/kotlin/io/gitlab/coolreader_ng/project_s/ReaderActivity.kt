@@ -569,6 +569,13 @@ class ReaderActivity : AppCompatActivity() {
             mBatteryChangeReceiver.onReceive(null, intent)
         }
 
+        supportFragmentManager.addFragmentOnAttachListener { _, fragment ->
+            if (fragment is SearchDialogFragment) {
+                fragment.dbServiceAccessor = mDBServiceAccessor
+                fragment.docView = readerView.lvDocViewWrapper
+            }
+        }
+
         // Register OnApplyWindowInsetsListener
         ViewCompat.setOnApplyWindowInsetsListener(mReaderViewGroup) { _, windowInsets ->
             var readerViewInsets: Insets

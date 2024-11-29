@@ -673,6 +673,51 @@ class LVDocViewWrapper {
         }
     }
 
+    /**
+     * Find all occurrences of text within a document
+     * @param text search text
+     * @param caseSensitivity case sensitive search
+     * @param maxCount maximum results count
+     * @return array of search result items, null if any errors occurred.
+     *
+     * If nothing is found, a non-null empty array is returned.
+     */
+    fun findTextAll(
+        text: String,
+        caseSensitivity: Boolean,
+        maxCount: Int
+    ): List<SearchResultItem>? {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return null
+        }
+        synchronized(mSyncObject) {
+            val results = findTextAll_native(mNativeDataPointer, text, caseSensitivity, maxCount)
+            if (null != results) {
+                val list = ArrayList<SearchResultItem>()
+                for (item in results)
+                    item?.let { list.add(it) }
+                return list
+            }
+            return null
+        }
+    }
+
+    /**
+     * Select search result item and scroll to it. Clears existing selection.
+     * @param searchResultItem search result item
+     */
+    fun selectSearchResult(searchResultItem: SearchResultItem): Boolean {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+        }
+        synchronized(mSyncObject) {
+            return selectSearchResult_native(mNativeDataPointer, searchResultItem)
+        }
+    }
+
     private external fun newLVDocView_native(): Long
     private external fun deleteLVDocView_native(instance: Long)
 
@@ -774,6 +819,18 @@ class LVDocViewWrapper {
         bottom: Int,
         allowPageHeaderOverlap: Boolean
     )
+
+    private external fun findTextAll_native(
+        instance: Long,
+        text: String,
+        caseSensitivity: Boolean,
+        maxCount: Int
+    ): Array<SearchResultItem?>?
+
+    private external fun selectSearchResult_native(
+        instance: Long,
+        searchResultItem: SearchResultItem
+    ): Boolean
 
     companion object {
         private val log = SRLog.create("doc")

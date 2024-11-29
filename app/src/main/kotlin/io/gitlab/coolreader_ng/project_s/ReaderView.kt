@@ -138,6 +138,8 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mAnimationAllowed
     val pageInsets: Insets
         get() = mPageInsets
+    internal val lvDocViewWrapper: LVDocViewWrapper
+        get() = mDoc
 
     // Hack: alternative insets for popups (API < 30)
     // TODO: find the best way

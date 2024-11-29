@@ -155,6 +155,10 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setDecimalPointChar_1native)},
             {"applyPageInsets_native",            "(JIIIIZ)V",
                     reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1native)},
+            {"findTextAll_native",                "(JLjava/lang/String;ZI)[Lio/gitlab/coolreader_ng/project_s/SearchResultItem;",
+                    reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_findTextAll_1native)},
+            {"selectSearchResult_native",         "(JLio/gitlab/coolreader_ng/project_s/SearchResultItem;)Z",
+                    reinterpret_cast<void *>(Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectSearchResult_1native)},
     };
     // Register CREngineNGBinding class' native methods.
     int ret = env->RegisterNatives(clazz1, methods1, sizeof(methods1) / sizeof(JNINativeMethod));

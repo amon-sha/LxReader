@@ -412,6 +412,8 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getArchiveItems_1nati
                     if (nullptr != item && item->GetName()) {
                         lString32 fileName = item->GetName();
                         jstring jFileName = env.toJavaString(fileName);
+                        jobject jSize = env.toJavaLong((lInt64) item->GetSize());
+                        jobject jPackSize = env.toJavaLong((lInt64) item->GetPackSize());
                         if (nullptr != jFileName) {
                             // TODO: uncomment exceptions handling after testing...
                             //env->ExceptionClear();
@@ -419,8 +421,8 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getArchiveItems_1nati
                                     pjcTriplet,
                                     pjmTriplet_Ctor,
                                     jFileName,
-                                    env.toJavaLong((lInt64) item->GetSize()),
-                                    env.toJavaLong((lInt64) item->GetPackSize())
+                                    jSize,
+                                    jPackSize
                             );
                             //if (env->ExceptionCheck() == JNI_TRUE)
                             //    env->ExceptionClear();
@@ -431,6 +433,8 @@ Java_io_gitlab_coolreader_1ng_project_1s_CREngineNGBinding_getArchiveItems_1nati
                             }
                             //}
                             env->DeleteLocalRef(jFileName);
+                            env->DeleteLocalRef(jSize);
+                            env->DeleteLocalRef(jPackSize);
                         }
                     }
                 }

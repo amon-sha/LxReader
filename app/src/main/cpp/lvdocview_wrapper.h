@@ -342,6 +342,24 @@ JNIEXPORT void JNICALL
 Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1native
         (JNIEnv *env, jobject, jlong, jint, jint, jint, jint, jboolean);
 
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    findTextAll_native
+ * Signature: (JLjava/lang/String;ZI)[Lio/gitlab/coolreader_ng/project_s/SearchResultItem;
+ */
+JNIEXPORT jobjectArray JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_findTextAll_1native
+        (JNIEnv *, jobject, jlong, jstring, jboolean, jint);
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    selectSearchResult_native
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/SearchResultItem;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectSearchResult_1native
+        (JNIEnv *, jobject, jlong, jobject);
+
 #ifdef __cplusplus
 }
 #endif

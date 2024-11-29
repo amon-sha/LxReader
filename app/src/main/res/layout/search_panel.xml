@@ -96,18 +96,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/searchTextLayout" />
 
-        <CheckBox
-            android:id="@+id/cbSearchBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="false"
-            android:text="@string/search_back"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintLeft_toRightOf="@+id/guideline01"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/guideline01"
-            app:layout_constraintTop_toBottomOf="@+id/searchTextLayout" />
-
         <com.google.android.material.divider.MaterialDivider
             android:id="@+id/topDivider"
             android:layout_width="match_parent"
@@ -120,7 +108,7 @@
             app:layout_constraintLeft_toLeftOf="parent"
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/cbSearchBack" />
+            app:layout_constraintTop_toBottomOf="@+id/cbCaseSensitivity" />
 
         <FrameLayout
             android:id="@+id/frameLayout"

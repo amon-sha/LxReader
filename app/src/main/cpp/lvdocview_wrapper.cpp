@@ -949,6 +949,192 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_applyPageInsets_1nativ
     docView->setPageInsets(insets, allowPageHeaderOverlap);
 }
 
+static ldomXPointerEx &
+moveXPtrLeftOrToSentenceStart(ldomXPointerEx &xptr, int max_hops, bool *at_start = nullptr) {
+    if (nullptr != at_start)
+        *at_start = false;
+    if (xptr.isNull())
+        return xptr;
+    if (!xptr.isText() && !xptr.nextVisibleText() && !xptr.prevVisibleText())
+        return xptr;
+    for (int i = 0; i < max_hops; i++) {
+        if (xptr.isSentenceStart()) {
+            if (nullptr != at_start)
+                *at_start = true;
+            break;
+        }
+        if (!xptr.prevVisibleWordStartInSentence(true))
+            return xptr;
+    }
+    return xptr;
+}
+
+static ldomXPointerEx &
+moveXPtrRightOrToSentenceEnd(ldomXPointerEx &xptr, int max_hops, bool *at_end = nullptr) {
+    if (nullptr != at_end)
+        *at_end = false;
+    if (xptr.isNull())
+        return xptr;
+    if (!xptr.isText() && !xptr.nextVisibleText() && !xptr.prevVisibleText())
+        return xptr;
+    for (int i = 0; i < max_hops; i++) {
+        if (xptr.isSentenceEnd()) {
+            if (nullptr != at_end)
+                *at_end = true;
+            break;
+        }
+        if (!xptr.nextVisibleWordEndInSentence(true))
+            break;
+    }
+    return xptr;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    findTextAll_native
+ * Signature: (JLjava/lang/String;ZI)[Lio/gitlab/coolreader_ng/project_s/SearchResultItem;
+ */
+JNIEXPORT jobjectArray JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_findTextAll_1native
+        (JNIEnv *env_, jobject, jlong instance, jstring text, jboolean caseSensitivity,
+         jint maxCount) {
+    CRJNIEnv env(env_);
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::error("findText_native: document is not opened!");
+        return nullptr;
+    }
+    docView->checkRender();
+    auto doc = docView->getDocument();
+    auto pattern = env.fromJavaString(text);
+    LVArray<ldomWord> words;
+    bool res = doc->findText(pattern, !caseSensitivity, false, -1, -1, words, maxCount, 0);
+    if (res) {
+        jclass pjcSearchResultItem = env->FindClass(PACKAGE_SIG "/SearchResultItem");
+        if (nullptr == pjcSearchResultItem)
+            return nullptr;
+        jmethodID pjmSearchResultItem_Ctor = env->GetMethodID(pjcSearchResultItem,
+                                                              "<init>",
+                                                              "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)V");
+        if (nullptr == pjmSearchResultItem_Ctor)
+            return nullptr;
+        int count = words.length();
+        jobjectArray jarray = env->NewObjectArray(count, pjcSearchResultItem, nullptr);
+        for (int i = 0; i < count; i++) {
+            const ldomWord &word = words[i];
+            bool at_sentence_start = false;
+            bool at_sentence_end = false;
+            lString32 titleText;
+            lString32 posText;
+            ldomXPointerEx xptr1 = word.getStartXPointer();
+            ldomXPointerEx xptr2 = word.getEndXPointer();
+            ldomXPointer xxptr1(xptr1.getNode(), xptr1.getOffset());
+            if (!docView->getBookmarkPosText(xxptr1, titleText, posText)) {
+                CRLog::debug("failed to get title for search fragment: xptr=%s",
+                             LCSTR(xxptr1.toString()));
+            }
+            jstring jtitle = env.toJavaString(titleText);
+            jstring jxptr1 = env.toJavaString(xptr1.toString());
+            jstring jxptr2 = env.toJavaString(xptr2.toString());
+            int ypos = xptr1.toPoint().y;
+            // move xptr1 left to few words or to sentence begin
+            moveXPtrLeftOrToSentenceStart(xptr1, 7, &at_sentence_start);
+            // move xptr2 right to few words or to sentence end
+            moveXPtrRightOrToSentenceEnd(xptr2, 7, &at_sentence_end);
+            ldomXRange range(xptr1, xptr2);
+            lString32 textFragment = range.getRangeText();
+            if (!at_sentence_start)
+                textFragment = cs32("...") + textFragment;
+            if (!at_sentence_end)
+                textFragment += cs32("...");
+            jstring jtext = env.toJavaString(textFragment);
+            jint offset;
+            jint length;
+            if (word.getNode() == xptr1.getNode()) {
+                offset = word.getStart() - xptr1.getOffset();
+                length = word.getEnd() - word.getStart();
+            } else {
+                offset = 0;
+                length = -1;
+            }
+            int fh = doc->getFullHeight();
+            jint percent = fh > 0 ? (int) (ypos * (lInt64) 10000 / fh) : 0;
+            if (percent < 0)
+                percent = 0;
+            if (percent > 10000)
+                percent = 10000;
+            jobject jitem = env->NewObject(
+                    pjcSearchResultItem,
+                    pjmSearchResultItem_Ctor,
+                    jtitle,
+                    jtext,
+                    jxptr1,
+                    jxptr2,
+                    offset,
+                    length,
+                    percent
+            );
+            if (nullptr != jitem) {
+                env->SetObjectArrayElement(jarray, i, jitem);
+                env->DeleteLocalRef(jitem);
+            }
+            env->DeleteLocalRef(jtitle);
+            env->DeleteLocalRef(jtext);
+            env->DeleteLocalRef(jxptr1);
+            env->DeleteLocalRef(jxptr2);
+        }
+        return jarray;
+    }
+    return nullptr;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    selectSearchResult_native
+ * Signature: (JLio/gitlab/coolreader_ng/project_s/SearchResultItem;)Z
+ */
+JNIEXPORT jboolean JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_selectSearchResult_1native
+        (JNIEnv *env_, jobject, jlong instance, jobject jitem) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    if (!docView->isDocumentOpened()) {
+        CRLog::error("selectSearchResultItem_native: document is not opened!");
+        return JNI_FALSE;
+    }
+    if (nullptr == jitem) {
+        CRLog::error("selectSearchResultItem_native: argument can't ne null!");
+        return JNI_FALSE;
+    }
+    auto *doc = docView->getDocument();
+    CRObjectAccessor itemAcc(env_, jitem);
+    CRStringField startPtrField(itemAcc, "startPtr");
+    CRStringField endPtrField(itemAcc, "endPtr");
+    lString32 startPtr = startPtrField.get();
+    lString32 endPtr = endPtrField.get();
+    ldomXPointer xptr1 = doc->createXPointer(startPtr);
+    ldomXPointer xptr2 = doc->createXPointer(endPtr);
+    if (xptr1.isNull()) {
+        CRLog::error("selectSearchResultItem_native: xptr1 is null!");
+        return JNI_FALSE;
+    }
+    if (xptr2.isNull()) {
+        CRLog::error("selectSearchResultItem_native: xptr2 is null!");
+        return JNI_FALSE;
+    }
+    docView->clearSelection();
+    docView->selectRange(ldomXRange(xptr1, xptr2, 1));
+    ldomMarkedRangeList *ranges = docView->getMarkedRanges();
+    if (ranges) {
+        if (ranges->length() > 0) {
+            int pos = ranges->get(0)->start.y;
+            docView->SetPos(pos);
+        }
+    }
+    return JNI_TRUE;
+}
+
 #ifdef __cplusplus
 }
 #endif
