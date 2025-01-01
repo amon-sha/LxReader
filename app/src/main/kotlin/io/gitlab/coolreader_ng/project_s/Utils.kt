@@ -702,20 +702,17 @@ object Utils {
     ) {
         // Sync two lists (simple, without searching for gaps)
         var pos = 0
-        val newListIter = reference.iterator()
-        while (newListIter.hasNext()) {
-            val newItem = newListIter.next()
-            val oldItem = if (pos < target.size)
-                target[pos]
-            else
-                null
-            if (null != oldItem) {
-                if (oldItem != newItem) {
-                    target[pos] = newItem
+        val refListIter = reference.iterator()
+        while (refListIter.hasNext()) {
+            val refItem = refListIter.next()
+            if (pos < target.size) {
+                val item = target[pos]
+                if (item != refItem) {
+                    target[pos] = refItem
                     adapter?.notifyItemChanged(pos)
                 }
             } else {
-                target.add(newItem)
+                target.add(refItem)
                 adapter?.notifyItemInserted(pos)
             }
             pos++
