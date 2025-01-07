@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.content.Context
 import android.content.res.TypedArray
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -34,6 +35,7 @@ import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import androidx.core.graphics.Insets
@@ -50,7 +52,9 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.google.android.material.textfield.TextInputLayout
+import io.gitlab.coolreader_ng.project_s.db.DBService
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
 import io.gitlab.coolreader_ng.project_s.extensions.inFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 
@@ -59,7 +63,43 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
     private data class SearchData(
         var text: String,
         var caseSensitivity: Boolean,
-    )
+        var wholeWords: Boolean
+    ) {
+        fun equalsTo(item: DBService.SearchHistoryItem): Boolean {
+            val ignoreCase = !caseSensitivity
+            return (0 == item.searchQuery.compareTo(text, ignoreCase) &&
+                    item.caseSensitivity == caseSensitivity &&
+                    item.wholeWords == wholeWords)
+        }
+    }
+
+    private class TextSearchHistory : ArrayList<DBService.SearchHistoryItem>() {
+
+        fun indexOf(queryString: String): Int {
+            var idx = -1
+            for ((i, item) in this.withIndex()) {
+                if (item.searchQuery.compareTo(queryString, ignoreCase = true) == 0) {
+                    idx = i
+                    break
+                }
+            }
+            return idx
+        }
+
+        fun removeSearchQuery(query: String): Boolean {
+            val idx = indexOf(query)
+            if (idx >= 0) {
+                removeAt(idx)
+                return true
+            }
+            return false
+        }
+
+        companion object {
+            private const val serialVersionUID: Long = -5764596650222584471L
+        }
+
+    }
 
     interface OnActionsListener {
         fun onJumpTo(bookInfo: BookInfo, searchResult: SearchResultItem)
@@ -68,9 +108,11 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
     var onActionsListener: OnActionsListener? = null
 
     private var mShowAsDialog = false
-    private val mSearchData = SearchData("", caseSensitivity = false)
+    private val mSearchData = SearchData("", caseSensitivity = false, wholeWords = false)
     private val mSearchResults = ArrayList<SearchResultItem>()
     private lateinit var mSearchResultAdapter: SearchResultViewAdapter
+    private val mSearchHistory = TextSearchHistory()
+    private lateinit var mSearchHistoryAdapter: SearchHistoryAdapter
 
     internal var dbServiceAccessor: DBServiceAccessor? = null
     internal var docView: LVDocViewWrapper? = null
@@ -78,6 +120,7 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
     private lateinit var mSearchResultRecyclerView: RecyclerView
     private lateinit var mSearchNotFoundLayout: ViewGroup
     private lateinit var mSearchHistoryLayout: ViewGroup
+    private lateinit var mSearchHistoryRecyclerView: RecyclerView
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(
@@ -85,7 +128,7 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        return inflater.inflate(R.layout.search_panel, container, false)
+        return inflater.inflate(R.layout.text_search_panel, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -105,6 +148,8 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
         mSearchResultRecyclerView = view.findViewById(R.id.searchResultRecyclerView)
         mSearchNotFoundLayout = view.findViewById(R.id.searchNotFoundLayout)
         mSearchHistoryLayout = view.findViewById(R.id.searchHistoryLayout)
+        mSearchHistoryRecyclerView = view.findViewById(R.id.searchHistoryRecyclerView)
+        val btnClearHistory = view.findViewById<Button>(R.id.btnClearHistory)
 
         val a: TypedArray = requireContext().obtainStyledAttributes(
             intArrayOf(android.R.attr.actionBarSize)
@@ -135,7 +180,38 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
 
         searchTextField.editText?.requestFocus()
 
-        // TODO: load search history and show it...
+        mSearchHistoryAdapter = SearchHistoryAdapter(mSearchHistory)
+        mSearchHistoryRecyclerView.layoutManager = LinearLayoutManager(context)
+        mSearchHistoryRecyclerView.adapter = mSearchHistoryAdapter
+        mSearchHistoryRecyclerView.addItemDecoration(
+            DividerItemDecoration(
+                context,
+                DividerItemDecoration.VERTICAL
+            )
+        )
+
+        // Load search history and show it...
+        dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+            override fun run(binder: DBServiceBinder) {
+                binder.loadTextSearchHistory(1000, object : DBService.SearchHistoryLoadingCallback {
+                    override fun onHistoryLoaded(history: Collection<DBService.SearchHistoryItem>?) {
+                        if (null != history) {
+                            BackgroundThread.postGUI {
+                                Utils.syncListByReference(
+                                    mSearchHistory,
+                                    history,
+                                    mSearchHistoryAdapter
+                                )
+                                // Show 'Search history' layout
+                                mSearchHistoryLayout.visibility = View.VISIBLE
+                                mSearchResultRecyclerView.visibility = View.GONE
+                                mSearchNotFoundLayout.visibility = View.GONE
+                            }
+                        }
+                    }
+                })
+            }
+        })
 
         mSearchResultAdapter = SearchResultViewAdapter(mSearchResults)
         mSearchResultRecyclerView.layoutManager = LinearLayoutManager(context)
@@ -146,23 +222,6 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
                 DividerItemDecoration.VERTICAL
             )
         )
-        mSearchResultRecyclerView.addOnItemTouchListener(
-            RecyclerViewSimpleItemOnClickListener(
-                requireContext(),
-                false
-            ).also {
-                it.onItemSelectedListener =
-                    object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
-                        override fun onItemSelected(index: Int) {
-                            val resultItem =
-                                if (index >= 0 && index < mSearchResults.size) mSearchResults[index] else null
-                            resultItem?.let { ri ->
-                                // TODO: goto result fragment
-                                log.debug("Selected: ${ri.startPtr}")
-                            }
-                        }
-                    }
-            })
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
             val mask = if (inFullscreenWindow)
@@ -215,6 +274,7 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
         btnCancel.setOnClickListener {
             closeAction()
         }
+        var enableProcessing = true
         val handler = Handler(Looper.getMainLooper())
         val handlerRunnable = Runnable {
             bookInfo?.let {
@@ -237,20 +297,44 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
                 if (text?.isNotEmpty() == true) {
                     mSearchData.text = text.toString()
                     handler.post(handlerRunnable)
+                } else {
+                    if (mSearchResults.isNotEmpty()) {
+                        val oldSize = mSearchResults.size
+                        mSearchResults.clear()
+                        mSearchResultAdapter.notifyItemRangeRemoved(0, oldSize)
+                    }
+                    // Show 'Search history' layout
+                    mSearchHistoryLayout.visibility = View.VISIBLE
+                    mSearchResultRecyclerView.visibility = View.GONE
+                    mSearchNotFoundLayout.visibility = View.GONE
                 }
                 return@setOnEditorActionListener true
             }
             return@setOnEditorActionListener false
         }
         searchTextField.editText?.doOnTextChanged { text, _, _, _ ->
+            if (!enableProcessing)
+                return@doOnTextChanged
             handler.removeCallbacks(handlerRunnable)
             mSearchData.caseSensitivity = cbCaseSensitivity.isChecked
             if (text?.isNotEmpty() == true) {
                 mSearchData.text = text.toString()
                 handler.postDelayed(handlerRunnable, 900)
+            } else {
+                if (mSearchResults.isNotEmpty()) {
+                    val oldSize = mSearchResults.size
+                    mSearchResults.clear()
+                    mSearchResultAdapter.notifyItemRangeRemoved(0, oldSize)
+                }
+                // Show 'Search history' layout
+                mSearchHistoryLayout.visibility = View.VISIBLE
+                mSearchResultRecyclerView.visibility = View.GONE
+                mSearchNotFoundLayout.visibility = View.GONE
             }
         }
         cbCaseSensitivity.setOnCheckedChangeListener { _, isChecked ->
+            if (!enableProcessing)
+                return@setOnCheckedChangeListener
             handler.removeCallbacks(handlerRunnable)
             mSearchData.caseSensitivity = isChecked
             val text = searchTextField.editText?.text
@@ -259,6 +343,76 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
                 handler.post(handlerRunnable)
             }
         }
+        btnClearHistory.setOnClickListener {
+            val dialog = MessageDialog(
+                R.string.confirmation,
+                R.string.are_you_sure_you_want_to_clear_your_search_history_
+            )
+            dialog.setButton(MessageDialog.StandardButtons.No)
+            dialog.setButton(MessageDialog.StandardButtons.Cancel)
+            dialog.setButton(MessageDialog.StandardButtons.Yes) {
+                dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+                    override fun run(binder: DBServiceBinder) {
+                        binder.clearTextSearchHistoryItem(object : DBService.BooleanResultCallback {
+                            override fun onResult(result: Boolean) {
+                                if (result) {
+                                    val oldSize = mSearchHistory.size
+                                    mSearchHistory.clear()
+                                    mSearchHistoryAdapter.notifyItemRangeRemoved(0, oldSize)
+                                } else {
+                                    log.error("Failed to clear search history!")
+                                }
+                            }
+                        })
+                    }
+                })
+            }
+            dialog.showDialog(requireContext())
+        }
+        mSearchHistoryRecyclerView.addOnItemTouchListener(
+            RecyclerViewSimpleItemOnClickListener(
+                requireContext(),
+                false
+            ).also {
+                it.onItemSelectedListener =
+                    object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
+                        override fun onItemSelected(index: Int) {
+                            val historyItem =
+                                if (index >= 0 && index < mSearchHistory.size) mSearchHistory[index] else null
+                            historyItem?.let { hi ->
+                                enableProcessing = false
+                                searchTextField?.editText?.setText(hi.searchQuery)
+                                cbCaseSensitivity.isChecked = hi.caseSensitivity
+                                // TODO: whole words
+                                mSearchData.text = hi.searchQuery
+                                mSearchData.caseSensitivity = hi.caseSensitivity
+                                mSearchData.wholeWords = hi.wholeWords
+                                enableProcessing = true
+                                handler.removeCallbacks(handlerRunnable)
+                                handler.post(handlerRunnable)
+                            }
+                        }
+                    }
+            })
+        mSearchResultRecyclerView.addOnItemTouchListener(
+            RecyclerViewSimpleItemOnClickListener(
+                requireContext(),
+                false
+            ).also {
+                it.onItemSelectedListener =
+                    object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
+                        override fun onItemSelected(index: Int) {
+                            val resultItem =
+                                if (index >= 0 && index < mSearchResults.size) mSearchResults[index] else null
+                            bookInfo?.let { bi ->
+                                resultItem?.let { ri ->
+                                    onActionsListener?.onJumpTo(bi, ri)
+                                    closeAction.invoke()
+                                }
+                            }
+                        }
+                    }
+            })
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -308,42 +462,88 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
     }
 
     private fun doSearch() {
-        // TODO: check if the same book is open in docView
-        BackgroundThread.postBackground {
-            docView?.let { doc ->
-                var searchResult =
-                    doc.findTextAll(mSearchData.text, mSearchData.caseSensitivity, 10000)
-                if (null != searchResult) {
-                    if (searchResult.isNotEmpty()) {
-                        for ((i, result) in searchResult.withIndex()) {
-                            log.debug("$i: ${result.textFragment}: title=${result.title}; pos=${result.offset}; length=${result.length}")
+        if (mSearchData.text.isNotEmpty()) {
+            var idx = mSearchHistory.indexOf(mSearchData.text)
+            val searchQueryToSave = DBService.SearchHistoryItem(
+                Utils.timeStamp(),
+                mSearchData.text,
+                mSearchData.caseSensitivity,
+                wholeWords = false
+            )
+            var changed = false
+            var newItemAdded = false
+            if (idx >= 0) {
+                if (!mSearchData.equalsTo(mSearchHistory[idx])) {
+                    mSearchHistory[idx] = searchQueryToSave
+                    changed = true
+                }
+            } else {
+                mSearchHistory.add(0, searchQueryToSave)
+                idx = 0
+                changed = true
+                newItemAdded = true
+            }
+            if (changed) {
+                // Save search query to DB
+                dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+                    override fun run(binder: DBServiceBinder) {
+                        binder.saveTextSearchHistoryItem(
+                            searchQueryToSave,
+                            object : DBService.BooleanResultCallback {
+                                override fun onResult(result: Boolean) {
+                                    if (result) {
+                                        if (!newItemAdded)
+                                            mSearchHistoryAdapter.notifyItemChanged(idx)
+                                        else
+                                            mSearchHistoryAdapter.notifyItemInserted(idx)
+                                    } else {
+                                        log.error("Failed to save history item!")
+                                    }
+                                }
+                            })
+                    }
+                })
+            }
+            // TODO: check if the same book is open in this docView
+            BackgroundThread.postBackground {
+                docView?.let { doc ->
+                    var searchResult =
+                        doc.findTextAll(mSearchData.text, mSearchData.caseSensitivity, 10000)
+                    if (null != searchResult) {
+                        if (searchResult.isEmpty()) {
+                            searchResult = null
+                            log.debug("Nothing found.")
                         }
                     } else {
-                        searchResult = null
-                        log.debug("Nothing found.")
+                        log.error("Search text failed!")
                     }
-                } else {
-                    log.error("Search text failed!")
-                }
-                BackgroundThread.postGUI {
-                    mSearchHistoryLayout.visibility = View.GONE
-                    if (null == searchResult) {
-                        // Show 'Nothing found' layout
-                        mSearchResultRecyclerView.visibility = View.GONE
-                        mSearchNotFoundLayout.visibility = View.VISIBLE
-                    } else {
-                        // Show RecyclerView with search result
-                        mSearchNotFoundLayout.visibility = View.GONE
-                        mSearchResultRecyclerView.visibility = View.VISIBLE
-                        Utils.syncListByReference(
-                            mSearchResults,
-                            searchResult,
-                            mSearchResultAdapter
-                        )
+                    BackgroundThread.postGUI {
+                        // Hide the soft keyboard if it is active
+                        val focusedView = view?.findFocus() ?: View(context)
+                        val imm =
+                            context?.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                        imm.hideSoftInputFromWindow(focusedView.windowToken, 0)
+                        view?.clearFocus()
+                        // Change view panel
+                        mSearchHistoryLayout.visibility = View.GONE
+                        if (null == searchResult) {
+                            // Show 'Nothing found' layout
+                            mSearchResultRecyclerView.visibility = View.GONE
+                            mSearchNotFoundLayout.visibility = View.VISIBLE
+                        } else {
+                            // Show RecyclerView with search result
+                            mSearchNotFoundLayout.visibility = View.GONE
+                            mSearchResultRecyclerView.visibility = View.VISIBLE
+                            Utils.syncListByReference(
+                                mSearchResults,
+                                searchResult,
+                                mSearchResultAdapter
+                            )
+                        }
                     }
+                } ?: run {
+                    log.error("docView is null!")
                 }
-            } ?: run {
-                log.error("docView is null!")
             }
         }
     }

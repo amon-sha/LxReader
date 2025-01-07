@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -573,6 +573,11 @@ class ReaderActivity : AppCompatActivity() {
             if (fragment is SearchDialogFragment) {
                 fragment.dbServiceAccessor = mDBServiceAccessor
                 fragment.docView = readerView.lvDocViewWrapper
+                fragment.onActionsListener = object : SearchDialogFragment.OnActionsListener {
+                    override fun onJumpTo(bookInfo: BookInfo, searchResult: SearchResultItem) {
+                        readerView.selectSearchResult(searchResult)
+                    }
+                }
             }
         }
 

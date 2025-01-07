@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,7 +37,7 @@ internal class SearchResultViewAdapter(private val itemList: List<SearchResultIt
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SearchResultItemViewHolder {
         val layoutInflater = LayoutInflater.from(parent.context)
-        val itemView = layoutInflater.inflate(R.layout.search_result_item, parent, false)
+        val itemView = layoutInflater.inflate(R.layout.text_search_result_item, parent, false)
         return SearchResultItemViewHolder(itemView)
     }
 
@@ -50,12 +50,12 @@ internal class SearchResultViewAdapter(private val itemList: List<SearchResultIt
             null
         holder.item = item
         item?.let {
+            val context = holder.tvText.context
             holder.tvChapter.text = it.title
-            val numberFormat = NumberFormat.getNumberInstance(SettingsManager.activeLang.locale)
+            val numberFormat = NumberFormat.getPercentInstance(SettingsManager.activeLang.locale)
             numberFormat.minimumFractionDigits = 0
             numberFormat.maximumFractionDigits = 2
-            // TODO: use string resource...
-            holder.tvPercentPos.text = numberFormat.format(it.percent.toFloat() / 100f) + " %"
+            holder.tvPercentPos.text = numberFormat.format(it.percent.toFloat() / 10000f)
             holder.tvText.text = it.textFragment
         }
     }

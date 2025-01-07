@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -3449,6 +3449,23 @@ class ReaderView : SurfaceView, Recyclable {
         BackgroundThread.postBackground {
             mDoc.setDecimalPointChar(symbols.decimalSeparator)
         }
+    }
+
+    fun selectSearchResult(searchResultItem: SearchResultItem) {
+        BackgroundThread.postEngineTask(object : EngineTask() {
+            override fun work() {
+                mDoc.selectSearchResult(searchResultItem)
+            }
+
+            override fun done() {
+                invalidate()
+                asyncDrawPage()
+            }
+
+            override fun fail(e: Exception) {
+                log.error(e.toString())
+            }
+        })
     }
 
     /**
