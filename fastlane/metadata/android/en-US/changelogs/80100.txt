@@ -1,0 +1,2 @@
+Implemented search for text in a book.
+Bug fixes.
