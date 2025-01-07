@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -280,6 +280,55 @@ class DBServiceBinder(val service: DBService) : Binder() {
         callback: DBService.BookSearchCallback
     ) {
         service.searchBooks(searchQuery, sorting, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Load text search history
+     * @param maxCount maximum items count in result
+     * @param callback callback to run at the end of the loading
+     *
+     * The callback will be called even if no history are found. In this case, the `history` callback argument will be null.
+     */
+    fun loadTextSearchHistory(maxCount: Int, callback: DBService.SearchHistoryLoadingCallback) {
+        service.loadTextSearchHistory(maxCount, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Save new text search history item
+     * @param searchItem text search history item
+     * @param callback callback to run at the end of the loading
+     *
+     * The callback will be called on any result.
+     */
+    fun saveTextSearchHistoryItem(
+        searchItem: DBService.SearchHistoryItem,
+        callback: DBService.BooleanResultCallback? = null
+    ) {
+        service.saveTextSearchHistoryItem(searchItem, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Remove text search history item
+     * @param searchItem text search history item
+     * @param callback callback to run at the end of the loading
+     *
+     * The callback will be called on any result.
+     */
+    fun removeTextSearchHistoryItem(
+        searchItem: DBService.SearchHistoryItem,
+        callback: DBService.BooleanResultCallback? = null
+    ) {
+        service.removeTextSearchHistoryItem(searchItem, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Clear text search history
+     * @param callback callback to run at the end of the loading
+     *
+     * The callback will be called on any result.
+     */
+    fun clearTextSearchHistoryItem(callback: DBService.BooleanResultCallback? = null) {
+        service.clearTextSearchHistoryItem(callback, Handler(Looper.myLooper()!!))
     }
 
     /**

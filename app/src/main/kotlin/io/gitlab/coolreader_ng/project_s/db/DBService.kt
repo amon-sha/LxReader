@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -138,7 +138,12 @@ class DBService : AbstractService("db") {
         }
     }
 
-    data class SearchHistoryItem(var timeStamp: Long, var searchQuery: String)
+    data class SearchHistoryItem(
+        var timeStamp: Long,
+        var searchQuery: String,
+        var caseSensitivity: Boolean = false,
+        var wholeWords: Boolean = false
+    )
 
     private val mLocker = Any()
     private var mDBHelper: DBOpenHelper? = null
@@ -835,6 +840,123 @@ class DBService : AbstractService("db") {
                 sendTask(callerHandler) { callback.onBooksFound(list) }
             }
         })
+    }
+
+    /**
+     * Load text search history
+     * @param maxCount maximum items count in result
+     * @param callback callback to run at the end of the loading
+     * @param callerHandler handler to run callback
+     *
+     * The callback will be called even if no history are found. In this case, the `history` callback argument will be null.
+     */
+    fun loadTextSearchHistory(
+        maxCount: Int,
+        callback: SearchHistoryLoadingCallback,
+        callerHandler: Handler
+    ) {
+        var list: Collection<SearchHistoryItem>? = null
+        postTask(object : AbstractTask("loadTextSearchHistory") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { list = it.loadTextSearchHistory(maxCount) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        postTask(object : AbstractTask("loadTextSearchHistory.result") {
+            override fun work() {
+                sendTask(callerHandler) { callback.onHistoryLoaded(list) }
+            }
+        })
+    }
+
+    /**
+     * Save new text search history item
+     * @param searchItem text search history item
+     * @param callback callback to run at the end of the loading
+     * @param callerHandler handler to run callback
+     *
+     * The callback will be called on any result.
+     */
+    fun saveTextSearchHistoryItem(
+        searchItem: SearchHistoryItem,
+        callback: BooleanResultCallback?,
+        callerHandler: Handler
+    ) {
+        var res = false
+        postTask(object : AbstractTask("saveTextSearchHistoryItem") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { res = it.saveTextSearchHistoryItem(searchItem) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        callback?.let {
+            postTask(object : AbstractTask("saveTextSearchHistoryItem.result") {
+                override fun work() {
+                    sendTask(callerHandler) { it.onResult(res) }
+                }
+            })
+        }
+    }
+
+    /**
+     * Remove text search history item
+     * @param searchItem text search history item
+     * @param callback callback to run at the end of the loading
+     * @param callerHandler handler to run callback
+     *
+     * The callback will be called on any result.
+     */
+    fun removeTextSearchHistoryItem(
+        searchItem: SearchHistoryItem,
+        callback: BooleanResultCallback?,
+        callerHandler: Handler
+    ) {
+        var res = false
+        postTask(object : AbstractTask("removeTextSearchHistoryItem") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { res = it.removeTextSearchHistoryItem(searchItem) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        callback?.let {
+            postTask(object : AbstractTask("removeTextSearchHistoryItem.result") {
+                override fun work() {
+                    sendTask(callerHandler) { it.onResult(res) }
+                }
+            })
+        }
+    }
+
+    /**
+     * Clear text search history
+     * @param callback callback to run at the end of the loading
+     * @param callerHandler handler to run callback
+     *
+     * The callback will be called on any result.
+     */
+    fun clearTextSearchHistoryItem(callback: BooleanResultCallback?, callerHandler: Handler) {
+        var res = false
+        postTask(object : AbstractTask("clearTextSearchHistoryItem") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { res = it.clearTextSearchHistoryItem() }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        callback?.let {
+            postTask(object : AbstractTask("clearTextSearchHistoryItem.result") {
+                override fun work() {
+                    sendTask(callerHandler) { it.onResult(res) }
+                }
+            })
+        }
     }
 
     /**

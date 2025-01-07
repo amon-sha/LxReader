@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -509,6 +509,43 @@ object DBContract {
         const val SQL_QUERY_ALL = "SELECT " +
                 "  $COLUMN_NAME_TIMESTAMP" +
                 ", $COLUMN_NAME_SEARCH_QUERY" +
+                " FROM $TABLE_NAME"
+    }
+
+    /**
+     * Text search history table (in any book)
+     */
+    object TextSearchHistoryTable : BaseColumns {
+        const val TABLE_NAME = "text_search_history"
+
+        // Timestamp for adding a search query
+        const val COLUMN_NAME_TIMESTAMP = "timestamp"
+
+        // Search query
+        const val COLUMN_NAME_SEARCH_QUERY = "search_query"
+
+        // Case sensitivity
+        const val COLUMN_NAME_CASE_SENSITIVITY = "case_sensitivity"
+
+        // Only whole words
+        const val COLUMN_NAME_WHOLE_WORDS = "whole_words"
+
+        private const val SQL_CREATE_TABLE =
+            "CREATE TABLE IF NOT EXISTS $TABLE_NAME (" +
+                    "$COLUMN_NAME_TIMESTAMP INTEGER PRIMARY KEY NOT NULL, " +
+                    "$COLUMN_NAME_SEARCH_QUERY VARCHAR NOT NULL, " +
+                    "$COLUMN_NAME_CASE_SENSITIVITY INTEGER DEFAULT 0, " +
+                    "$COLUMN_NAME_WHOLE_WORDS INTEGER DEFAULT 0" +
+                    ")"
+        private const val SQL_CREATE_SEARCH_QUERY_INDEX =
+            "CREATE INDEX IF NOT EXISTS ${TABLE_NAME}_${COLUMN_NAME_SEARCH_QUERY}_idx ON $TABLE_NAME($COLUMN_NAME_SEARCH_QUERY)"
+        val SQL_CREATE = arrayOf(SQL_CREATE_TABLE, SQL_CREATE_SEARCH_QUERY_INDEX)
+
+        const val SQL_QUERY_ALL = "SELECT " +
+                "  $COLUMN_NAME_TIMESTAMP" +
+                ", $COLUMN_NAME_SEARCH_QUERY" +
+                ", $COLUMN_NAME_CASE_SENSITIVITY" +
+                ", $COLUMN_NAME_WHOLE_WORDS" +
                 " FROM $TABLE_NAME"
     }
 

@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -819,6 +819,123 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             loadBookmarks(bi)
         }
         return resList
+    }
+
+    /**
+     * Load text search history (in any book)
+     * @param maxCount maximum items count in result
+     * @return search history as collection of items
+     */
+    fun loadTextSearchHistory(maxCount: Int): Collection<DBService.SearchHistoryItem>? {
+        val resList = ArrayList<DBService.SearchHistoryItem>()
+        val query = DBContract.TextSearchHistoryTable.SQL_QUERY_ALL +
+                " ORDER BY ${DBContract.TextSearchHistoryTable.COLUMN_NAME_TIMESTAMP} DESC LIMIT $maxCount"
+        try {
+            db.rawQuery(query, null).use { rs ->
+                if (rs.moveToFirst()) {
+                    do {
+                        val tshi = DBService.SearchHistoryItem(
+                            rs.getLong(0),
+                            rs.getString(1),
+                            rs.getInt(2) != 0,
+                            rs.getInt(3) != 0
+                        )
+                        resList.add(tshi)
+                    } while (rs.moveToNext())
+                }
+            }
+        } catch (e: SQLException) {
+            log.error("loadTextSearchHistory() error", e)
+        }
+        return resList
+    }
+
+    /**
+     * Save new text search history item
+     * @param searchItem text search history item
+     * @return save operation result
+     */
+    fun saveTextSearchHistoryItem(searchItem: DBService.SearchHistoryItem): Boolean {
+        var res = false
+        try {
+            db.beginTransaction()
+            val countStmt = db.compileStatement(
+                "SELECT COUNT(*) FROM ${DBContract.TextSearchHistoryTable.TABLE_NAME} " +
+                        "WHERE ${DBContract.TextSearchHistoryTable.COLUMN_NAME_SEARCH_QUERY}=" +
+                        DatabaseUtils.sqlEscapeString(searchItem.searchQuery)
+            )
+            val count = countStmt.simpleQueryForLong()
+            val stmt = if (count > 0) {
+                db.compileStatement(
+                    "UPDATE ${DBContract.TextSearchHistoryTable.TABLE_NAME} SET " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_TIMESTAMP}=?, " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_CASE_SENSITIVITY}=?, " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_WHOLE_WORDS}=? " +
+                            "WHERE ${DBContract.TextSearchHistoryTable.COLUMN_NAME_SEARCH_QUERY}='${searchItem.searchQuery}'"
+                ).also {
+                    it.bindLong(1, searchItem.timeStamp)
+                    it.bindLong(2, if (searchItem.caseSensitivity) 1 else 0)
+                    it.bindLong(3, if (searchItem.wholeWords) 1 else 0)
+                }
+            } else {
+                db.compileStatement(
+                    "INSERT INTO ${DBContract.TextSearchHistoryTable.TABLE_NAME} (" +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_TIMESTAMP}, " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_SEARCH_QUERY}, " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_CASE_SENSITIVITY}, " +
+                            "${DBContract.TextSearchHistoryTable.COLUMN_NAME_WHOLE_WORDS} " +
+                            ") VALUES (?, ?, ?, ?)"
+                ).also {
+                    it.bindLong(1, searchItem.timeStamp)
+                    it.bindString(2, searchItem.searchQuery)
+                    it.bindLong(3, if (searchItem.caseSensitivity) 1 else 0)
+                    it.bindLong(4, if (searchItem.wholeWords) 1 else 0)
+                }
+            }
+            res = (1 == stmt.executeUpdateDelete())
+            if (res)
+                db.setTransactionSuccessful()
+        } catch (e: SQLException) {
+            log.error("saveTextSearchHistoryItem(): $e")
+        } finally {
+            db.endTransaction()
+        }
+        return res
+    }
+
+    /**
+     * Remove text search history item
+     * @param searchItem text search history item
+     * @return remove operation result
+     */
+    fun removeTextSearchHistoryItem(searchItem: DBService.SearchHistoryItem): Boolean {
+        var res = false
+        try {
+            db.delete(
+                DBContract.TextSearchHistoryTable.TABLE_NAME,
+                "${DBContract.TextSearchHistoryTable.COLUMN_NAME_TIMESTAMP}=${searchItem.timeStamp}",
+                null
+            )
+            res = true
+        } catch (e: SQLException) {
+            log.error("saveTextSearchHistoryItem() error", e)
+        }
+        return res
+    }
+
+    /**
+     * Clear text search history
+     * @return remove operation result
+     */
+    fun clearTextSearchHistoryItem(): Boolean {
+        var res = false
+        try {
+            db.delete(DBContract.TextSearchHistoryTable.TABLE_NAME, null, null)
+            res = true
+        } catch (e: SQLException) {
+            log.error("saveTextSearchHistoryItem() error", e)
+        }
+        return res
     }
 
     /**
