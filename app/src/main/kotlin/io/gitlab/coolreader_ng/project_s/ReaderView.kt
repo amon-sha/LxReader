@@ -4597,15 +4597,26 @@ class ReaderView : SurfaceView, Recyclable {
                 log.debug("toggleDocumentStyles()")
                 var disableEmbeddedStyles = it.isFlagSet(BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG)
                 disableEmbeddedStyles = !disableEmbeddedStyles
-                mDoc.processCommand(
-                    ReaderCommand.DCMD_SET_INTERNAL_STYLES.nativeId,
-                    if (disableEmbeddedStyles) 0 else 1
-                )
-                if (disableEmbeddedStyles)
-                    it.flags = it.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
-                else
-                    it.flags = it.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
-                saveCurrentBookInfo()
+                BackgroundThread.postEngineTask(object : EngineTask() {
+                    override fun work() {
+                        mDoc.processCommand(
+                            ReaderCommand.DCMD_SET_INTERNAL_STYLES.nativeId,
+                            if (disableEmbeddedStyles) 0 else 1
+                        )
+                    }
+
+                    override fun done() {
+                        if (disableEmbeddedStyles)
+                            it.flags = it.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
+                        else
+                            it.flags = it.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
+                        saveCurrentBookInfo()
+                    }
+
+                    override fun fail(e: Exception) {
+                        log.error("$e")
+                    }
+                })
             }
         }
     }
