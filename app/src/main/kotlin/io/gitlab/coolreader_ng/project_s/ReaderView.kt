@@ -2847,18 +2847,22 @@ class ReaderView : SurfaceView, Recyclable {
             // check/prepare next page image
             var offset: Int
             val finalOffset: Int
+            val scrollLimit: Int
             if (isPageMode) {
                 // page mode
                 offset = if (dir > 0) 1 else -1
                 finalOffset = offset
+                scrollLimit = 0 // ignored
             } else {
                 // scroll mode
                 offset = mRenderHeight
                 if (dir < 0) {
                     offset = -offset
                     finalOffset = offset + (mPageInsets.top + mPageInsets.bottom)
+                    scrollLimit = -finalOffset
                 } else {
                     finalOffset = offset - (mPageInsets.top + mPageInsets.bottom)
+                    scrollLimit = finalOffset
                 }
             }
             val page2 = preparePageImage(offset)
@@ -2892,7 +2896,7 @@ class ReaderView : SurfaceView, Recyclable {
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageWidth).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 } else {
-                    mCurrentAnimation = ScrollAnimation(dir, page1, page2, finalOffset)
+                    mCurrentAnimation = ScrollAnimation(dir, page1, page2, scrollLimit)
                     speed =
                         (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 }
