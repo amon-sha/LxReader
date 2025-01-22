@@ -487,13 +487,22 @@ class LibraryFragmentContents(
 
         updateSortButton()
         updateFilterButton()
+    }
 
+    override fun onResume() {
+        super.onResume()
         dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
             override fun run(binder: DBServiceBinder) {
-                binder.loadBookSearchHistory(20, object : DBService.SearchHistoryLoadingCallback {
+                binder.loadBookSearchHistory(40, object : DBService.SearchHistoryLoadingCallback {
                     override fun onHistoryLoaded(history: Collection<DBService.SearchHistoryItem>?) {
                         if (null != history) {
+                            mSearchHistory.clear()
                             mSearchHistory.addAll(history)
+                            // We cannot call updateSearchHistoryView() in onViewCreated() because
+                            //  it may result in an IllegalStateException when calling
+                            //  getLayoutInflater() or requireContext().
+                            // Well, we call this in onResume() when this fragment is unconditionally
+                            //  attached to the activity.
                             updateSearchHistoryView()
                         }
                     }
@@ -509,7 +518,6 @@ class LibraryFragmentContents(
             if (child is Chip)
                 existChips.add(child)
         }
-        val layoutInflater = LayoutInflater.from(requireContext())
         for ((idx, item) in mSearchHistory.withIndex()) {
             val chip = if (idx < existChips.size) existChips[idx] else {
                 (layoutInflater.inflate(
