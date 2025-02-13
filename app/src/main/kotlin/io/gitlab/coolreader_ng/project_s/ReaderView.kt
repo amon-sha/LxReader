@@ -135,7 +135,7 @@ class ReaderView : SurfaceView, Recyclable {
     val isBookLoaded
         get() = mBookOpened
     val isAnimationAllowed: Boolean
-        get() = mAnimationAllowed
+        get() = mAnimationAllowed || mForceUseAnimation
     val pageInsets: Insets
         get() = mPageInsets
     internal val lvDocViewWrapper: LVDocViewWrapper
@@ -185,7 +185,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mInvalidateImages = true
     private val mPageImageLocker = Any()
     private val mGestureListener = GestureListener()
-    private var mAnimationThread: AnimationThread? = null
+    private lateinit var mAnimationThread: AnimationThread
     private var mCurrentAnimation: AbstractAnimation? = null
     private val mAnimationLocker = Any()
     private var mAnimAvgFrameTime: Long = 17 // animation frame generation time
@@ -236,10 +236,11 @@ class ReaderView : SurfaceView, Recyclable {
 
     /// Animation is in progress
     private val isAnimationInProgress: Boolean
-        get() = mAnimationThread?.isAnimationActive == true
+        get() = mAnimationThread.isAnimationActive
 
     // Reader View customizable options
     private var mAnimationAllowed = true
+    private var mForceUseAnimation = false
     private var mPageAnimationType = PageAnimationType.Slide
     private var mHorizDeadIndent = 0
     private var mVertDeadIndent = 0
@@ -409,7 +410,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mTTSSelection = mDoc.getSelection()
                     mTTSSelection?.let {
                         BackgroundThread.postGUI {
-                            if (mAnimationAllowed && mResizeAllowed)
+                            if (isAnimationAllowed && mResizeAllowed)
                                 animateScrollTo(it)
                             else
                                 goToSelection(it)
@@ -432,7 +433,7 @@ class ReaderView : SurfaceView, Recyclable {
                     mTTSSelection = mDoc.getSelection()
                     mTTSSelection?.let {
                         BackgroundThread.postGUI {
-                            if (mAnimationAllowed && mResizeAllowed)
+                            if (isAnimationAllowed && mResizeAllowed)
                                 animateScrollTo(it)
                             else
                                 goToSelection(it)
@@ -599,7 +600,7 @@ class ReaderView : SurfaceView, Recyclable {
                     }
                 }
             }
-            if (isAnimationAllowed) {
+            if (isAnimationAllowed || !mmIsPageMode) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
                     synchronized(mAnimationLocker) {
@@ -611,7 +612,7 @@ class ReaderView : SurfaceView, Recyclable {
                             } else {
                                 val forward = abs(mCurrentAnimation!!.position) > mRenderWidth / 2
                                 //log.d("onUp(): forward=$forward");
-                                mAnimationThread!!.startAnimation(mCurrentAnimation!!,
+                                mAnimationThread.startAnimation(mCurrentAnimation!!,
                                     forward,
                                     50f,
                                     0f,
@@ -743,7 +744,8 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             }
             //log.debug("onScroll(): dX=$dX; dY=$dY");
-            if (isAnimationAllowed) {
+            mmIsPageMode = isInPageViewMode()
+            if (isAnimationAllowed || !mmIsPageMode) {
                 if (!mmInScrollEvent) {
                     mmScrollSpeedX = 50.0f
                     mmScrollSpeedY = 50.0f
@@ -1084,7 +1086,7 @@ class ReaderView : SurfaceView, Recyclable {
             if (mInStartSelectionMode && !mSelectionGestureCompleted) {
                 return true
             }
-            if (isAnimationAllowed) {
+            if (isAnimationAllowed || !mmIsPageMode) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
                     synchronized(mAnimationLocker) {
@@ -1108,7 +1110,7 @@ class ReaderView : SurfaceView, Recyclable {
                                     speed = 5.0f
                             }
                             //log.d("onFling(): speed=" + speed)
-                            mAnimationThread!!.startAnimation(
+                            mAnimationThread.startAnimation(
                                 mCurrentAnimation!!,
                                 forward,
                                 speed,
@@ -2093,9 +2095,17 @@ class ReaderView : SurfaceView, Recyclable {
                     activityControl?.openSettings("io.gitlab.coolreader_ng.project_s.SettingsFragmentTTS")
                 }
             }
-
+        mAnimationThread = AnimationThread(this@ReaderView.holder).apply {
+            setOnStopCallback {
+                log.debug("animation stopped.")
+                synchronized(mAnimationLocker) {
+                    mAnimAvgFrameTime = avgFrameTime
+                    mCurrentAnimation = null
+                }
+            }
+            start()
+        }
         // Setting up some default properties
-        setAnimationAllowed(true)
         mPageAnimationType = PageAnimationType.Paper
         mHorizDeadIndent = 0
         mVertDeadIndent = 0
@@ -2369,27 +2379,6 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
-    private fun setAnimationAllowed(allowed: Boolean) {
-        mAnimationAllowed = allowed
-        if (mAnimationAllowed) {
-            if (null == mAnimationThread) {
-                mAnimationThread = AnimationThread(this@ReaderView.holder).apply {
-                    setOnStopCallback {
-                        log.debug("animation stopped.")
-                        synchronized(mAnimationLocker) {
-                            mAnimAvgFrameTime = avgFrameTime
-                            mCurrentAnimation = null
-                        }
-                    }
-                    start()
-                }
-            }
-        } else {
-            mAnimationThread?.shutdown()
-            mAnimationThread = null
-        }
-    }
-
     fun getSettings(): SRProperties {
         BackgroundThread.ensureGUI()
         val engineSettings = SRProperties()
@@ -2472,6 +2461,9 @@ class ReaderView : SurfaceView, Recyclable {
         val isFullScreen = props.getBool(PropNames.App.FULLSCREEN, false)
         mShowBattery = props.getBool(PropNames.Engine.PROP_SHOW_BATTERY, true) && isFullScreen
         mShowTime = props.getBool(PropNames.Engine.PROP_SHOW_TIME, true) && isFullScreen
+        val scrollMode = props.getInt(PropNames.Engine.PROP_PAGE_VIEW_MODE, 1) == 0
+        // Force use scroll animation in scroll view mode
+        mForceUseAnimation = scrollMode
         props.setBool(PropNames.Engine.PROP_SHOW_BATTERY, mShowBattery)
         props.setBool(PropNames.Engine.PROP_SHOW_TIME, mShowTime)
         val backgroundImageId: String = props.getProperty(PropNames.App.BACKGROUND_IMAGE, "")
@@ -2811,7 +2803,7 @@ class ReaderView : SurfaceView, Recyclable {
 
             override fun done() {
                 BackgroundThread.ensureGUI()
-                mAnimationThread?.stopAnimation()
+                mAnimationThread.stopAnimation()
                 // TODO: clear pages image cache (in background thread?)
                 //factory.compact()
             }
@@ -2826,10 +2818,6 @@ class ReaderView : SurfaceView, Recyclable {
         BackgroundThread.ensureGUI()
         if (!mBookOpened)
             return
-        if (null == mAnimationThread) {
-            log.error("animation thread is not created!")
-            return
-        }
         log.debug("animatePageTurn(): dir=$dir")
         if (isAnimationUsed) {
             log.debug("other animation already in progress!")
@@ -2901,7 +2889,7 @@ class ReaderView : SurfaceView, Recyclable {
                         (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 }
                 //log.debug("speed=$speed")
-                mAnimationThread!!.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
+                mAnimationThread.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
                     val cmd: ReaderCommand
                     synchronized(mAnimationLocker) {
                         mCurrentAnimation = null
@@ -3211,6 +3199,20 @@ class ReaderView : SurfaceView, Recyclable {
         }
         // No suitable prepared images
         return null
+    }
+
+    private fun isInPageViewMode(): Boolean {
+        var result = true
+        synchronized(mPageImageLocker) {
+            mCurrentPageCache?.position?.let {
+                result = it.pageMode != 0
+            } ?: run {
+                mNextPageCache?.position?.let {
+                    result = it.pageMode != 0
+                }
+            }
+        }
+        return result
     }
 
     internal fun asyncDrawPage(doneCallback: (() -> Unit)? = null) {
@@ -3781,7 +3783,7 @@ class ReaderView : SurfaceView, Recyclable {
 
             ReaderCommand.DCMD_PAGEDOWN -> {
                 if (mBookOpened) {
-                    if (mAnimationAllowed && param == 1)
+                    if (isAnimationAllowed && param == 1)
                         animatePageTurn(1, onComplete)
                     else
                         processEngineCommand(cmd, param, true, onComplete)
@@ -3790,7 +3792,7 @@ class ReaderView : SurfaceView, Recyclable {
 
             ReaderCommand.DCMD_PAGEUP -> {
                 if (mBookOpened) {
-                    if (mAnimationAllowed && param == 1)
+                    if (isAnimationAllowed && param == 1)
                         animatePageTurn(-1, onComplete)
                     else
                         processEngineCommand(cmd, param, true, onComplete)
@@ -3893,7 +3895,7 @@ class ReaderView : SurfaceView, Recyclable {
                         synchronized(mAnimationLocker) {
                             if (null != mCurrentAnimation) {
                                 log.debug("Stopping animation, as this blocks engine commands...")
-                                mAnimationThread?.stopAnimation()
+                                mAnimationThread.stopAnimation()
                                 mCurrentAnimation = null
                             }
                         }
@@ -4187,7 +4189,7 @@ class ReaderView : SurfaceView, Recyclable {
         BackgroundThread.ensureGUI()
         if (!mBookOpened)
             return
-        if (!mAnimationAllowed || null == mAnimationThread) {
+        if (!isAnimationAllowed) {
             log.debug("animation disabled")
             goToSelection(sel)
             return
@@ -4195,7 +4197,7 @@ class ReaderView : SurfaceView, Recyclable {
         synchronized(mAnimationLocker) {
             if (null != mCurrentAnimation) {
                 log.debug("other animation already in progress! Stopping it...")
-                mAnimationThread?.stopAnimation()
+                mAnimationThread.stopAnimation()
                 mCurrentAnimation = null
                 goToSelection(sel)
                 return
@@ -4258,7 +4260,7 @@ class ReaderView : SurfaceView, Recyclable {
                 //    (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 //log.debug("speed=$speed")
                 val speed = mRenderHeight / 240f
-                mAnimationThread?.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
+                mAnimationThread.startAnimation(mCurrentAnimation!!, true, speed, 0f) {
                     synchronized(mAnimationLocker) {
                         mCurrentAnimation = null
                     }
@@ -4630,7 +4632,7 @@ class ReaderView : SurfaceView, Recyclable {
      * Stop (and wait stopping) any animation threads
      */
     fun onActivityPause() {
-        mAnimationThread?.stopAnimation()
+        mAnimationThread.stopAnimation()
         BackgroundThread.postBackground {
             getCurrentPositionBookmark()?.let { savePositionBookmark(it) }
         }
@@ -4659,10 +4661,7 @@ class ReaderView : SurfaceView, Recyclable {
                 mDoc.recycle()
             }
         }
-        if (null != mAnimationThread) {
-            mAnimationThread!!.shutdown()
-            mAnimationThread = null
-        }
+        mAnimationThread.shutdown()
         if (mCurrentPageCache != null) {
             mCurrentPageCache!!.recycle()
             mCurrentPageCache = null
