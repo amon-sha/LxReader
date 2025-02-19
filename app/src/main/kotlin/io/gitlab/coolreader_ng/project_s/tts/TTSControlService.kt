@@ -1,6 +1,6 @@
 /*
  * LxReader - book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -39,7 +39,10 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.Icon
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -53,6 +56,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeech.EngineInfo
@@ -67,7 +71,7 @@ import io.gitlab.coolreader_ng.project_s.BookInfo
 import io.gitlab.coolreader_ng.project_s.R
 import io.gitlab.coolreader_ng.project_s.ReaderActivity
 import io.gitlab.coolreader_ng.project_s.ReaderEngineObjectsAccessor
-import io.gitlab.coolreader_ng.project_s.SRLog.Companion.create
+import io.gitlab.coolreader_ng.project_s.SRLog
 import io.gitlab.coolreader_ng.project_s.Utils
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import java.io.BufferedReader
@@ -81,6 +85,7 @@ import java.io.ObjectOutputStream
 import java.util.Locale
 import java.util.Timer
 import java.util.TimerTask
+import kotlin.math.abs
 
 /**
  * This service implement TTS functionality.
@@ -117,6 +122,14 @@ class TTSControlService : AbstractService("tts") {
     private var mUseEndOfSentenceWorkaround = false
     private var mUseDictionary = false
     private val mReplaceDictionary = HashMap<String, String>()
+    private var mUseStopTimeout = false
+    private var mStopTimeoutValue: Long = -1
+    private var mUseImmobilityTimeout = false
+    private var mImmobilityTimeoutValue: Long = -1
+    private var mPlaybackStartTime: Long = -1
+    private var mPlaybackTime: Long = -1
+    private var mImmobilityStartTime: Long = -1
+    private var mImmobilityPlaybackTime: Long = -1
     private var mLocale: Locale? = null
     private var mVoice: Voice? = null
     private var mOnUtteranceStopOnce: Runnable? = null
@@ -135,6 +148,14 @@ class TTSControlService : AbstractService("tts") {
     private var mPlaybackStateBuilder: PlaybackState.Builder? = null
     private var mMediaPlayer: MediaPlayer? = null
     private var mVolumeSettingsContentObserver: VolumeSettingsContentObserver? = null
+    private var mSensorManager: SensorManager? = null
+    private var mAccelerometer: Sensor? = null
+    private val mAccelerometerValues = floatArrayOf(0.0f, 0.0f, 0.0f)
+    private var mVolumeFadingHandler: Handler? = null
+    private var mFadingVolumeOrig = -1
+    private var mFadingVolumeCurrent = -1
+    private var mFadingVolumeThreshold = -1
+    private var mFadingVolumeIsDone = false
     private val mLocker = Any()
 
     private interface OnBookCoverLoaded {
@@ -256,6 +277,73 @@ class TTSControlService : AbstractService("tts") {
         }
     }
 
+    private val mAccelerometerEventListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent?) {
+            if (Sensor.TYPE_ACCELEROMETER == event?.sensor?.type) {
+                val values = event.values
+                synchronized(mLocker) {
+                    if (State.PLAYING == mState) {
+                        val delta = floatArrayOf(
+                            abs(values[0] - mAccelerometerValues[0]),
+                            abs(values[1] - mAccelerometerValues[1]),
+                            abs(values[2] - mAccelerometerValues[2]),
+                        )
+                        if (delta[0] >= ACCELEROMETER_IMMOBILITY_THRESHOLD ||
+                            delta[1] >= ACCELEROMETER_IMMOBILITY_THRESHOLD ||
+                            delta[2] >= ACCELEROMETER_IMMOBILITY_THRESHOLD
+                        ) {
+                            //log.debug("sensor delta: (${delta[0]}; ${delta[1]}; ${delta[2]})")
+                            // the device was not stationary
+                            mImmobilityStartTime = Utils.uptime()
+                            mImmobilityPlaybackTime = 0
+                            // if volume fading in process, cancel it
+                            cancelVolumeFading()
+                        } else {
+                            // the device was stationary
+                            if (mImmobilityStartTime < 0)
+                                mImmobilityStartTime = Utils.uptime()
+                            mImmobilityPlaybackTime = Utils.uptimeElapsed(mImmobilityStartTime)
+                        }
+                    }
+                }
+                mAccelerometerValues[0] = values[0]
+                mAccelerometerValues[1] = values[1]
+                mAccelerometerValues[2] = values[2]
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+            //log.debug("Sensor accuracy changed: new value = $accuracy")
+        }
+    }
+
+    private val mVolumeFadingHandlerRunnable = VolumeFadingHandlerRunnable()
+
+    private inner class VolumeFadingHandlerRunnable : Runnable {
+        override fun run() {
+            if (mFadingVolumeCurrent > mFadingVolumeThreshold) {
+                // set new volume and continue
+                val volumeDecValue =
+                    (((100 * mFadingVolumeOrig + 50) / FADING_VOLUME_STEPS) / 100).coerceAtLeast(1)
+                mFadingVolumeCurrent -= volumeDecValue
+                log.debug("Fading volume to $mFadingVolumeCurrent")
+                setVolume_impl(mFadingVolumeCurrent)
+                mVolumeFadingHandler?.postDelayed(
+                    mVolumeFadingHandlerRunnable,
+                    FADING_VOLUME_PERIOD.toLong()
+                )
+            } else {
+                log.debug("Volume fading done (volume ${mFadingVolumeCurrent}; threshold $mFadingVolumeThreshold)")
+                synchronized(mLocker) {
+                    mFadingVolumeIsDone = true
+                    mVolumeFadingHandler = null
+                }
+                // Restore original volume
+                setVolume_impl(mFadingVolumeOrig)
+            }
+        }
+    }
+
     private inner class VolumeSettingsContentObserver(handler: Handler?) :
         ContentObserver(handler) {
         private var mmPreviousVolume: Int
@@ -328,8 +416,36 @@ class TTSControlService : AbstractService("tts") {
                             log.error("Can't say anything, audio focus is locked by other app.")
                             return
                         }
+                        if (mPlaybackStartTime >= 0)
+                            mPlaybackTime = Utils.uptimeElapsed(mPlaybackStartTime)
+                        if (mUseStopTimeout) {
+                            if (mPlaybackTime >= mStopTimeoutValue) {
+                                log.debug("Maximum reading time exceeded: playback time - ${mPlaybackTime / 1000}s, timeout = ${mStopTimeoutValue / 1000}s")
+                                mMediaSessionCallback?.onPause()
+                                return
+                            }
+                        }
+                        if (mUseImmobilityTimeout) {
+                            synchronized(mLocker) {
+                                if (mFadingVolumeIsDone) {
+                                    mMediaSessionCallback?.onPause()
+                                    mFadingVolumeIsDone = false
+                                    mImmobilityStartTime = -1
+                                    mImmobilityPlaybackTime = 0
+                                    return
+                                }
+                                if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
+                                    if (!isVolumeFadingStarted()) {
+                                        log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
+                                        startVolumeFadingAndPause()
+                                    }
+                                }
+                            }
+                        }
                         // start to speech
                         if (say_impl(utterance)) {
+                            if (mPlaybackStartTime < 0)
+                                mPlaybackStartTime = Utils.uptime()
                             // update media session
                             var builder = MediaMetadata.Builder()
                             if (!mAuthors.isNullOrEmpty()) {
@@ -443,6 +559,10 @@ class TTSControlService : AbstractService("tts") {
                         unregisterReceiver(mBecomingNoisyReceiver)
                     } catch (ignored: Exception) {
                     }
+                    mPlaybackStartTime = -1
+                    mPlaybackTime = 0
+                    mImmobilityStartTime = -1
+                    mImmobilityPlaybackTime = 0
                 }
 
                 override fun onStop() {
@@ -471,6 +591,10 @@ class TTSControlService : AbstractService("tts") {
                         unregisterReceiver(mBecomingNoisyReceiver)
                     } catch (ignored: Exception) {
                     }
+                    mPlaybackStartTime = -1
+                    mPlaybackTime = 0
+                    mImmobilityStartTime = -1
+                    mImmobilityPlaybackTime = 0
                 }
 
                 override fun onSkipToNext() {
@@ -629,6 +753,8 @@ class TTSControlService : AbstractService("tts") {
             unregisterReceiver(mBecomingNoisyReceiver)
         } catch (ignored: Exception) {
         }
+        if (mUseImmobilityTimeout)
+            disableImmobilityTimeout_impl()
         stopUtterance_impl(null)
         abandonAudioFocusRequestWrapper()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -884,8 +1010,36 @@ class TTSControlService : AbstractService("tts") {
             if (!mPlaybackNowAuthorized)
                 requestAudioFocusWrapper()
             if (mPlaybackNowAuthorized) {
+                if (mPlaybackStartTime >= 0)
+                    mPlaybackTime = Utils.uptimeElapsed(mPlaybackStartTime)
+                if (mUseStopTimeout) {
+                    if (mStopTimeoutValue >= mPlaybackTime) {
+                        log.debug("Maximum reading time exceeded: playback time - ${mPlaybackTime / 1000}s, timeout = ${mStopTimeoutValue / 1000}s")
+                        pauseWrapper_api_less_than_21()
+                        return
+                    }
+                }
+                if (mUseImmobilityTimeout) {
+                    synchronized(mLocker) {
+                        if (mFadingVolumeIsDone) {
+                            pauseWrapper_api_less_than_21()
+                            mFadingVolumeIsDone = false
+                            mImmobilityStartTime = -1
+                            mImmobilityPlaybackTime = 0
+                            return
+                        }
+                        if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
+                            if (!isVolumeFadingStarted()) {
+                                log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
+                                startVolumeFadingAndPause()
+                            }
+                        }
+                    }
+                }
                 // start to speech
                 if (say_impl(utterance)) {
+                    if (mPlaybackStartTime < 0)
+                        mPlaybackStartTime = Utils.uptime()
                     synchronized(mLocker) {
                         mState = State.PLAYING
                         if (mState != mPrevState) {
@@ -939,6 +1093,10 @@ class TTSControlService : AbstractService("tts") {
             unregisterReceiver(mBecomingNoisyReceiver)
         } catch (ignored: Exception) {
         }
+        mPlaybackStartTime = -1
+        mPlaybackTime = 0
+        mImmobilityStartTime = -1
+        mImmobilityPlaybackTime = 0
     }
 
     private fun stopWrapper_api_less_than_21() {
@@ -963,6 +1121,10 @@ class TTSControlService : AbstractService("tts") {
         mTitle = null
         mCoverBitmap = null
         mAuthors = null
+        mPlaybackStartTime = -1
+        mPlaybackTime = 0
+        mImmobilityStartTime = -1
+        mImmobilityPlaybackTime = 0
     }
 
     /**
@@ -1179,6 +1341,35 @@ class TTSControlService : AbstractService("tts") {
 
     private fun setVolume_impl(volume: Int) {
         mAudioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0)
+    }
+
+    private fun enableImmobilityTimeout_impl(timeout: Long) {
+        mSensorManager = getSystemService(SENSOR_SERVICE) as SensorManager?
+        mAccelerometer = mSensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        mAccelerometer?.let { sensor ->
+            mSensorManager?.registerListener(
+                mAccelerometerEventListener,
+                sensor,
+                SensorManager.SENSOR_DELAY_NORMAL
+            )?.let { res ->
+                mUseImmobilityTimeout = res
+                mImmobilityTimeoutValue = timeout
+            }
+        } ?: run {
+            log.error("Failed to use accelerometer sensor.")
+        }
+    }
+
+    private fun disableImmobilityTimeout_impl() {
+        if (mUseImmobilityTimeout) {
+            mUseImmobilityTimeout = false
+            synchronized(mLocker) {
+                cancelVolumeFading()
+            }
+            mSensorManager?.unregisterListener(mAccelerometerEventListener)
+            mAccelerometer = null
+            mSensorManager = null
+        }
     }
 
     // Functions to access this service (wrappers)
@@ -1474,6 +1665,26 @@ class TTSControlService : AbstractService("tts") {
                 }
                 if (null != callback)
                     sendTask(handler) { callback.onResult(result) }
+            }
+        })
+    }
+
+    fun setUseStopTimeout(useTimeout: Boolean, timeout: Long) {
+        postTask(object : AbstractTask("setUseStopTimeout") {
+            override fun work() {
+                mUseStopTimeout = useTimeout
+                mStopTimeoutValue = timeout
+            }
+        })
+    }
+
+    fun setUseImmobilityTimeout(useTimeout: Boolean, timeout: Long) {
+        postTask(object : AbstractTask("setUseImmobilityTimeout") {
+            override fun work() {
+                if (useTimeout)
+                    enableImmobilityTimeout_impl(timeout)
+                else
+                    disableImmobilityTimeout_impl()
             }
         })
     }
@@ -2149,8 +2360,40 @@ class TTSControlService : AbstractService("tts") {
         return null
     }
 
+    private fun startVolumeFadingAndPause() {
+        // Already in synchronized(mLocker)
+        if (null == mVolumeFadingHandler) {
+            Looper.myLooper()?.let {
+                mVolumeFadingHandler = Handler(it)
+            }
+        }
+        mFadingVolumeIsDone = false
+        mFadingVolumeOrig = getVolume_impl()
+        mFadingVolumeCurrent = mFadingVolumeOrig
+        mFadingVolumeThreshold = (getMaxVolume_impl() / 20).coerceAtLeast(1)
+        mVolumeFadingHandler?.postDelayed(
+            mVolumeFadingHandlerRunnable,
+            FADING_VOLUME_PERIOD.toLong()
+        )
+    }
+
+    private fun isVolumeFadingStarted(): Boolean {
+        return null != mVolumeFadingHandler
+    }
+
+    private fun cancelVolumeFading() {
+        // Already in synchronized(mLocker)
+        mVolumeFadingHandler?.let {
+            log.debug("Cancel volume fading...")
+            it.removeCallbacks(mVolumeFadingHandlerRunnable)
+            // Restore volume
+            setVolume(mFadingVolumeOrig)
+            mVolumeFadingHandler = null
+        }
+    }
+
     companion object {
-        private val log = create("ttssvc")
+        private val log = SRLog.create("ttssvc")
 
         private const val APP_UTTERANCE_ID = "lxUtteranceId_740"
         private const val MAX_CONTINUOUS_ERRORS = 3
@@ -2169,5 +2412,12 @@ class TTSControlService : AbstractService("tts") {
 
         private const val MEDIA_COVER_WIDTH: Int = 300
         private const val MEDIA_COVER_HEIGHT: Int = 400
+
+        // accelerometer immobility delta threshold
+        private const val ACCELEROMETER_IMMOBILITY_THRESHOLD: Float = 0.5f
+
+        private const val FADING_VOLUME_PERIOD = 1000   // 1s
+        private const val FADING_VOLUME_TIME = 10000    // 10s
+        private const val FADING_VOLUME_STEPS = FADING_VOLUME_TIME / FADING_VOLUME_PERIOD
     }
 }

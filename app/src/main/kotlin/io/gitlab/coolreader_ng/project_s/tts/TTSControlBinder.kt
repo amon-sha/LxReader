@@ -1,6 +1,6 @@
 /*
  * LxReader - book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -161,5 +161,13 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
 
     fun importDictionary(uri: Uri, callback: TTSControlService.BooleanResultCallback?) {
         service.importDictionary(uri, callback, Handler())
+    }
+
+    fun setUseStopTimeout(useTimeout: Boolean, timeout: Long) {
+        service.setUseStopTimeout(useTimeout, timeout)
+    }
+
+    fun setUseImmobilityTimeout(useTimeout: Boolean, timeout: Long) {
+        service.setUseImmobilityTimeout(useTimeout, timeout)
     }
 }
