@@ -251,6 +251,22 @@
     <string name="_3_min">3 минут</string>
     <string name="_4_min">4 минут</string>
     <string name="_5_min">5 минут</string>
+    <string name="_6_min">6 минут</string>
+    <string name="_7_min">7 минут</string>
+    <string name="_8_min">8 минут</string>
+    <string name="_9_min">9 минут</string>
+    <string name="_10_min">10 минут</string>
+    <string name="_12_min">12 минут</string>
+    <string name="_15_min">15 минут</string>
+    <string name="_20_min">20 минут</string>
+    <string name="_25_min">25 минут</string>
+    <string name="_30_min">30 минут</string>
+    <string name="_35_min">35 минут</string>
+    <string name="_40_min">40 минут</string>
+    <string name="_45_min">45 минут</string>
+    <string name="_50_min">50 минут</string>
+    <string name="_55_min">55 минут</string>
+    <string name="_60_min">60 минут</string>
     <string name="book_cover">Обложка книги</string>
     <string name="unspecified">Не указано</string>
     <string name="in_reading">Читаю</string>
@@ -474,4 +490,7 @@
     <string name="recent_searches">Недавние поиски</string>
     <string name="search_completed">Поиск завершён</string>
     <string name="nothing_found">Ничего не найдено</string>
+    <string name="title_automatic_pause">Автопауза</string>
+    <string name="pause_when_device_is_stationary">Ставить на паузу при неподвижности устройства</string>
+    <string name="after">После</string>
 </resources>

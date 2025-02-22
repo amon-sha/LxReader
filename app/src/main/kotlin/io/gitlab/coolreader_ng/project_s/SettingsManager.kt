@@ -463,7 +463,9 @@ class SettingsManager(var context: Context) {
             PropNames.App.TTS_SPEED to "1.0",
             PropNames.App.TTS_USE_DOC_LANG to "1",
             PropNames.App.TTS_FORCE_LANGUAGE to "",
-            PropNames.App.TTS_VOICE to ""
+            PropNames.App.TTS_VOICE to "",
+            PropNames.App.TTS_USE_IMMOBILITY_TIMEOUT to "0",
+            PropNames.App.TTS_IMMOBILITY_TIMEOUT_VALUE to "180"
         )
         var ALL_PREFS = MAIN + GFF + TAP_ACTIONS_ST + TAP_ACTIONS_LT + TAP_ACTIONS_DT +
                 KEY_ACTIONS_ST + KEY_ACTIONS_LT + KEY_ACTIONS_DT + TTS

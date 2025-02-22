@@ -338,8 +338,6 @@ class TTSControlService : AbstractService("tts") {
                     mFadingVolumeIsDone = true
                     mVolumeFadingHandler = null
                 }
-                // Restore original volume
-                setVolume_impl(mFadingVolumeOrig)
             }
         }
     }
@@ -427,13 +425,6 @@ class TTSControlService : AbstractService("tts") {
                         }
                         if (mUseImmobilityTimeout) {
                             synchronized(mLocker) {
-                                if (mFadingVolumeIsDone) {
-                                    mMediaSessionCallback?.onPause()
-                                    mFadingVolumeIsDone = false
-                                    mImmobilityStartTime = -1
-                                    mImmobilityPlaybackTime = 0
-                                    return
-                                }
                                 if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
                                     if (!isVolumeFadingStarted()) {
                                         log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
@@ -1021,13 +1012,6 @@ class TTSControlService : AbstractService("tts") {
                 }
                 if (mUseImmobilityTimeout) {
                     synchronized(mLocker) {
-                        if (mFadingVolumeIsDone) {
-                            pauseWrapper_api_less_than_21()
-                            mFadingVolumeIsDone = false
-                            mImmobilityStartTime = -1
-                            mImmobilityPlaybackTime = 0
-                            return
-                        }
                         if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
                             if (!isVolumeFadingStarted()) {
                                 log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
@@ -1347,6 +1331,8 @@ class TTSControlService : AbstractService("tts") {
         mSensorManager = getSystemService(SENSOR_SERVICE) as SensorManager?
         mAccelerometer = mSensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         mAccelerometer?.let { sensor ->
+            if (mUseImmobilityTimeout)
+                mSensorManager?.unregisterListener(mAccelerometerEventListener)
             mSensorManager?.registerListener(
                 mAccelerometerEventListener,
                 sensor,
@@ -1354,6 +1340,8 @@ class TTSControlService : AbstractService("tts") {
             )?.let { res ->
                 mUseImmobilityTimeout = res
                 mImmobilityTimeoutValue = timeout
+                if (!res)
+                    log.error("Failed to register accelerometer event listener.")
             }
         } ?: run {
             log.error("Failed to use accelerometer sensor.")
@@ -1874,11 +1862,27 @@ class TTSControlService : AbstractService("tts") {
                 }
 
                 override fun onDone(utteranceId: String) {
+                    var gotoNextSentence = true
+                    synchronized(mLocker) {
+                        if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+                                mMediaSessionCallback?.onPause()
+                            else
+                                pauseWrapper_api_less_than_21()
+                            mFadingVolumeIsDone = false
+                            mImmobilityStartTime = -1
+                            mImmobilityPlaybackTime = 0
+                            // Restore original volume
+                            setVolume_impl(mFadingVolumeOrig)
+                            gotoNextSentence = false
+                        }
+                    }
                     mOnUtteranceStopOnce?.run()
                     mOnUtteranceStopOnce = null
                     mStatusListener?.let {
                         it.onUtteranceDone()
-                        it.onNextSentenceRequested(mBinder)
+                        if (gotoNextSentence)
+                            it.onNextSentenceRequested(mBinder)
                     }
                     synchronized(mLocker) {
                         mMediaPlayer?.let {
@@ -1904,11 +1908,27 @@ class TTSControlService : AbstractService("tts") {
                         mStatusListener?.onError(0)
                     } else {
                         // If error count is low - process as 'onDone' event
+                        var gotoNextSentence = true
+                        synchronized(mLocker) {
+                            if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+                                    mMediaSessionCallback?.onPause()
+                                else
+                                    pauseWrapper_api_less_than_21()
+                                mFadingVolumeIsDone = false
+                                mImmobilityStartTime = -1
+                                mImmobilityPlaybackTime = 0
+                                // Restore original volume
+                                setVolume_impl(mFadingVolumeOrig)
+                                gotoNextSentence = false
+                            }
+                        }
                         mOnUtteranceStopOnce?.run()
                         mOnUtteranceStopOnce = null
                         mStatusListener?.let {
                             it.onUtteranceDone()
-                            it.onNextSentenceRequested(mBinder)
+                            if (gotoNextSentence)
+                                it.onNextSentenceRequested(mBinder)
                         }
                         synchronized(mLocker) {
                             mMediaPlayer?.let {
@@ -1934,11 +1954,27 @@ class TTSControlService : AbstractService("tts") {
                         mStatusListener?.onError(errorCode)
                     } else {
                         // If error count is low - process as 'onDone' event
+                        var gotoNextSentence = true
+                        synchronized(mLocker) {
+                            if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+                                    mMediaSessionCallback?.onPause()
+                                else
+                                    pauseWrapper_api_less_than_21()
+                                mFadingVolumeIsDone = false
+                                mImmobilityStartTime = -1
+                                mImmobilityPlaybackTime = 0
+                                // Restore original volume
+                                setVolume_impl(mFadingVolumeOrig)
+                                gotoNextSentence = false
+                            }
+                        }
                         mOnUtteranceStopOnce?.run()
                         mOnUtteranceStopOnce = null
                         mStatusListener?.let {
                             it.onUtteranceDone()
-                            it.onNextSentenceRequested(mBinder)
+                            if (gotoNextSentence)
+                                it.onNextSentenceRequested(mBinder)
                         }
                         synchronized(mLocker) {
                             mMediaPlayer?.let {

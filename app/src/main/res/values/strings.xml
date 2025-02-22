@@ -270,6 +270,22 @@
     <string name="_3_min">3 minutes</string>
     <string name="_4_min">4 minutes</string>
     <string name="_5_min">5 minutes</string>
+    <string name="_6_min">6 minutes</string>
+    <string name="_7_min">7 minutes</string>
+    <string name="_8_min">8 minutes</string>
+    <string name="_9_min">9 minutes</string>
+    <string name="_10_min">10 minutes</string>
+    <string name="_12_min">12 minutes</string>
+    <string name="_15_min">15 minutes</string>
+    <string name="_20_min">20 minutes</string>
+    <string name="_25_min">25 minutes</string>
+    <string name="_30_min">30 minutes</string>
+    <string name="_35_min">35 minutes</string>
+    <string name="_40_min">40 minutes</string>
+    <string name="_45_min">45 minutes</string>
+    <string name="_50_min">50 minutes</string>
+    <string name="_55_min">55 minutes</string>
+    <string name="_60_min">60 minutes</string>
     <string name="book_cover">Book cover</string>
     <string name="unspecified">Unspecified</string>
     <string name="in_reading">In reading</string>
@@ -493,4 +509,7 @@
     <string name="recent_searches">Recent searches</string>
     <string name="search_completed">Search completed</string>
     <string name="nothing_found">Nothing found</string>
+    <string name="title_automatic_pause">Automatic pause</string>
+    <string name="pause_when_device_is_stationary">Pause when device is stationary</string>
+    <string name="after">After</string>
 </resources>

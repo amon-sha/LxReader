@@ -121,6 +121,10 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
             findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_TTS_AUTOSET_LANGUAGE)
         mLanguagePref = findPreference(SettingsActivity.PREF_KEY_TTS_LANGUAGE)
         mVoicePref = findPreference(SettingsActivity.PREF_KEY_TTS_VOICE)
+        val useImmobilityTimeoutPref =
+            findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_TTS_USE_IMMOBILITY_TIMEOUT)
+        val immobilityTimeoutValuePref =
+            findPreference<Preference>(SettingsActivity.PREF_KEY_TTS_IMMOBILITY_TIMEOUT_VALUE)
         val useDictPref =
             findPreference<SwitchPreferenceCompat>(SettingsActivity.PREF_KEY_TTS_USE_DICTIONARY)
         mImportDictPref = findPreference(SettingsActivity.PREF_KEY_TTS_IMPORT_DICT)
@@ -278,6 +282,14 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                     }
                 )
             }
+            return@setOnPreferenceChangeListener true
+        }
+
+        val useImmobilityTimeout = useImmobilityTimeoutPref?.isChecked ?: false
+        immobilityTimeoutValuePref?.isEnabled = useImmobilityTimeout
+        useImmobilityTimeoutPref?.setOnPreferenceChangeListener { _, newValue ->
+            val enabled = newValue as Boolean
+            immobilityTimeoutValuePref?.isEnabled = enabled
             return@setOnPreferenceChangeListener true
         }
 

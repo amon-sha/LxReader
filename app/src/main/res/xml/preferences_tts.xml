@@ -31,6 +31,26 @@
         app:useSimpleSummaryProvider="false" />
 
     <PreferenceCategory
+        app:key="category_timeouts"
+        app:title="@string/title_automatic_pause">
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
+            app:key="pref_tts_use_immobility_timeout"
+            app:singleLineTitle="false"
+            app:title="@string/pause_when_device_is_stationary" />
+
+        <ListPreference
+            app:entries="@array/immobility_period_titles"
+            app:entryValues="@array/immobility_period_values"
+            app:iconSpaceReserved="false"
+            app:key="pref_tts_immobility_timeout_value"
+            app:title="@string/after"
+            app:useSimpleSummaryProvider="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:key="category_postprocessing"
         app:title="@string/title_word_processing">
 

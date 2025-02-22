@@ -305,6 +305,8 @@ class ReaderView : SurfaceView, Recyclable {
     private var mTTSSpeechRateIdx = 23
     private var mTTSUseEndOfSentenceWorkaround = false
     private var mTTSUseDictionary = false
+    private var mTTSUseImmobilityTimeout = false
+    private var mTTSImmobilityTimeoutValue = 60
     private var mTTSState = TTSControlService.State.STOPPED
     private var mTTSVolume = 0
     private var mTTSMaxVolume = 100
@@ -2644,6 +2646,36 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             }
 
+            PropNames.App.TTS_USE_IMMOBILITY_TIMEOUT -> {
+                mTTSUseImmobilityTimeout = Utils.parseBool(value, false)
+                if (mTTSIsActive) {
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.setUseImmobilityTimeout(
+                                    mTTSUseImmobilityTimeout,
+                                    mTTSImmobilityTimeoutValue * 1000L
+                                )
+                            }
+                        })
+                }
+            }
+
+            PropNames.App.TTS_IMMOBILITY_TIMEOUT_VALUE -> {
+                mTTSImmobilityTimeoutValue = Utils.parseInt(value, 180, 60, 3600)
+                if (mTTSIsActive) {
+                    mTTSControlServiceAccessor?.runWithService(
+                        object : TTSControlServiceAccessor.Callback {
+                            override fun run(ttsbinder: TTSControlBinder) {
+                                ttsbinder.setUseImmobilityTimeout(
+                                    mTTSUseImmobilityTimeout,
+                                    mTTSImmobilityTimeoutValue * 1000L
+                                )
+                            }
+                        })
+                }
+            }
+
             // TODO: implement other property changes
         }
     }
@@ -4414,6 +4446,10 @@ class ReaderView : SurfaceView, Recyclable {
                         ttsbinder.setStatusListener(mTTSStatusListener)
                         ttsbinder.setUseEndOfSentenceWorkaround(mTTSUseEndOfSentenceWorkaround)
                         ttsbinder.setUseDictionary(mTTSUseDictionary)
+                        ttsbinder.setUseImmobilityTimeout(
+                            mTTSUseImmobilityTimeout,
+                            mTTSImmobilityTimeoutValue * 1000L
+                        )
                         ttsbinder.setSpeechRate(mTTSSpeechRate, null)
                         ttsbinder.retrieveVolume(
                             object : TTSControlService.VolumeResultCallback {
