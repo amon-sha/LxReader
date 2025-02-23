@@ -1,0 +1,2 @@
+Implemented pausing reading aloud when the device is stationary for some time.
+Bug fixes.
