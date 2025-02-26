@@ -3775,9 +3775,19 @@ class ReaderView : SurfaceView, Recyclable {
                 if (mBookOpened) {
                     val hasSelection = mCurrentSelection?.isNotEmpty == true
                     if (!hasSelection) {
-                        mCurrentSelection = Selection()
-                        mInStartSelectionMode = true
-                        showSelectionPanel(false)
+                        // To avoid disrupting the sequence of actions when calling functions clearSelection() and showSelectionPanel(),
+                        //  both functions must add actions to the same queue.
+                        BackgroundThread.postEngineTask(object : EngineTask() {
+                            override fun work() {}
+
+                            override fun done() {
+                                mCurrentSelection = Selection()
+                                mInStartSelectionMode = true
+                                showSelectionPanel(false)
+                            }
+
+                            override fun fail(e: Exception) {}
+                        })
                     } else {
                         clearSelection()
                     }
@@ -3788,9 +3798,19 @@ class ReaderView : SurfaceView, Recyclable {
                 if (mBookOpened) {
                     val hasSelection = mCurrentSelection?.isNotEmpty == true
                     if (!hasSelection) {
-                        mCurrentSelection = Selection()
-                        mInStartSelectionMode = true
-                        showSelectionPanel(false)
+                        // To avoid disrupting the sequence of actions when calling functions clearSelection() and showSelectionPanel(),
+                        //  both functions must add actions to the same queue.
+                        BackgroundThread.postEngineTask(object : EngineTask() {
+                            override fun work() {}
+
+                            override fun done() {
+                                mCurrentSelection = Selection()
+                                mInStartSelectionMode = true
+                                showSelectionPanel(false)
+                            }
+
+                            override fun fail(e: Exception) {}
+                        })
                     }
                 }
             }
