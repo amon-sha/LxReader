@@ -286,7 +286,9 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
         searchTextField.editText?.setOnEditorActionListener { _, actionId, event ->
             var isDoneAction = false
             when (actionId) {
-                EditorInfo.IME_ACTION_DONE -> isDoneAction = true
+                EditorInfo.IME_ACTION_DONE,
+                EditorInfo.IME_ACTION_SEARCH -> isDoneAction = true
+
                 EditorInfo.IME_NULL -> isDoneAction =
                     (KeyEvent.ACTION_DOWN == event?.action && KeyEvent.KEYCODE_ENTER == event.keyCode)
             }
@@ -315,12 +317,8 @@ class SearchDialogFragment(private var bookInfo: BookInfo? = null) : DialogFragm
         searchTextField.editText?.doOnTextChanged { text, _, _, _ ->
             if (!enableProcessing)
                 return@doOnTextChanged
-            handler.removeCallbacks(handlerRunnable)
-            mSearchData.caseSensitivity = cbCaseSensitivity.isChecked
-            if (text?.isNotEmpty() == true) {
-                mSearchData.text = text.toString()
-                handler.postDelayed(handlerRunnable, 900)
-            } else {
+            if (text?.isNotEmpty() != true) {
+                // Empty line or null
                 if (mSearchResults.isNotEmpty()) {
                     val oldSize = mSearchResults.size
                     mSearchResults.clear()
