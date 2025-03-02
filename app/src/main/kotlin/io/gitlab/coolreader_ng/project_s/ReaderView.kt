@@ -117,6 +117,20 @@ class ReaderView : SurfaceView, Recyclable {
         NoBattery(-2), Discharging(-3), Charging(-1)
     }
 
+    enum class BrightnessControlType {
+        None,
+        LeftEdge,
+        RightEdge;
+
+        companion object {
+            fun byOrdinal(ord: Int): BrightnessControlType {
+                if (ord >= 0 && ord < entries.size)
+                    return entries[ord]
+                return None
+            }
+        }
+    }
+
     // public properties
     var activityControl: ActivityControl? = null
     var decorView: View? = null
@@ -211,6 +225,10 @@ class ReaderView : SurfaceView, Recyclable {
     private var mShowBattery = true
     private var mShowTime = true
     private var mOverriddenScrollMode = false
+    private var mSensorBrightnessControlType = BrightnessControlType.None
+    private var mCurrentBrightnessValue = -1
+    private var mCurrentBrightnessPrevYPos = -1
+
     private var mSettings = SRProperties()
     private val haveAnyOpenPopups: Boolean
         get() {
@@ -490,10 +508,30 @@ class ReaderView : SurfaceView, Recyclable {
         private var mmLastDir = 0
         private var mmScrollSpeedX = 0f
         private var mmScrollSpeedY = 0f
+        private var mmInBrightnessControl = false
 
         private fun isInAllowedArea(e: MotionEvent): Boolean {
             return (e.x >= mHorizDeadIndent && e.x < (this@ReaderView.width - mHorizDeadIndent)) &&
                     (e.y >= mVertDeadIndent && e.y < (this@ReaderView.height - mVertDeadIndent))
+        }
+
+        private fun isInBrightnessControlArea(e: MotionEvent): Boolean {
+            when (mSensorBrightnessControlType) {
+                BrightnessControlType.None ->
+                    return false
+
+                BrightnessControlType.LeftEdge -> {
+                    val xLimit = this@ReaderView.width / 3
+                    return (e.x >= mHorizDeadIndent && e.x < xLimit) &&
+                            (e.y >= mVertDeadIndent && e.y < (this@ReaderView.height - mVertDeadIndent))
+                }
+
+                BrightnessControlType.RightEdge -> {
+                    val xLimit = 2 * this@ReaderView.width / 3
+                    return (e.x >= xLimit && e.x < this@ReaderView.width - mHorizDeadIndent) &&
+                            (e.y >= mVertDeadIndent && e.y < (this@ReaderView.height - mVertDeadIndent))
+                }
+            }
         }
 
         private fun singleTapImpl(e: MotionEvent) {
@@ -567,20 +605,27 @@ class ReaderView : SurfaceView, Recyclable {
                     mSelectionStart.y = e.y.toInt()
                     mSelectionGestureCompleted = false
                 }
-            }
-            mCurrentSelection?.let {
-                if (it.isNotEmpty) {
-                    mTextSelectionIsDraggingLeftHandle =
-                        mTextSelectHandleLeftBounds.contains(e.x.toInt(), e.y.toInt())
-                    mTextSelectionIsDraggingRightHandle =
-                        mTextSelectHandleRightBounds.contains(e.x.toInt(), e.y.toInt())
-                    if (mTextSelectionIsDraggingLeftHandle) {
-                        mTextSelectionLeftHandleStartPos.x = it.startHandleWndPos.x
-                        mTextSelectionLeftHandleStartPos.y = it.startHandleWndPos.y
-                    } else if (mTextSelectionIsDraggingRightHandle) {
-                        mTextSelectionRightHandleStartPos.x = it.endHandleWndPos.x
-                        mTextSelectionRightHandleStartPos.y = it.endHandleWndPos.y
+                mmInBrightnessControl = false
+            } else {
+                mCurrentSelection?.let {
+                    if (it.isNotEmpty) {
+                        mTextSelectionIsDraggingLeftHandle =
+                            mTextSelectHandleLeftBounds.contains(e.x.toInt(), e.y.toInt())
+                        mTextSelectionIsDraggingRightHandle =
+                            mTextSelectHandleRightBounds.contains(e.x.toInt(), e.y.toInt())
+                        if (mTextSelectionIsDraggingLeftHandle) {
+                            mTextSelectionLeftHandleStartPos.x = it.startHandleWndPos.x
+                            mTextSelectionLeftHandleStartPos.y = it.startHandleWndPos.y
+                        } else if (mTextSelectionIsDraggingRightHandle) {
+                            mTextSelectionRightHandleStartPos.x = it.endHandleWndPos.x
+                            mTextSelectionRightHandleStartPos.y = it.endHandleWndPos.y
+                        }
                     }
+                    mmInBrightnessControl = false
+                } ?: run {
+                    mmInBrightnessControl = isInBrightnessControlArea(e)
+                    if (mmInBrightnessControl)
+                        startBrightnessControl(e.x.toInt(), e.y.toInt())
                 }
             }
             if (isAnimationAllowed && isAnimationInProgress) {
@@ -601,6 +646,10 @@ class ReaderView : SurfaceView, Recyclable {
                         return true
                     }
                 }
+            }
+            if (mmInBrightnessControl) {
+                stopBrightnessControl(e.x.toInt(), e.y.toInt())
+                return true
             }
             if (isAnimationAllowed || !mmIsPageMode) {
                 if (mmInScrollEvent) {
@@ -745,7 +794,13 @@ class ReaderView : SurfaceView, Recyclable {
                     return true
                 }
             }
-            //log.debug("onScroll(): dX=$dX; dY=$dY");
+            //log.debug("onScroll(): dX=$dX; dY=$dY")
+            if (mmInBrightnessControl)
+                mmInBrightnessControl = isInBrightnessControlArea(e2)
+            if (mmInBrightnessControl) {
+                updateBrightnessControl(e2.x.toInt(), e2.y.toInt())
+                return true
+            }
             mmIsPageMode = isInPageViewMode()
             if (isAnimationAllowed || !mmIsPageMode) {
                 if (!mmInScrollEvent) {
@@ -1688,6 +1743,41 @@ class ReaderView : SurfaceView, Recyclable {
         return mProgressPopup.isShowing
     }
 
+    private fun startBrightnessControl(x: Int, y: Int) {
+        activityControl?.let {
+            mCurrentBrightnessValue = it.getScreenBacklightLevel()
+        }
+        mCurrentBrightnessPrevYPos = y
+        updateBrightnessControl(x, y)
+    }
+
+    private fun updateBrightnessControl(x: Int, y: Int) {
+        val diff = 100 * (mCurrentBrightnessPrevYPos - y) / this@ReaderView.height
+        var newValue = mCurrentBrightnessValue + diff
+        if (newValue < -1)
+            newValue = -1
+        else if (newValue > 100)
+            newValue = 100
+        if (newValue != mCurrentBrightnessValue) {
+            mCurrentBrightnessValue = newValue
+            activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
+            mCurrentBrightnessPrevYPos = y
+        }
+    }
+
+    private fun stopBrightnessControl(x: Int, y: Int) {
+        if (mCurrentBrightnessPrevYPos > -1) {
+            updateBrightnessControl(x, y)
+            activityControl?.setSetting(
+                PropNames.App.SCREEN_BACKLIGHT,
+                mCurrentBrightnessValue,
+                false
+            )
+            mCurrentBrightnessPrevYPos = -1
+            mCurrentBrightnessValue = -1
+        }
+    }
+
     private fun startImageViewer(image: PageImageCache) {
         if (null != mImageViewer)
             mImageViewer?.close()
@@ -2577,6 +2667,15 @@ class ReaderView : SurfaceView, Recyclable {
             PropNames.App.PAGE_ANIM_TYPE -> {
                 mPageAnimationType = PageAnimationType.byOrdinal(Utils.parseInt(value, 0))
                 mAnimationAllowed = mPageAnimationType != PageAnimationType.None
+            }
+
+            PropNames.App.FLICK_BACKLIGHT_CONTROL -> {
+                mSensorBrightnessControlType =
+                    BrightnessControlType.byOrdinal(Utils.parseInt(value, 0))
+                if (BrightnessControlType.None == mSensorBrightnessControlType) {
+                    // Reset screen brightness to the value corresponding to the system level
+                    activityControl?.setSetting(PropNames.App.SCREEN_BACKLIGHT, -1, true)
+                }
             }
 
             PropNames.App.TTS_ENGINE -> {

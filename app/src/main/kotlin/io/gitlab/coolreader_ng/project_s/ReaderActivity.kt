@@ -197,6 +197,14 @@ class ReaderActivity : AppCompatActivity() {
             mSettingsManager?.setSettings(props, notify)
         }
 
+        override fun getScreenBacklightLevel(): Int {
+            return mScreenBacklightBrightness
+        }
+
+        override fun setScreenBacklightLevel(backlight: Int) {
+            setScreenBacklightLevelImpl(backlight)
+        }
+
         override fun showToast(message: String) {
             showToast(message, Toast.LENGTH_LONG)
         }
@@ -1046,13 +1054,8 @@ class ReaderActivity : AppCompatActivity() {
             props.applyDefault(key, value)
         }
 
-        props.applyDefault(PropNames.App.SCREEN_BACKLIGHT, -1)
-        props.applyDefault(PropNames.App.SCREEN_WARM_BACKLIGHT, -1)
         props.applyDefault(PropNames.App.SCREEN_BACKLIGHT_LOCK, 1)
         props.applyDefault(PropNames.App.BOUNCE_TAP_INTERVAL, -1)
-        props.applyDefault(PropNames.App.FLICK_BACKLIGHT_CONTROL, false)
-        props.applyDefault(PropNames.App.FLICK_WARMLIGHT_CONTROL, false)
-        props.applyDefault(PropNames.App.FLICK_BACKLIGHT_CONTROL_TOGETHER, false)
         //props.applyDefault(PropNames.App.FM_ENABLED, BuildConfig.ENABLE_INT_FM)
         props.applyDefault(PropNames.App.FM_BOOK_PROPERTY_SCAN_ENABLED, true)
         props.applyDefault(PropNames.App.FM_SHOW_COVERPAGES, true)
@@ -1247,7 +1250,7 @@ class ReaderActivity : AppCompatActivity() {
                 setScreenOrientation(orientation)
             }
 
-            PropNames.App.SCREEN_BACKLIGHT -> setScreenBacklightLevel(
+            PropNames.App.SCREEN_BACKLIGHT -> setScreenBacklightLevelImpl(
                 Utils.parseInt(
                     value,
                     -1,
@@ -1564,13 +1567,14 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun setScreenBacklightLevel(backlight: Int) {
-        if (backlight < -1 || backlight > 100)
-            mScreenBacklightBrightness = -1
+    private fun setScreenBacklightLevelImpl(backlight: Int) {
+        mScreenBacklightBrightness = if (backlight < -1 || backlight > 100)
+            -1
         else
-            mScreenBacklightBrightness = backlight
+            backlight
         mActivityControl.onUserActivity()
         // TODO: for e-ink devices use alternative method
+        log.debug("Set screen brightness to ${backlight}")
     }
 
     private fun showSettingsImpl(fragmentClassName: String? = null) {
@@ -1819,10 +1823,9 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun updateBacklightBrightness(b: Float) {
-        var bb = b
-        val wnd = window
-        if (wnd != null) {
+        window?.let { wnd ->
             val attrs = wnd.attributes
+            var bb = b
             if (bb < 0 && attrs.screenBrightness < 0)
                 return
             var changed = false

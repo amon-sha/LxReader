@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -379,6 +379,8 @@ class SettingsManager(var context: Context) {
             PropNames.App.LONG_TAP_ACTIONS to "0",
             PropNames.App.KEY_ACTIONS_ENABLE_VOLUME_KEYS to "1",
             PropNames.App.KEY_ACTIONS_HANDLE_LONG_PRESS to "0",
+            PropNames.App.SCREEN_BACKLIGHT to "-1",
+            PropNames.App.FLICK_BACKLIGHT_CONTROL to "${ReaderView.BrightnessControlType.None.ordinal}",
             PropNames.App.LOGGING_ALWAYS to "0",
             PropNames.App.NIGHT_MODE to "0",
             PropNames.App.DICTIONARY to ExtDictionaryRegistry.DEFAULT.id,

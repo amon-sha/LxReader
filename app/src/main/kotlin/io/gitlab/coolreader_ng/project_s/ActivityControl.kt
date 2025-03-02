@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +24,8 @@ interface ActivityControl {
     fun setFullscreen(value: Boolean)
     fun setSetting(name: String, value: Any, notify: Boolean)
     fun setSettings(props: SRProperties, notify: Boolean)
+    fun getScreenBacklightLevel(): Int
+    fun setScreenBacklightLevel(backlight: Int)
     fun showToast(message: String)
     fun showToast(resId: Int)
     fun showToast(resId: Int, vararg formatArgs: Any?)

@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,10 +36,10 @@ object PropNames {
         // page orientation, possible values in SettingsManager.ScreenOrientation (use ordinal property)
         const val SCREEN_ORIENTATION = "app.screen.orientation"
 
-        // Screen backlight brightness
+        // Screen backlight brightness, integer (-1, 0 - 100)
         const val SCREEN_BACKLIGHT = "app.screen.backlight"
 
-        // Screen backlight brightness for warm component (if available)
+        // Currently unused: screen backlight brightness for warm component (if available)
         const val SCREEN_WARM_BACKLIGHT = "app.screen.warm.backlight"
 
         // Screen backlight duration
@@ -79,13 +79,13 @@ object PropNames {
         // Boolean value
         const val KEY_ACTIONS_HANDLE_LONG_PRESS = "app.keys.handle.long.press"
 
-        // Brightness control with a swipe gesture
+        // Brightness control with a swipe gesture, possible values in ReaderView.BrightnessControlType (use ordinal property)
         const val FLICK_BACKLIGHT_CONTROL = "app.screen.backlight.control.flick"
 
-        // Warm backlight brightness control with a swipe gesture (if available)
+        // Currently unused: warm backlight brightness control with a swipe gesture (if available)
         const val FLICK_WARMLIGHT_CONTROL = "app.screen.warmlight.control.flick"
 
-        // Simultaneously control warm and cold backlight
+        // Currently unused: simultaneously control warm and cold backlight
         const val FLICK_BACKLIGHT_CONTROL_TOGETHER = "app.screen.backlight.control.flick.together"
 
         //const val FM_ENABLED = "app.browser.enabled"
@@ -243,11 +243,6 @@ object PropNames {
         const val TAP_ACTION_TYPE_LONGPRESS = 0
         const val TAP_ACTION_TYPE_DOUBLE = 1
         const val TAP_ACTION_TYPE_SHORT = 2
-
-        // available options for FLICK_BACKLIGHT_CONTROL setting
-        const val BACKLIGHT_CONTROL_FLICK_NONE = 0
-        const val BACKLIGHT_CONTROL_FLICK_LEFT = 1
-        const val BACKLIGHT_CONTROL_FLICK_RIGHT = 2
 
         // available options for TOOLBAR_LOCATION setting
         const val TOOLBAR_LOCATION_NONE = 0
