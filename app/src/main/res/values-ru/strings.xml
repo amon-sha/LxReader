@@ -493,4 +493,7 @@
     <string name="title_automatic_pause">Автопауза</string>
     <string name="pause_when_device_is_stationary">Ставить на паузу при неподвижности устройства</string>
     <string name="after">После</string>
+    <string name="adjust_screen_brightness_by_sliding_along_the_edge_of_the_screen">Управление яркостью экрана скольжением по краю экрана</string>
+    <string name="left_edge">Левый край</string>
+    <string name="right_edge">Правый край</string>
 </resources>

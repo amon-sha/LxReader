@@ -512,4 +512,7 @@
     <string name="title_automatic_pause">Automatic pause</string>
     <string name="pause_when_device_is_stationary">Pause when device is stationary</string>
     <string name="after">After</string>
+    <string name="adjust_screen_brightness_by_sliding_along_the_edge_of_the_screen">Adjust the screen brightness by sliding along the edge of the screen</string>
+    <string name="left_edge">Left edge</string>
+    <string name="right_edge">Right edge</string>
 </resources>

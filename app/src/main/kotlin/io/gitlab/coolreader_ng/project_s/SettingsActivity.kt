@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -501,6 +501,9 @@ class SettingsActivity : AppCompatActivity(),
                 PREF_KEY_STARTUP_ACTION -> res =
                     properties.getProperty(PropNames.App.STARTUP_ACTION, "0")
 
+                PREF_BRIGHTNESS_CONTROL_TYPE -> res =
+                    properties.getProperty(PropNames.App.FLICK_BACKLIGHT_CONTROL, "0")
+
                 // TODO: other prefs
                 else -> res = ""
             }
@@ -887,6 +890,9 @@ class SettingsActivity : AppCompatActivity(),
                     list.add(Pair(PropNames.App.TTS_IMMOBILITY_TIMEOUT_VALUE, value))
 
                 PREF_KEY_STARTUP_ACTION -> list.add(Pair(PropNames.App.STARTUP_ACTION, value))
+
+                PREF_BRIGHTNESS_CONTROL_TYPE ->
+                    list.add(Pair(PropNames.App.FLICK_BACKLIGHT_CONTROL, value))
 
                 // TODO: add other prefs
                 else -> list.add(Pair(key, value))
@@ -1308,5 +1314,6 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TTS_USE_IMMOBILITY_TIMEOUT = "pref_tts_use_immobility_timeout"
         const val PREF_KEY_TTS_IMMOBILITY_TIMEOUT_VALUE = "pref_tts_immobility_timeout_value"
         const val PREF_KEY_STARTUP_ACTION = "pref_startup_action"
+        const val PREF_BRIGHTNESS_CONTROL_TYPE = "pref_brightness_control_type"
     }
 }

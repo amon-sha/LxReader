@@ -175,6 +175,15 @@
             app:title="@string/leave_screen_on_for_up_to"
             app:useSimpleSummaryProvider="true" />
 
+        <ListPreference
+            app:entries="@array/brightness_control_titles"
+            app:entryValues="@array/brightness_control_values"
+            app:iconSpaceReserved="false"
+            app:key="pref_brightness_control_type"
+            app:singleLineTitle="false"
+            app:title="@string/adjust_screen_brightness_by_sliding_along_the_edge_of_the_screen"
+            app:useSimpleSummaryProvider="true" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
