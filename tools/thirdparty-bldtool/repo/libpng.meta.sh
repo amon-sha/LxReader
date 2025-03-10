@@ -2,12 +2,12 @@
 # Metadata & build instructions for deploy script
 
 PN="libpng"
-PV="1.6.43"
+PV="1.6.47"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
 REV="1"
 SRCFILE="${PN}-${PV}.tar.xz"
-SHA512="c95d661fed548708ce7de5d80621a432272bdfe991f0d4db3695036e5fafb8a717b4e4314991bdd3227d7aa07f8c6afb6037c57fa0fe3349334a0b6c58268487"
+SHA512="932578dedd7916e2c502d8d11eef845e15733e84062510ba246b027d5467efe786725ff3dd22b9a33ff6a052c8dab3da3b45cb737a00caed43b6598c2bd8122b"
 
 URL="https://download.sourceforge.net/${PN}/${PN}-${PV}.tar.xz"
 
