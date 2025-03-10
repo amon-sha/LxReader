@@ -1,0 +1,2 @@
+Implemented screen brightness control by sliding along the edge of the screen.
+Bug fixes.
