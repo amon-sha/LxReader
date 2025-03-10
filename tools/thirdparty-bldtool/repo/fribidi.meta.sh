@@ -2,12 +2,12 @@
 # Metadata & build instructions for deploy script
 
 PN="fribidi"
-PV="1.0.15"
+PV="1.0.16"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
 REV="1"
 SRCFILE="${PN}-${PV}.tar.xz"
-SHA512="98295f1a7203f401d63cc1da7cce3be6975729055fea54640d25cf05a6e6bc27d2e1a3f8edd1ddf4c7fc5ff6f7f1e2daf2bf86683d4aed5988ade8bfa5da414f"
+SHA512="e3a56f36155f6813e3609473639fc533de742309f561c463012dc90b412a1ac7694b765d92669b2cbfaee973ca0e92fa5e926e68a1a078921f26ef17d82ab651"
 
 URL="https://github.com/fribidi/fribidi/releases/download/v${PV}/${SRCFILE}"
 
