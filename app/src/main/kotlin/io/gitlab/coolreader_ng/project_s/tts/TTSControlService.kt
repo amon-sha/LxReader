@@ -504,7 +504,6 @@ class TTSControlService : AbstractService("tts") {
                                         ).also {
                                             it.setOnCompletionListener {
                                                 synchronized(mLocker) {
-                                                    it.reset()
                                                     it.release()
                                                     mMediaPlayer = null
                                                 }
@@ -730,7 +729,6 @@ class TTSControlService : AbstractService("tts") {
             mMediaPlayer?.let {
                 if (it.isPlaying)
                     it.stop()
-                it.reset()
                 it.release()
             }
             mMediaPlayer = null
@@ -1888,7 +1886,6 @@ class TTSControlService : AbstractService("tts") {
                         mMediaPlayer?.let {
                             if (it.isPlaying)
                                 it.stop()
-                            it.reset()
                             it.release()
                             mMediaPlayer = null
                         }
@@ -1934,7 +1931,6 @@ class TTSControlService : AbstractService("tts") {
                             mMediaPlayer?.let {
                                 if (it.isPlaying)
                                     it.stop()
-                                it.reset()
                                 it.release()
                                 mMediaPlayer = null
                             }
@@ -1980,7 +1976,6 @@ class TTSControlService : AbstractService("tts") {
                             mMediaPlayer?.let {
                                 if (it.isPlaying)
                                     it.stop()
-                                it.reset()
                                 it.release()
                                 mMediaPlayer = null
                             }
@@ -1996,7 +1991,6 @@ class TTSControlService : AbstractService("tts") {
                         mMediaPlayer?.let {
                             if (it.isPlaying)
                                 it.stop()
-                            it.reset()
                             it.release()
                             mMediaPlayer = null
                         }
