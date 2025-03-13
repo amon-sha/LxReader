@@ -4575,12 +4575,14 @@ class ReaderView : SurfaceView, Recyclable {
                                 override fun onResult(current: Int, max: Int) {
                                     mTTSVolume = current
                                     mTTSMaxVolume = max
-                                    mTTSPanelPopup.update(
-                                        mTTSIsSpeaking,
-                                        mTTSVolume,
-                                        mTTSMaxVolume,
-                                        mTTSSpeechRate
-                                    )
+                                    BackgroundThread.postGUI {
+                                        mTTSPanelPopup.update(
+                                            mTTSIsSpeaking,
+                                            mTTSVolume,
+                                            mTTSMaxVolume,
+                                            mTTSSpeechRate
+                                        )
+                                    }
                                 }
                             })
                         setupTTSVoice()
