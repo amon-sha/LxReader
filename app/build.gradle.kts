@@ -22,10 +22,8 @@ android {
 
     defaultConfig {
         applicationId = "io.gitlab.coolreader_ng.lxreader"
-        minSdk = 16
+        minSdk = 21
         targetSdk = 34
-        // For minSDK less than 21
-        multiDexEnabled = true
         // 1.2.3   -> 01020300
         // 1.2.3.0 -> 01020300
         // 1.2.3.4 -> 01020304
@@ -46,6 +44,7 @@ android {
                     val creCommonPath = file("${crengine_ng_bin_base_path}/image").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
+                    arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
             }
         }
@@ -60,6 +59,7 @@ android {
                         file("${crengine_ng_bin_base_path}/image-debug").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=Debug"
+                    arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
             }
             packaging {
@@ -79,6 +79,7 @@ android {
                         file("${crengine_ng_bin_base_path}/image-relwithdebinfo").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
                     arguments += "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+                    arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
             }
             packaging {
@@ -116,7 +117,7 @@ android {
     externalNativeBuild {
         cmake {
             path("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            version = "3.31.6"
         }
     }
     compileOptions {
@@ -126,8 +127,7 @@ android {
     kotlinOptions {
         jvmTarget = "1.8"
     }
-    ndkVersion = "21.4.7075529"
-    //ndkVersion = "25.1.8937393"
+    ndkVersion = "27.2.12479018"
 }
 
 dependencies {
@@ -151,9 +151,6 @@ dependencies {
     implementation("com.google.android.flexbox:flexbox:3.0.0")
     // SwipeRefreshLayout
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
-
-    // For minSDK less than 21
-    implementation("androidx.multidex:multidex:2.0.1")
 
     implementation(project(":genrescollection"))
     implementation(project(":mygesturedetector"))
