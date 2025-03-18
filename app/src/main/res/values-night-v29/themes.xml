@@ -16,8 +16,6 @@
         <item name="ttsPanelBackgroundColor">#E0404040</item>
         <!-- allowed to extend into the DisplayCutout areas on the short edges of the screen -->
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <!-- Status bar color (only for scroll view mode) -->
-        <item name="android:statusBarColor">@color/black_semi_alpha</item>
         <item name="android:windowLightStatusBar">false</item>
         <!-- Navigation bar light flag -->
         <item name="android:windowLightNavigationBar">false</item>

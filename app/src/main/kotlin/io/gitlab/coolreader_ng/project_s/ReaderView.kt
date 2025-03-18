@@ -30,6 +30,7 @@ import android.content.res.Resources.NotFoundException
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
@@ -48,6 +49,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.DrawableCompat
@@ -152,6 +154,8 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mAnimationAllowed || mForceUseAnimation
     val pageInsets: Insets
         get() = mPageInsets
+    @ColorInt
+    var surrogateStatusBarColor = Color.TRANSPARENT
     internal val lvDocViewWrapper: LVDocViewWrapper
         get() = mDoc
 
@@ -191,11 +195,13 @@ class ReaderView : SurfaceView, Recyclable {
     private var mLastRequestedHeight = 0
     private var mPageInsets = Insets.NONE
     private var mAllowPageHeaderOverlap = false
+    private var mFullscreen = false
     private var mDPI = 160
     private var mSurfaceCreated = false
     private var mCurrentPageCache: PageImageCache? = null
     private var mNextPageCache: PageImageCache? = null
     private var mCurrentPos: PositionProperties? = null
+    private var mInPageViewMode = true
     private var mInvalidateImages = true
     private val mPageImageLocker = Any()
     private val mGestureListener = GestureListener()
@@ -504,7 +510,6 @@ class ReaderView : SurfaceView, Recyclable {
 
     private inner class GestureListener : MyGestureDetector.MyOnGestureListener {
         private var mmInScrollEvent = false
-        private var mmIsPageMode = false
         private var mmLastDir = 0
         private var mmScrollSpeedX = 0f
         private var mmScrollSpeedY = 0f
@@ -651,7 +656,7 @@ class ReaderView : SurfaceView, Recyclable {
                 stopBrightnessControl(e.x.toInt(), e.y.toInt())
                 return true
             }
-            if (isAnimationAllowed || !mmIsPageMode) {
+            if (isAnimationAllowed || !mInPageViewMode) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
                     synchronized(mAnimationLocker) {
@@ -663,7 +668,8 @@ class ReaderView : SurfaceView, Recyclable {
                             } else {
                                 val forward = abs(mCurrentAnimation!!.position) > mRenderWidth / 2
                                 //log.d("onUp(): forward=$forward");
-                                mAnimationThread.startAnimation(mCurrentAnimation!!,
+                                mAnimationThread.startAnimation(
+                                    mCurrentAnimation!!,
                                     forward,
                                     50f,
                                     0f,
@@ -801,8 +807,7 @@ class ReaderView : SurfaceView, Recyclable {
                 updateBrightnessControl(e2.x.toInt(), e2.y.toInt())
                 return true
             }
-            mmIsPageMode = isInPageViewMode()
-            if (isAnimationAllowed || !mmIsPageMode) {
+            if (isAnimationAllowed || !mInPageViewMode) {
                 if (!mmInScrollEvent) {
                     mmScrollSpeedX = 50.0f
                     mmScrollSpeedY = 50.0f
@@ -833,8 +838,7 @@ class ReaderView : SurfaceView, Recyclable {
                         // 1. Checking if we have images of both pages
                         val page1 = getPageImage(0)
                         if (null != page1?.bitmap && !page1.isReleased) {
-                            mmIsPageMode = 0 != page1.position?.pageMode
-                            if (mmIsPageMode) {
+                            if (mInPageViewMode) {
                                 if (abs(dX) < 10) {
                                     log.verbose("Ignoring too small x offset; dX=$dX")
                                     return true
@@ -902,8 +906,7 @@ class ReaderView : SurfaceView, Recyclable {
                                             log.error("page1 is null or incomplete!")
                                             return@postBackground
                                         }
-                                        mmIsPageMode = 0 != page1.position?.pageMode
-                                        if (mmIsPageMode) {
+                                        if (mInPageViewMode) {
                                             if (abs(dX) < 10) {
                                                 log.verbose("Ignoring too small x offset; dX=$dX")
                                                 return@postBackground
@@ -974,15 +977,14 @@ class ReaderView : SurfaceView, Recyclable {
                         }
                         // Save this direction for onFling() method
                         mmLastDir =
-                            if (mmIsPageMode) (if (distanceX > 0) 1 else -1) else (if (distanceY > 0) 1 else -1)
+                            if (mInPageViewMode) (if (distanceX > 0) 1 else -1) else (if (distanceY > 0) 1 else -1)
                     }
                 }
             } else {
                 // TODO: filter small offset (test dX, dY)
                 if (null != mCurrentPageCache && null != mCurrentPageCache!!.position) {
-                    mmIsPageMode = mCurrentPageCache!!.position!!.pageMode != 0
                     // Save this direction for onFling() method
-                    if (mmIsPageMode) {
+                    if (mInPageViewMode) {
                         if (abs(dX) < abs(3 * dY)) {
                             // filter non horizontal scroll
                             return true
@@ -1048,7 +1050,8 @@ class ReaderView : SurfaceView, Recyclable {
                                     bi_bm = bm
                                 }
                                 val savedBm = Bookmark(bi_bm)
-                                activityControl?.showBookmarkEditFragment(bi_bm, false,
+                                activityControl?.showBookmarkEditFragment(
+                                    bi_bm, false,
                                     object : BookmarkEditDialogFragment.OnActionsListener {
                                         override fun onAddBookmark(bookmark: Bookmark) {
                                             if (savedBm != bi_bm) {
@@ -1143,7 +1146,7 @@ class ReaderView : SurfaceView, Recyclable {
             if (mInStartSelectionMode && !mSelectionGestureCompleted) {
                 return true
             }
-            if (isAnimationAllowed || !mmIsPageMode) {
+            if (isAnimationAllowed || !mInPageViewMode) {
                 if (mmInScrollEvent) {
                     mmInScrollEvent = false
                     synchronized(mAnimationLocker) {
@@ -2048,7 +2051,8 @@ class ReaderView : SurfaceView, Recyclable {
                                 bm.posText = text
                                 bm.percent = sel.percent
                                 bm.readingTime = bookReadingDuration
-                                activityControl?.showBookmarkEditFragment(bm, true,
+                                activityControl?.showBookmarkEditFragment(
+                                    bm, true,
                                     object : BookmarkEditDialogFragment.OnActionsListener {
                                         override fun onAddBookmark(bookmark: Bookmark) {
                                             if (bi.addBookmark(bm)) {
@@ -2194,6 +2198,9 @@ class ReaderView : SurfaceView, Recyclable {
                     mAnimAvgFrameTime = avgFrameTime
                     mCurrentAnimation = null
                 }
+            }
+            setPostFrameRenderCallback { canvas ->
+                drawStatusBar_impl(canvas)
             }
             start()
         }
@@ -2662,6 +2669,11 @@ class ReaderView : SurfaceView, Recyclable {
                 mBookmarksPopup.setToolbarPosition(
                     Utils.parseInt(value, PropNames.App.TOOLBAR_LOCATION_TOP)
                 )
+            }
+
+            PropNames.App.FULLSCREEN -> {
+                // See also ReaderActivity.onAppSettingChanged()
+                mFullscreen = Utils.parseBool(value, false)
             }
 
             PropNames.App.PAGE_ANIM_TYPE -> {
@@ -3154,6 +3166,7 @@ class ReaderView : SurfaceView, Recyclable {
                 currPosPageInCache = mCurrentPageCache
             else if (mNextPageCache?.position == currPos)
                 currPosPageInCache = mNextPageCache
+            mInPageViewMode = isPageView
             if (off == 0) {
                 // Current page requested
                 if (null != currPosPageInCache) {
@@ -3442,6 +3455,16 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
+    private fun drawStatusBar_impl(canvas: Canvas) {
+        if (!mFullscreen && (!mInPageViewMode || mOverriddenScrollMode)) {
+            if (mPageInsets.top > 0) {
+                val rect = Rect(0, 0, canvas.width, mPageInsets.top)
+                val paint = Paint().apply { setColor(surrogateStatusBarColor) }
+                canvas.drawRect(rect, paint)
+            }
+        }
+    }
+
     private fun drawOnSurfaceUsingCallback(callback: (Canvas) -> Unit) {
         if (!mSurfaceCreated)
             return
@@ -3470,6 +3493,7 @@ class ReaderView : SurfaceView, Recyclable {
                     }
                      */
                     callback(it)
+                    drawStatusBar_impl(it)
                 }
             } finally {
                 //log.verbose("exiting finally");
@@ -4296,7 +4320,6 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage { mCurrentSelection?.let { ensureSelectionVisible(it) } }
             }
-            activityControl?.overrideToScrollViewMode()
         }
     }
 
@@ -4309,7 +4332,6 @@ class ReaderView : SurfaceView, Recyclable {
                 invalidateImageCache()
                 asyncDrawPage()
             }
-            activityControl?.restoreViewMode()
         }
     }
 

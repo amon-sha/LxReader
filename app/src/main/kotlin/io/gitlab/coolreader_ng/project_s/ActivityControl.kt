@@ -49,7 +49,5 @@ interface ActivityControl {
     fun requestPostNotificationPermissions()
     fun openURL(url: String, confirmation: Boolean)
     fun openSearchFragment(bookInfo: BookInfo)
-    fun overrideToScrollViewMode()
-    fun restoreViewMode()
     fun exitReader()
 }

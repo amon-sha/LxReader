@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,6 +30,7 @@ class AnimationThread(surfaceHolder: SurfaceHolder?) : Thread("AnimationThread")
     private var mForwardDirection = false
     private var mOnCompleteCallback: (() -> Unit)? = null
     private var mOnStopCallback: (() -> Unit)? = null
+    private var mPostFrameRenderCallback: ((Canvas) -> Unit)? = null
     private var mAcceleration = 0f
     private val mStopRequested = AtomicBoolean(false)
     private val mIsAnimationActive = AtomicBoolean(false)
@@ -68,11 +69,17 @@ class AnimationThread(surfaceHolder: SurfaceHolder?) : Thread("AnimationThread")
     /**
      * Sets on stop runnable. This runnable is run every time the animation stops.
      *
-     * @param runnable runnable
+     * @param callback callback function to call
      */
     fun setOnStopCallback(callback: (() -> Unit)?) {
         synchronized(mSyncObject) {
             mOnStopCallback = callback
+        }
+    }
+
+    fun setPostFrameRenderCallback(callback: ((Canvas) -> Unit)?) {
+        synchronized(mSyncObject) {
+            mPostFrameRenderCallback = callback
         }
     }
 
@@ -160,6 +167,7 @@ class AnimationThread(surfaceHolder: SurfaceHolder?) : Thread("AnimationThread")
                                     log.error("failed to render frame (in reset position)!")
                                 mAnimation = null
                             }
+                            mPostFrameRenderCallback?.invoke(canvas)
                         } else {
                             log.error("failed to lock canvas, stopping animation!")
                             mAnimation = null

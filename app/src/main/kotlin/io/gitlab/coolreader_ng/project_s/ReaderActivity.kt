@@ -330,20 +330,6 @@ class ReaderActivity : AppCompatActivity() {
             openSearchFragmentImpl(bookInfo)
         }
 
-        override fun overrideToScrollViewMode() {
-            if (!mOverriddenScrollMode) {
-                mOverriddenScrollMode = true
-                updateSystemBars()
-            }
-        }
-
-        override fun restoreViewMode() {
-            if (mOverriddenScrollMode) {
-                mOverriddenScrollMode = false
-                updateSystemBars()
-            }
-        }
-
         override fun exitReader() {
             //finish()
             finishAffinity()
@@ -373,8 +359,6 @@ class ReaderActivity : AppCompatActivity() {
             return mSettingsManager?.properties ?: SRProperties()
         }
     private var mFullscreen = false
-    private var mInScrollViewMode = false
-    private var mOverriddenScrollMode = false
 
     private val mBatteryChangeReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent) {
@@ -652,7 +636,8 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         // Register OnBackPressedCallback
-        onBackPressedDispatcher.addCallback(this,
+        onBackPressedDispatcher.addCallback(
+            this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     var processed = false
@@ -1235,6 +1220,7 @@ class ReaderActivity : AppCompatActivity() {
                     PropNames.App.TOOLBAR_LOCATION_BOTTOM
                 )
                 setToolbarLocationImpl(toolbarLocation)
+                // See also ReaderView.onAppSettingChanged()
             }
 
             PropNames.App.SCREEN_ORIENTATION -> {
@@ -1299,14 +1285,6 @@ class ReaderActivity : AppCompatActivity() {
 
             PropNames.App.DICTIONARY -> {
                 ExtDictionaryRegistry.currentDictId = value
-            }
-
-            PropNames.Engine.PROP_PAGE_VIEW_MODE -> {
-                val boolValue = Utils.parseInt(value, -1) == 0
-                if (boolValue != mInScrollViewMode) {
-                    mInScrollViewMode = boolValue
-                    updateSystemBars()
-                }
             }
 
             // TODO: implement other properties changes
@@ -1378,11 +1356,13 @@ class ReaderActivity : AppCompatActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val attrs = theme.obtainStyledAttributes(
                     intArrayOf(
-                        android.R.attr.statusBarColor,
+                        R.attr.toolbarBackground,
                         android.R.attr.windowLightStatusBar
                     )
                 )
-                statusBarColor = attrs.getColor(0, 0)
+                val c = attrs.getColor(0, 0)
+                // 0xCC - 80% translucency
+                statusBarColor = Color.argb(0xCC, Color.red(c), Color.green(c), Color.blue(c))
                 windowLightStatusBar = attrs.getBoolean(1, true)
                 attrs.recycle()
             } else {
@@ -1400,11 +1380,7 @@ class ReaderActivity : AppCompatActivity() {
             } else {
                 windowLightNavigationBar = false
             }
-            if ((mInScrollViewMode || mOverriddenScrollMode) && mReaderView?.pageInsets?.top != 0) {
-                window.statusBarColor = statusBarColor
-            } else {
-                window.statusBarColor = Color.TRANSPARENT
-            }
+            mReaderView?.apply { surrogateStatusBarColor = statusBarColor }
         }
         val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar

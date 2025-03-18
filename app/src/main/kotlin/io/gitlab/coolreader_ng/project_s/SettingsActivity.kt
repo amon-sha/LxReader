@@ -24,7 +24,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.TypedArray
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -1213,7 +1212,6 @@ class SettingsActivity : AppCompatActivity(),
             } else {
                 windowLightNavigationBar = false
             }
-            window.statusBarColor = Color.TRANSPARENT
         }
         val ctrl = WindowCompat.getInsetsController(window, mMainLayout)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar

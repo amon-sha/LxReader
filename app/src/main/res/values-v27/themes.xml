@@ -4,8 +4,6 @@
     <style name="AppTheme.Light" parent="BaseAppTheme.Light">
         <!-- allowed to extend into the DisplayCutout areas on the short edges of the screen -->
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <!-- Status bar color (only for scroll view mode) -->
-        <item name="android:statusBarColor">@color/light_light_gray_semi_alpha</item>
         <item name="android:windowLightStatusBar">true</item>
         <!-- Navigation bar light flag -->
         <item name="android:windowLightNavigationBar">true</item>
@@ -13,8 +11,6 @@
 
     <style name="AppTheme.Dark" parent="BaseAppTheme.Dark">
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <!-- Status bar color (only for scroll view mode) -->
-        <item name="android:statusBarColor">@color/dark_gray_semi_alpha</item>
         <item name="android:windowLightStatusBar">false</item>
         <!-- Navigation bar light flag -->
         <item name="android:windowLightNavigationBar">false</item>
@@ -22,8 +18,6 @@
 
     <style name="AppTheme.White" parent="BaseAppTheme.White">
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <!-- Status bar color (only for scroll view mode) -->
-        <item name="android:statusBarColor">@color/white_semi_alpha</item>
         <item name="android:windowLightStatusBar">true</item>
         <!-- Navigation bar light flag -->
         <item name="android:windowLightNavigationBar">true</item>
@@ -31,8 +25,6 @@
 
     <style name="AppTheme.Black" parent="BaseAppTheme.Black">
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <!-- Status bar color (only for scroll view mode) -->
-        <item name="android:statusBarColor">@color/black_semi_alpha</item>
         <item name="android:windowLightStatusBar">false</item>
         <!-- Navigation bar light flag -->
         <item name="android:windowLightNavigationBar">false</item>

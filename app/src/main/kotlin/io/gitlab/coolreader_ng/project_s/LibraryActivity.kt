@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,7 +23,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -239,7 +238,8 @@ class LibraryActivity : AppCompatActivity() {
         }
 
         // Register OnBackPressedCallback
-        onBackPressedDispatcher.addCallback(this,
+        onBackPressedDispatcher.addCallback(
+            this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     var processed = false
@@ -364,7 +364,6 @@ class LibraryActivity : AppCompatActivity() {
             } else {
                 windowLightNavigationBar = false
             }
-            window.statusBarColor = Color.TRANSPARENT
         }
         val ctrl = WindowCompat.getInsetsController(window, mMainLayout)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar
