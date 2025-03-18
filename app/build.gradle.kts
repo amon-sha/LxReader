@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.gitlab.coolreader_ng.project_s"
-    compileSdk = 34
+    compileSdk = 35
 
     // Use stable version of the cregine-ng library or not
     val crengine_ng_use_stable = true

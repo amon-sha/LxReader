@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "androidx.viewpager2.integration.testapp"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         minSdk = 21

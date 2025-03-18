@@ -449,7 +449,7 @@ class ReaderActivity : AppCompatActivity() {
                     )
                 else
                     packageManager.getPackageInfo(packageName, 0)
-            mVersion = pi.versionName
+            pi.versionName?.let { mVersion = it }
         } catch (_: Exception) {
             mVersion = "-0.0"
         }
@@ -817,7 +817,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     // called that we set launchMode for this activity to "singleInstance"
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         processIntent(intent)
     }
