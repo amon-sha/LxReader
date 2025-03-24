@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +21,6 @@ package io.gitlab.coolreader_ng.project_s
 import android.annotation.SuppressLint
 import android.content.res.TypedArray
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -31,7 +30,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
-import androidx.annotation.RequiresApi
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,7 +50,6 @@ import java.io.InputStreamReader
 class AboutFragment : Fragment(), AbleBackwards {
 
     private inner class AboutWebViewClient : WebViewClient() {
-        @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
         override fun shouldInterceptRequest(
             view: WebView?,
             request: WebResourceRequest?
@@ -119,8 +116,7 @@ class AboutFragment : Fragment(), AbleBackwards {
                 "utf-8",
                 ByteArrayInputStream(data.toByteArray(Charsets.UTF_8))
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                response.setStatusCodeAndReasonPhrase(statusCode, reasonPhrase)
+            response.setStatusCodeAndReasonPhrase(statusCode, reasonPhrase)
             return response
         }
         return null

@@ -670,17 +670,15 @@ class ReaderActivity : AppCompatActivity() {
         )
 
         // Register a callback to request opening a file selector (API19+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            // (Copy file to library)
-            mODTOpenFileSelectorResultLauncher =
-                registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                    if (Activity.RESULT_OK == it.resultCode) {
-                        val uri = it.data?.data
-                        log.debug("activity ACTION_OPEN_DOCUMENT returns; file uri: $uri")
-                        uri?.let { fileUri -> processUri(fileUri) }
-                    }
+        // (Copy file to library)
+        mODTOpenFileSelectorResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("activity ACTION_OPEN_DOCUMENT returns; file uri: $uri")
+                    uri?.let { fileUri -> processUri(fileUri) }
                 }
-        }
+            }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Register a callback for request post notification result
@@ -1229,10 +1227,6 @@ class ReaderActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     SettingsManager.ScreenOrientation.SYSTEM_SENSOR
                 }
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR2) {
-                    if (SettingsManager.ScreenOrientation.SYSTEM_SENSOR == orientation)
-                        orientation = SettingsManager.ScreenOrientation.SENSOR
-                }
                 setScreenOrientation(orientation)
             }
 
@@ -1352,36 +1346,34 @@ class ReaderActivity : AppCompatActivity() {
         val statusBarColor: Int
         var windowLightStatusBar = false
         var windowLightNavigationBar = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val attrs = theme.obtainStyledAttributes(
-                    intArrayOf(
-                        R.attr.toolbarBackground,
-                        android.R.attr.windowLightStatusBar
-                    )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val attrs = theme.obtainStyledAttributes(
+                intArrayOf(
+                    R.attr.toolbarBackground,
+                    android.R.attr.windowLightStatusBar
                 )
-                val c = attrs.getColor(0, 0)
-                // 0xCC - 80% translucency
-                statusBarColor = Color.argb(0xCC, Color.red(c), Color.green(c), Color.blue(c))
-                windowLightStatusBar = attrs.getBoolean(1, true)
-                attrs.recycle()
-            } else {
-                // Force the status bar color to be black because the light background color
-                // doesn't match the light color of the indicators, which we can't change.
-                statusBarColor = Color.BLACK
-                windowLightStatusBar = false
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                val attrs = theme.obtainStyledAttributes(
-                    intArrayOf(android.R.attr.windowLightNavigationBar)
-                )
-                windowLightNavigationBar = attrs.getBoolean(0, true)
-                attrs.recycle()
-            } else {
-                windowLightNavigationBar = false
-            }
-            mReaderView?.apply { surrogateStatusBarColor = statusBarColor }
+            )
+            val c = attrs.getColor(0, 0)
+            // 0xCC - 80% translucency
+            statusBarColor = Color.argb(0xCC, Color.red(c), Color.green(c), Color.blue(c))
+            windowLightStatusBar = attrs.getBoolean(1, true)
+            attrs.recycle()
+        } else {
+            // Force the status bar color to be black because the light background color
+            // doesn't match the light color of the indicators, which we can't change.
+            statusBarColor = Color.BLACK
+            windowLightStatusBar = false
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val attrs = theme.obtainStyledAttributes(
+                intArrayOf(android.R.attr.windowLightNavigationBar)
+            )
+            windowLightNavigationBar = attrs.getBoolean(0, true)
+            attrs.recycle()
+        } else {
+            windowLightNavigationBar = false
+        }
+        mReaderView?.apply { surrogateStatusBarColor = statusBarColor }
         val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar
         ctrl.isAppearanceLightNavigationBars = windowLightNavigationBar
@@ -1390,65 +1382,34 @@ class ReaderActivity : AppCompatActivity() {
     @SuppressLint("ResourceType")
     private fun updateToolbarColors() {
         // Get colors from theme (reading theme attributes) & and apply to toolbar
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            val a = theme.obtainStyledAttributes(
-                intArrayOf(
-                    R.attr.toolbarBackground,
-                    R.attr.toolbarButtonColor
-                )
+        val a = theme.obtainStyledAttributes(
+            intArrayOf(
+                R.attr.toolbarBackground,
+                R.attr.toolbarButtonColor
             )
-            val toolbarBackground = a.getColorStateList(0)
-            val toolbarButtonColor = a.getColorStateList(1)
-            a.recycle()
-            val toolbars = arrayOf(mTopReaderToolbarView, mBottomReaderToolbarView)
-            toolbarBackground?.let {
-                for (toolbar in toolbars)
-                    toolbar.backgroundTintList = it
-            }
-            toolbarButtonColor?.let { colorTint ->
-                for (toolbar in toolbars) {
-                    for (i in 0 until toolbar.childCount) {
-                        val child = toolbar.getChildAt(i)
-                        if (child is Button) {
-                            child.setTextColor(colorTint)
-                            if (child is MaterialButton) {
-                                child.iconTint = colorTint
-                            }
-                        } else if (child is TextView) {
-                            child.setTextColor(colorTint)
+        )
+        val toolbarBackground = a.getColorStateList(0)
+        val toolbarButtonColor = a.getColorStateList(1)
+        a.recycle()
+        val toolbars = arrayOf(mTopReaderToolbarView, mBottomReaderToolbarView)
+        toolbarBackground?.let {
+            for (toolbar in toolbars)
+                toolbar.backgroundTintList = it
+        }
+        toolbarButtonColor?.let { colorTint ->
+            for (toolbar in toolbars) {
+                for (i in 0 until toolbar.childCount) {
+                    val child = toolbar.getChildAt(i)
+                    if (child is Button) {
+                        child.setTextColor(colorTint)
+                        if (child is MaterialButton) {
+                            child.iconTint = colorTint
                         }
+                    } else if (child is TextView) {
+                        child.setTextColor(colorTint)
                     }
                 }
             }
-        } else {
-            /*
-            // < API21
-            // Reload toolbar view from resources
-            val toolbarView =
-                layoutInflater.inflate(R.layout.reader_toolbar, mReaderViewGroup, false)
-            mReaderToolbar = ReaderToolbar(
-                toolbarView = toolbarView,
-                backButton = toolbarView.findViewById(R.id.toolBack),
-                contentButton = toolbarView.findViewById(R.id.toolContents),
-                chapterView = toolbarView.findViewById(R.id.toolChapter),
-                styleButton = toolbarView.findViewById(R.id.toolStyle),
-                overflowButton = toolbarView.findViewById(R.id.overflow)
-            )
-            mReaderToolbar?.overflowButton?.setOnClickListener { onOpenOverflowReaderMenu() }
-            mReaderView?.readerToolbar = mReaderToolbar
-            // Apply toolbar appearance
-            val toolbarLocation = if (mFullscreen) PropNames.App.TOOLBAR_LOCATION_NONE
-            else Utils.parseInt(
-                settings.getProperty(
-                    PropNames.App.TOOLBAR_LOCATION,
-                    "${PropNames.App.TOOLBAR_LOCATION_TOP}"
-                ),
-                PropNames.App.TOOLBAR_LOCATION_TOP,
-                PropNames.App.TOOLBAR_LOCATION_NONE,
-                PropNames.App.TOOLBAR_LOCATION_BOTTOM
-            )
-            setToolbarLocationImpl(toolbarLocation)
-             */
         }
     }
 
@@ -1469,8 +1430,7 @@ class ReaderActivity : AppCompatActivity() {
                 mBottomReaderToolbarView.visibility = View.VISIBLE
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH)
-            mReaderViewGroup.requestApplyInsets()
+        mReaderViewGroup.requestApplyInsets()
     }
 
     private fun setFullscreenImpl(fullscreen: Boolean) {
@@ -1479,48 +1439,14 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun applyWindowInsets() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-            val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
-            val types = WindowInsetsCompat.Type.systemBars()
-            if (mFullscreen)
-                ctrl.hide(types)
-            else
-                ctrl.show(types)
-            ctrl.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        } else {
-            // WindowCompat is not suitable here (API19)
-            applyWindowInsetsAPILessThan20()
-        }
-    }
-
-    @Suppress("deprecation")
-    private fun applyWindowInsetsAPILessThan20() {
-        val fsFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            // Flag View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY added in API 19 (KitKat)
-            // without this flag  SYSTEM_UI_FLAG_HIDE_NAVIGATION will be force cleared by the system on any user interaction,
-            // and SYSTEM_UI_FLAG_FULLSCREEN will be force-cleared by the system if the user swipes from the top of the screen.
-            // So use this flags only on API >= 19
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        } else {
-            View.SYSTEM_UI_FLAG_LOW_PROFILE
-        }
-        val wnd = window ?: return
-        if (mFullscreen) {
-            wnd.setFlags(
-                WindowManager.LayoutParams.FLAG_FULLSCREEN,
-                WindowManager.LayoutParams.FLAG_FULLSCREEN
-            )
-            wnd.decorView.systemUiVisibility = wnd.decorView.systemUiVisibility or fsFlags
-        } else {
-            wnd.setFlags(0, WindowManager.LayoutParams.FLAG_FULLSCREEN)
-            wnd.decorView.systemUiVisibility = wnd.decorView.systemUiVisibility and fsFlags.inv()
-        }
+        val ctrl = WindowCompat.getInsetsController(window, mReaderViewGroup)
+        val types = WindowInsetsCompat.Type.systemBars()
+        if (mFullscreen)
+            ctrl.hide(types)
+        else
+            ctrl.show(types)
+        ctrl.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
     private fun setScreenOrientation(orientation: SettingsManager.ScreenOrientation) {
@@ -1676,33 +1602,24 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun openFileSelectorImpl() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            mODTOpenFileSelectorResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                // add all supported mime types
-                val list = ArrayList<String>()
-                for (format in DocumentFormat.entries) {
-                    list.addAll(format.mimeFormats)
-                }
-                // Books inside zip-archives
-                list.add("application/zip")
-                // Android open document activity does not support all required mime types
-                list.add("application/octet-stream")
-                // Mime type replacement for ".chm"
-                list.add("chemical/x-chemdraw")
-                // Mime type replacement for ".pdb"
-                list.add("chemical/x-pdb")
-                putExtra(Intent.EXTRA_MIME_TYPES, list.toTypedArray())
-                type = "*/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            })
-        } else {
-            // TODO: implement something better than this for API<19
-            startActivity(Intent(applicationContext, LibraryActivity::class.java).apply {
-                setPackage(packageName)
-                putExtra("parent", ReaderActivity::class.qualifiedName)
-                putExtra("pageNo", 1)
-            })
-        }
+        mODTOpenFileSelectorResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            // add all supported mime types
+            val list = ArrayList<String>()
+            for (format in DocumentFormat.entries) {
+                list.addAll(format.mimeFormats)
+            }
+            // Books inside zip-archives
+            list.add("application/zip")
+            // Android open document activity does not support all required mime types
+            list.add("application/octet-stream")
+            // Mime type replacement for ".chm"
+            list.add("chemical/x-chemdraw")
+            // Mime type replacement for ".pdb"
+            list.add("chemical/x-pdb")
+            putExtra(Intent.EXTRA_MIME_TYPES, list.toTypedArray())
+            type = "*/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+        })
     }
 
     private fun openExternalDictionaryImpl(text: String) {
@@ -1905,10 +1822,6 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     private fun onPrepareOverflowReaderMenu(menu: Menu) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            val toggleFullscreen = menu.findItem(R.id.toggle_fullscreen)
-            toggleFullscreen.isVisible = true
-        }
     }
 
     private fun onOverflowReaderMenuItemSelected(item: MenuItem): Boolean {

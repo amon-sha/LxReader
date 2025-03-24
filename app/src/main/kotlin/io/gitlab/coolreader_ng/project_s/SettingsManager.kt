@@ -23,11 +23,11 @@
 
 package io.gitlab.coolreader_ng.project_s
 
-import android.annotation.TargetApi
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.KeyEvent
+import androidx.annotation.RequiresApi
 import java.util.Locale
 
 
@@ -81,10 +81,7 @@ class SettingsManager(var context: Context) {
             get() {
                 if (code == SYSTEM.code) {
                     val locale = Locale.getDefault()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                        return locale.toLanguageTag()
-                    else
-                        return locale.language
+                    return locale.toLanguageTag()
                 } else {
                     return code
                 }
@@ -153,7 +150,7 @@ class SettingsManager(var context: Context) {
     }
 
     enum class Theme(val themeId: Int, val nameResId: Int) {
-        @TargetApi(Build.VERSION_CODES.Q)
+        @RequiresApi(Build.VERSION_CODES.Q)
         DAYNIGHT(R.style.AppTheme_DayNight, R.string.options_app_ui_theme_day_night),
         WHITE(R.style.AppTheme_White, R.string.options_app_ui_theme_white),
         BLACK(R.style.AppTheme_Black, R.string.options_app_ui_theme_black),
@@ -184,7 +181,6 @@ class SettingsManager(var context: Context) {
         SENSOR(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR, R.string.by_sensor),
 
         // "fullUser", ActivityInfo.SCREEN_ORIENTATION_FULL_USER, default
-        @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
         SYSTEM_SENSOR(ActivityInfo.SCREEN_ORIENTATION_FULL_USER, R.string.by_system);
 
         companion object {
@@ -362,11 +358,7 @@ class SettingsManager(var context: Context) {
             PropNames.App.LOCALE to Lang.SYSTEM.name,
             PropNames.App.FULLSCREEN to "0",
             PropNames.App.TOOLBAR_LOCATION to "${PropNames.App.TOOLBAR_LOCATION_TOP}",
-            PropNames.App.SCREEN_ORIENTATION to
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2)
-                        "${ScreenOrientation.SYSTEM_SENSOR.ordinal}"
-                    else
-                        "${ScreenOrientation.SENSOR.ordinal}",
+            PropNames.App.SCREEN_ORIENTATION to "${ScreenOrientation.SYSTEM_SENSOR.ordinal}",
             PropNames.Engine.PROP_LANDSCAPE_PAGES to "2",
             PropNames.Engine.PROP_FALLBACK_FONT_FACES to "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; Noto Sans Arabic UI; Noto Sans Devanagari UI; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS",
             PropNames.Engine.PROP_PAGE_VIEW_MODE to "1",
@@ -567,19 +559,11 @@ class SettingsManager(var context: Context) {
 
         val SUPPORTED_LANGUAGES = arrayOf(Lang.SYSTEM, Lang.RU, Lang.EN)
 
-        val SUPPORTED_ORIENTATIONS =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2)
-                arrayOf(
-                    ScreenOrientation.PORTRAIT, ScreenOrientation.LANDSCAPE,
-                    ScreenOrientation.PORTRAIT_REVERSE, ScreenOrientation.LANDSCAPE_REVERSE,
-                    ScreenOrientation.SENSOR, ScreenOrientation.SYSTEM_SENSOR
-                )
-            else
-                arrayOf(
-                    ScreenOrientation.PORTRAIT, ScreenOrientation.LANDSCAPE,
-                    ScreenOrientation.PORTRAIT_REVERSE, ScreenOrientation.LANDSCAPE_REVERSE,
-                    ScreenOrientation.SENSOR
-                )
+        val SUPPORTED_ORIENTATIONS = arrayOf(
+            ScreenOrientation.PORTRAIT, ScreenOrientation.LANDSCAPE,
+            ScreenOrientation.PORTRAIT_REVERSE, ScreenOrientation.LANDSCAPE_REVERSE,
+            ScreenOrientation.SENSOR, ScreenOrientation.SYSTEM_SENSOR
+        )
 
         var activeLang = Lang.SYSTEM
     }

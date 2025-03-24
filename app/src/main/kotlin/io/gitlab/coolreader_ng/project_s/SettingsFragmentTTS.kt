@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,17 +20,13 @@ package io.gitlab.coolreader_ng.project_s
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.Keep
-import androidx.annotation.RequiresApi
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -39,7 +35,6 @@ import io.gitlab.coolreader_ng.project_s.tts.OnTTSCreatedListener
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlBinder
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlService
 import io.gitlab.coolreader_ng.project_s.tts.TTSControlServiceAccessor
-import java.io.File
 import java.util.Locale
 
 @Keep
@@ -133,8 +128,6 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         val autoSetLang = autoSetLangPref?.isChecked ?: true
         mLanguagePref?.isEnabled = !autoSetLang
         mVoicePref?.isEnabled = !autoSetLang
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP)
-            mVoicePref?.isVisible = false
 
         // We must call TTSControlService.initTTS() to obtain TTS properties
         val ttsEngine = mProperties.getProperty(PropNames.App.TTS_ENGINE)
@@ -222,20 +215,20 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         }
 
         mLanguagePref?.setOnPreferenceChangeListener { _, newValue ->
-            mSelectedLocale = Utils.langTagToLocale(newValue.toString())
+            mSelectedLocale = Locale.forLanguageTag(newValue.toString())
             updateLanguageSummary(newValue.toString())
             // Using the selected TTS language, obtains a list of available voices
             mTTSControlServiceAccessor.runWithService(
                 object : TTSControlServiceAccessor.Callback {
                     override fun run(ttsbinder: TTSControlBinder) {
                         ttsbinder.pause(null)
-                        ttsbinder.setLanguage(newValue.toString(),
+                        ttsbinder.setLanguage(
+                            newValue.toString(),
                             object : TTSControlService.BooleanResultCallback {
                                 override fun onResult(result: Boolean) {
                                     if (result) {
                                         mSelectedLocale?.let {
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                                                obtainAvailableVoices(it, ttsbinder)
+                                            obtainAvailableVoices(it, ttsbinder)
                                         } ?: run {
                                             BackgroundThread.postGUI {
                                                 mVoicePref?.entries = emptyArray
@@ -262,26 +255,25 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         }
 
         mVoicePref?.setOnPreferenceChangeListener { _, newValue ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                updateVoiceSummary(newValue.toString())
-                mTTSControlServiceAccessor.runWithService(
-                    object : TTSControlServiceAccessor.Callback {
-                        override fun run(ttsbinder: TTSControlBinder) {
-                            ttsbinder.pause(null)
-                            val voiceName = newValue.toString()
-                            ttsbinder.setVoice(voiceName,
-                                object : TTSControlService.BooleanResultCallback {
-                                    override fun onResult(result: Boolean) {
-                                        if (result)
-                                            log.debug("Voice $voiceName is set")
-                                        else
-                                            log.error("Failed to set voice ${voiceName}!")
-                                    }
-                                })
-                        }
+            updateVoiceSummary(newValue.toString())
+            mTTSControlServiceAccessor.runWithService(
+                object : TTSControlServiceAccessor.Callback {
+                    override fun run(ttsbinder: TTSControlBinder) {
+                        ttsbinder.pause(null)
+                        val voiceName = newValue.toString()
+                        ttsbinder.setVoice(
+                            voiceName,
+                            object : TTSControlService.BooleanResultCallback {
+                                override fun onResult(result: Boolean) {
+                                    if (result)
+                                        log.debug("Voice $voiceName is set")
+                                    else
+                                        log.error("Failed to set voice ${voiceName}!")
+                                }
+                            })
                     }
-                )
-            }
+                }
+            )
             return@setOnPreferenceChangeListener true
         }
 
@@ -309,60 +301,12 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         }
 
         mImportDictPref?.setOnPreferenceClickListener {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                mODTImportDictLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    val mimeTypes = arrayOf("text/plain")
-                    putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
-                    type = "*/*"
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                })
-            } else {
-                val dialog = MessageDialog(R.string.data_input)
-                    .setInputTextMode(R.string.please_enter_the_path_to_the_dictionary_file)
-                val sdCardPath = Environment.getExternalStorageDirectory().path
-                dialog.setInputHelperText(R.string.full_path_to_the_dictionary_file)
-                    .setInputPlaceholder("${sdCardPath}/")
-                dialog.setButton(MessageDialog.StandardButtons.Cancel)
-                dialog.setButton(MessageDialog.StandardButtons.Ok) {
-                    val dictFilePath = dialog.inputText
-                    if (!dictFilePath.isNullOrEmpty()) {
-                        log.debug("Selected dictionary path: $dictFilePath")
-                        val fileUri = Uri.fromFile(File(dictFilePath))
-                        mTTSControlServiceAccessor.runWithService(object :
-                            TTSControlServiceAccessor.Callback {
-                            override fun run(ttsbinder: TTSControlBinder) {
-                                ttsbinder.importDictionary(
-                                    fileUri,
-                                    object : TTSControlService.BooleanResultCallback {
-                                        override fun onResult(result: Boolean) {
-                                            ttsbinder.retrieveDictionarySize(object :
-                                                TTSControlService.IntResultCallback {
-                                                override fun onResult(result: Int) {
-                                                    BackgroundThread.postGUI {
-                                                        updateDictionarySummary(result)
-                                                    }
-                                                }
-                                            })
-                                            BackgroundThread.postGUI {
-                                                val message = if (result)
-                                                    requireContext().getString(R.string.the_file_was_imported_successfully)
-                                                else
-                                                    requireContext().getString(R.string.failed_to_import_file_)
-                                                val toast = Toast.makeText(
-                                                    requireContext(),
-                                                    message,
-                                                    Toast.LENGTH_LONG
-                                                )
-                                                toast.show()
-                                            }
-                                        }
-                                    })
-                            }
-                        })
-                    }
-                }
-                dialog.showDialog(requireContext())
-            }
+            mODTImportDictLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                val mimeTypes = arrayOf("text/plain")
+                putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            })
             true
         }
     }
@@ -420,7 +364,7 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                 list?.let {
                     val titles = Array(it.size) { i -> it[i].displayName }
                     val locales = Array(it.size) { i -> it[i] }
-                    val values = Array(it.size) { i -> Utils.localeToLangTag(it[i]) }
+                    val values = Array(it.size) { i -> it[i].toLanguageTag() }
                     synchronized(locker) {
                         mTTSLanguages.clear()
                         for ((i, value) in locales.withIndex()) {
@@ -434,11 +378,10 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
                         var locale: Locale? = null
                         val ttsLangTag = mLanguagePref?.value
                         if (null != ttsLangTag) {
-                            locale = Utils.langTagToLocale(ttsLangTag)
+                            locale = Locale.forLanguageTag(ttsLangTag)
                         }
                         if (null != locale) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                                obtainAvailableVoices(locale, binder)
+                            obtainAvailableVoices(locale, binder)
                         } else {
                             mVoicePref?.entries = emptyArray
                             mVoicePref?.entryValues = emptyArray
@@ -463,7 +406,6 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         })
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private fun obtainAvailableVoices(locale: Locale, binder: TTSControlBinder) {
         binder.retrieveAvailableVoices(
             locale,
@@ -511,7 +453,7 @@ class SettingsFragmentTTS : PreferenceFragmentCompat(),
         var title: String? = null
         val ttsLangTag = newValue ?: mLanguagePref?.value
         if (null != ttsLangTag) {
-            val locale = Utils.langTagToLocale(ttsLangTag)
+            val locale = Locale.forLanguageTag(ttsLangTag)
             synchronized(locker) {
                 title = mTTSLanguages[locale]
             }

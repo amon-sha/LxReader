@@ -50,7 +50,6 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.annotation.ColorInt
-import androidx.annotation.RequiresApi
 import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.minus
@@ -93,7 +92,6 @@ class ReaderView : SurfaceView, Recyclable {
         setup()
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int) :
             super(context, attrs, defStyleAttr, defStyleRes) {
         setup()
@@ -154,6 +152,7 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mAnimationAllowed || mForceUseAnimation
     val pageInsets: Insets
         get() = mPageInsets
+
     @ColorInt
     var surrogateStatusBarColor = Color.TRANSPARENT
     internal val lvDocViewWrapper: LVDocViewWrapper
@@ -4663,31 +4662,27 @@ class ReaderView : SurfaceView, Recyclable {
             }
         } else {
             val selectVoiceLambda =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    {
-                        if (mTTSVoice.isNotEmpty() && mTTSVoice != mTTSCurrentVoiceName) {
-                            mTTSControlServiceAccessor?.runWithService(
-                                object : TTSControlServiceAccessor.Callback {
-                                    override fun run(ttsbinder: TTSControlBinder) {
-                                        ttsbinder.setVoice(
-                                            mTTSVoice,
-                                            object : TTSControlService.BooleanResultCallback {
-                                                override fun onResult(result: Boolean) {
-                                                    mTTSCurrentVoiceName = mTTSVoice
-                                                    if (result) {
-                                                        log.debug("Set voice \"$mTTSVoice\" successful")
-                                                    } else {
-                                                        log.error("Failed to set voice \"$mTTSVoice\"!")
-                                                    }
+                {
+                    if (mTTSVoice.isNotEmpty() && mTTSVoice != mTTSCurrentVoiceName) {
+                        mTTSControlServiceAccessor?.runWithService(
+                            object : TTSControlServiceAccessor.Callback {
+                                override fun run(ttsbinder: TTSControlBinder) {
+                                    ttsbinder.setVoice(
+                                        mTTSVoice,
+                                        object : TTSControlService.BooleanResultCallback {
+                                            override fun onResult(result: Boolean) {
+                                                mTTSCurrentVoiceName = mTTSVoice
+                                                if (result) {
+                                                    log.debug("Set voice \"$mTTSVoice\" successful")
+                                                } else {
+                                                    log.error("Failed to set voice \"$mTTSVoice\"!")
                                                 }
-                                            })
-                                    }
+                                            }
+                                        })
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
-                } else {
-                    {}
                 }
             if (mTTSForceLang.isNotEmpty() && mTTSForceLang != mTTSCurrentLanguage) {
                 mTTSControlServiceAccessor?.runWithService(

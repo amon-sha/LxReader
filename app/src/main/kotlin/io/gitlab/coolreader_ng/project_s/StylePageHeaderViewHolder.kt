@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -185,13 +185,9 @@ class StylePageHeaderViewHolder(itemView: View, props: SRProperties) :
         }
 
         // Font size
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed (when slider is using on PopupWindow)
-            // TODO: Test on other API, new material design library (possible fixed)
-            mFontSizeSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mFontSizeSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_font_size_str_pt, mNumberFormat.format(value))
-            }
+        mFontSizeSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mFontSizeSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_font_size_str_pt, mNumberFormat.format(value))
         }
         mFontSizeSlider.valueFrom = MIN_STATUS_FONT_SIZE_PT
         mFontSizeSlider.valueTo = MAX_STATUS_FONT_SIZE_PT

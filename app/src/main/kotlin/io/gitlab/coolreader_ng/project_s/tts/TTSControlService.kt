@@ -63,7 +63,6 @@ import android.speech.tts.TextToSpeech.EngineInfo
 import android.speech.tts.TextToSpeech.OnInitListener
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
-import androidx.annotation.RequiresApi
 import io.gitlab.coolreader_ng.project_s.AbstractService
 import io.gitlab.coolreader_ng.project_s.AbstractTask
 import io.gitlab.coolreader_ng.project_s.BookCoverManager
@@ -169,17 +168,10 @@ class TTSControlService : AbstractService("tts") {
             if (null != action) {
                 when (action) {
                     TTS_CONTROL_ACTION_PLAY_PAUSE -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            if (State.PLAYING == mState)
-                                mMediaSessionCallback?.onPause()
-                            else
-                                mMediaSessionCallback?.onPlay()
-                        } else {
-                            if (State.PLAYING == mState)
-                                pauseWrapper_api_less_than_21()
-                            else
-                                playWrapper_api_less_than_21()
-                        }
+                        if (State.PLAYING == mState)
+                            mMediaSessionCallback?.onPause()
+                        else
+                            mMediaSessionCallback?.onPlay()
                     }
 
                     TTS_CONTROL_ACTION_SKIP_NEXT -> {
@@ -203,10 +195,7 @@ class TTSControlService : AbstractService("tts") {
                     }
 
                     TTS_CONTROL_ACTION_STOP -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                            mMediaSessionCallback?.onStop()
-                        else
-                            stopWrapper_api_less_than_21()
+                        mMediaSessionCallback?.onStop()
                         mStatusListener?.onStopRequested(mBinder)
                     }
                 }
@@ -219,10 +208,7 @@ class TTSControlService : AbstractService("tts") {
             // See https://developer.android.com/reference/android/media/AudioManager#ACTION_AUDIO_BECOMING_NOISY
             log.debug("audio is about to become 'noisy' due to a change in audio outputs")
             if (AudioManager.ACTION_AUDIO_BECOMING_NOISY == intent.action) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                    mMediaSessionCallback?.onPause()
-                else
-                    pauseWrapper_api_less_than_21()
+                mMediaSessionCallback?.onPause()
             }
         }
     }
@@ -235,10 +221,7 @@ class TTSControlService : AbstractService("tts") {
                 if (mPlaybackDelayed || mResumeOnFocusGain) {
                     mPlaybackDelayed = false
                     mResumeOnFocusGain = false
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                        mMediaSessionCallback?.onPlay()
-                    else
-                        playWrapper_api_less_than_21()
+                    mMediaSessionCallback?.onPlay()
                     mStatusListener?.onAudioFocusRestored()
                 }
             }
@@ -249,12 +232,7 @@ class TTSControlService : AbstractService("tts") {
                 mResumeOnFocusGain = false
                 mPlaybackDelayed = false
                 if (State.PLAYING == mState) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        mMediaSessionCallback?.onPause()
-                    } else {
-                        // Fallback for API<21, direct control
-                        pauseWrapper_api_less_than_21()
-                    }
+                    mMediaSessionCallback?.onPause()
                     mStatusListener?.onAudioFocusLost()
                 }
             }
@@ -267,10 +245,7 @@ class TTSControlService : AbstractService("tts") {
                 mResumeOnFocusGain = false
                 mPlaybackDelayed = false
                 if (State.PLAYING == mState) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                        mMediaSessionCallback?.onPause()
-                    else
-                        pauseWrapper_api_less_than_21()
+                    mMediaSessionCallback?.onPause()
                     mResumeOnFocusGain = true
                 }
             }
@@ -376,258 +351,256 @@ class TTSControlService : AbstractService("tts") {
         mState = State.STOPPED
         mNotificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         mAudioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val aaBuilder = AudioAttributes.Builder().apply {
-                    setUsage(AudioAttributes.USAGE_MEDIA)
-                    setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                }
-                val afrBuilder = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).apply {
-                    setAudioAttributes(aaBuilder.build())
-                    setAcceptsDelayedFocusGain(false)
-                    setWillPauseWhenDucked(true)
-                    setOnAudioFocusChangeListener(mAudioFocusChangeListener)
-                }
-                mAudioFocusRequest = afrBuilder.build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val aaBuilder = AudioAttributes.Builder().apply {
+                setUsage(AudioAttributes.USAGE_MEDIA)
+                setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             }
-            mMediaSessionCallback = object : MediaSession.Callback() {
+            val afrBuilder = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).apply {
+                setAudioAttributes(aaBuilder.build())
+                setAcceptsDelayedFocusGain(false)
+                setWillPauseWhenDucked(true)
+                setOnAudioFocusChangeListener(mAudioFocusChangeListener)
+            }
+            mAudioFocusRequest = afrBuilder.build()
+        }
+        mMediaSessionCallback = object : MediaSession.Callback() {
 
-                /*
-                override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
-                    log.verbose("onMediaButtonEvent: $mediaButtonIntent")
-                    val extras = mediaButtonIntent.extras
-                    if (null != extras) {
-                        val event =
-                            mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
-                        log.error("onMediaButtonEvent: event=$event")
-                    }
-                    return super.onMediaButtonEvent(mediaButtonIntent)
+            /*
+            override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                log.verbose("onMediaButtonEvent: $mediaButtonIntent")
+                val extras = mediaButtonIntent.extras
+                if (null != extras) {
+                    val event =
+                        mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    log.error("onMediaButtonEvent: event=$event")
                 }
-                 */
+                return super.onMediaButtonEvent(mediaButtonIntent)
+            }
+             */
 
-                override fun onPlay() {
-                    mCurrentUtterance?.let { utterance ->
-                        // check or request audio focus
-                        if (!mPlaybackNowAuthorized)
-                            requestAudioFocusWrapper()
-                        if (!mPlaybackNowAuthorized) {
-                            log.error("Can't say anything, audio focus is locked by other app.")
-                            return
-                        }
-                        if (mPlaybackStartTime >= 0)
-                            mPlaybackTime = Utils.uptimeElapsed(mPlaybackStartTime)
-                        if (mUseStopTimeout) {
-                            if (mPlaybackTime >= mStopTimeoutValue) {
-                                log.debug("Maximum reading time exceeded: playback time - ${mPlaybackTime / 1000}s, timeout = ${mStopTimeoutValue / 1000}s")
-                                mMediaSessionCallback?.onPause()
-                                return
-                            }
-                        }
-                        if (mUseImmobilityTimeout) {
-                            synchronized(mLocker) {
-                                if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
-                                    if (!isVolumeFadingStarted()) {
-                                        log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
-                                        startVolumeFadingAndPause()
-                                    }
-                                }
-                            }
-                        }
-                        // start to speech
-                        if (say_impl(utterance)) {
-                            if (mPlaybackStartTime < 0)
-                                mPlaybackStartTime = Utils.uptime()
-                            // update media session
-                            var builder = MediaMetadata.Builder()
-                            if (!mAuthors.isNullOrEmpty()) {
-                                builder =
-                                    builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
-                                builder =
-                                    builder.putString(MediaMetadata.METADATA_KEY_ARTIST, mAuthors)
-                            }
-                            if (!mTitle.isNullOrEmpty())
-                                builder =
-                                    builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
-                            if (null != mCoverBitmap) {
-                                builder = builder.putBitmap(
-                                    MediaMetadata.METADATA_KEY_ALBUM_ART,
-                                    mCoverBitmap
-                                )
-                                builder =
-                                    builder.putBitmap(MediaMetadata.METADATA_KEY_ART, mCoverBitmap)
-                            }
-                            // set the value of METADATA_KEY_DURATION to -1,
-                            //  since we do not know the real duration of the sound
-                            builder = builder.putLong(MediaMetadata.METADATA_KEY_DURATION, -1)
-                            mMediaSession?.setMetadata(builder.build())
-                            mMediaSession?.isActive = true
-                            mMediaSession?.setPlaybackState(
-                                mPlaybackStateBuilder?.setState(
-                                    PlaybackState.STATE_PLAYING,
-                                    PlaybackState.PLAYBACK_POSITION_UNKNOWN, mSpeechRate
-                                )?.build()
-                            )
-                            registerReceiver(
-                                mBecomingNoisyReceiver,
-                                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                            )
-                            synchronized(mLocker) {
-                                mState = State.PLAYING
-                                if (mState != mPrevState) {
-                                    mStatusListener?.onStateChanged(mState)
-                                    mPrevState = mState
-                                }
-                            }
-                            // update notification
-                            val notification = buildNotification(utterance)
-                            if (null != notification) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                                    startForeground(
-                                        NOTIFICATION_ID,
-                                        notification,
-                                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                                    )
-                                else
-                                    startForeground(NOTIFICATION_ID, notification)
-                            } else {
-                                log.error("Failed to build notification!")
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                // Workaround for API26+ bug:
-                                // https://stackoverflow.com/questions/45960265/android-o-oreo-8-and-higher-media-buttons-issue
-                                // https://issuetracker.google.com/issues/65344811
-                                synchronized(mLocker) {
-                                    if (null == mMediaPlayer) {
-                                        mMediaPlayer = MediaPlayer.create(
-                                            this@TTSControlService,
-                                            R.raw.silence_10_0
-                                        ).also {
-                                            it.setOnCompletionListener {
-                                                synchronized(mLocker) {
-                                                    it.release()
-                                                    mMediaPlayer = null
-                                                }
-                                            }
-                                            it.start()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } ?: run {
-                        mStatusListener?.onCurrentSentenceRequested(mBinder)
+            override fun onPlay() {
+                mCurrentUtterance?.let { utterance ->
+                    // check or request audio focus
+                    if (!mPlaybackNowAuthorized)
+                        requestAudioFocusWrapper()
+                    if (!mPlaybackNowAuthorized) {
+                        log.error("Can't say anything, audio focus is locked by other app.")
                         return
                     }
-                }
-
-                override fun onPause() {
-                    stopUtterance_impl(null)
-                    synchronized(mLocker) {
-                        mState = State.PAUSED
-                        if (mState != mPrevState) {
-                            mStatusListener?.onStateChanged(mState)
-                            mPrevState = mState
+                    if (mPlaybackStartTime >= 0)
+                        mPlaybackTime = Utils.uptimeElapsed(mPlaybackStartTime)
+                    if (mUseStopTimeout) {
+                        if (mPlaybackTime >= mStopTimeoutValue) {
+                            log.debug("Maximum reading time exceeded: playback time - ${mPlaybackTime / 1000}s, timeout = ${mStopTimeoutValue / 1000}s")
+                            mMediaSessionCallback?.onPause()
+                            return
                         }
                     }
-                    mMediaSession?.setPlaybackState(
-                        mPlaybackStateBuilder?.setState(
-                            PlaybackState.STATE_PAUSED,
-                            PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f
-                        )?.build()
-                    )
-                    val notification = buildNotification(null)
-                    if (null != notification) {
-                        mNotificationManager?.notify(NOTIFICATION_ID, notification)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-                            stopForeground(STOP_FOREGROUND_DETACH)
-                        else
-                            stopForeground(false)
-                    } else {
-                        log.error("Failed to build notification!")
-                    }
-                    try {
-                        unregisterReceiver(mBecomingNoisyReceiver)
-                    } catch (ignored: Exception) {
-                    }
-                    mPlaybackStartTime = -1
-                    mPlaybackTime = 0
-                    mImmobilityStartTime = -1
-                    mImmobilityPlaybackTime = 0
-                }
-
-                override fun onStop() {
-                    stopUtterance_impl(null)
-                    synchronized(mLocker) {
-                        mState = State.STOPPED
-                        if (mState != mPrevState) {
-                            mStatusListener?.onStateChanged(mState)
-                            mPrevState = mState
+                    if (mUseImmobilityTimeout) {
+                        synchronized(mLocker) {
+                            if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
+                                if (!isVolumeFadingStarted()) {
+                                    log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
+                                    startVolumeFadingAndPause()
+                                }
+                            }
                         }
                     }
-                    mMediaSession?.setPlaybackState(
-                        mPlaybackStateBuilder?.setState(
-                            PlaybackState.STATE_STOPPED,
-                            PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f
-                        )?.build()
-                    )
-                    mNotificationManager?.cancel(NOTIFICATION_ID)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-                        stopForeground(STOP_FOREGROUND_REMOVE)
-                    else
-                        stopForeground(true)
-                    abandonAudioFocusRequestWrapper()
-                    mMediaSession?.isActive = false
-                    try {
-                        unregisterReceiver(mBecomingNoisyReceiver)
-                    } catch (ignored: Exception) {
+                    // start to speech
+                    if (say_impl(utterance)) {
+                        if (mPlaybackStartTime < 0)
+                            mPlaybackStartTime = Utils.uptime()
+                        // update media session
+                        var builder = MediaMetadata.Builder()
+                        if (!mAuthors.isNullOrEmpty()) {
+                            builder =
+                                builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
+                            builder =
+                                builder.putString(MediaMetadata.METADATA_KEY_ARTIST, mAuthors)
+                        }
+                        if (!mTitle.isNullOrEmpty())
+                            builder =
+                                builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
+                        if (null != mCoverBitmap) {
+                            builder = builder.putBitmap(
+                                MediaMetadata.METADATA_KEY_ALBUM_ART,
+                                mCoverBitmap
+                            )
+                            builder =
+                                builder.putBitmap(MediaMetadata.METADATA_KEY_ART, mCoverBitmap)
+                        }
+                        // set the value of METADATA_KEY_DURATION to -1,
+                        //  since we do not know the real duration of the sound
+                        builder = builder.putLong(MediaMetadata.METADATA_KEY_DURATION, -1)
+                        mMediaSession?.setMetadata(builder.build())
+                        mMediaSession?.isActive = true
+                        mMediaSession?.setPlaybackState(
+                            mPlaybackStateBuilder?.setState(
+                                PlaybackState.STATE_PLAYING,
+                                PlaybackState.PLAYBACK_POSITION_UNKNOWN, mSpeechRate
+                            )?.build()
+                        )
+                        registerReceiver(
+                            mBecomingNoisyReceiver,
+                            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                        )
+                        synchronized(mLocker) {
+                            mState = State.PLAYING
+                            if (mState != mPrevState) {
+                                mStatusListener?.onStateChanged(mState)
+                                mPrevState = mState
+                            }
+                        }
+                        // update notification
+                        val notification = buildNotification(utterance)
+                        if (null != notification) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                                startForeground(
+                                    NOTIFICATION_ID,
+                                    notification,
+                                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                                )
+                            else
+                                startForeground(NOTIFICATION_ID, notification)
+                        } else {
+                            log.error("Failed to build notification!")
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            // Workaround for API26+ bug:
+                            // https://stackoverflow.com/questions/45960265/android-o-oreo-8-and-higher-media-buttons-issue
+                            // https://issuetracker.google.com/issues/65344811
+                            synchronized(mLocker) {
+                                if (null == mMediaPlayer) {
+                                    mMediaPlayer = MediaPlayer.create(
+                                        this@TTSControlService,
+                                        R.raw.silence_10_0
+                                    ).also {
+                                        it.setOnCompletionListener {
+                                            synchronized(mLocker) {
+                                                it.release()
+                                                mMediaPlayer = null
+                                            }
+                                        }
+                                        it.start()
+                                    }
+                                }
+                            }
+                        }
                     }
-                    mPlaybackStartTime = -1
-                    mPlaybackTime = 0
-                    mImmobilityStartTime = -1
-                    mImmobilityPlaybackTime = 0
-                }
-
-                override fun onSkipToNext() {
-                    sendBroadcast(Intent(TTS_CONTROL_ACTION_SKIP_NEXT))
-                }
-
-                override fun onSkipToPrevious() {
-                    sendBroadcast(Intent(TTS_CONTROL_ACTION_SKIP_PREV))
+                } ?: run {
+                    mStatusListener?.onCurrentSentenceRequested(mBinder)
+                    return
                 }
             }
-            mPlaybackStateBuilder = PlaybackState.Builder()
-                .setActions(
-                    PlaybackState.ACTION_PLAY
-                            or PlaybackState.ACTION_STOP
-                            or PlaybackState.ACTION_PAUSE
-                            or PlaybackState.ACTION_PLAY_PAUSE
-                            or PlaybackState.ACTION_SKIP_TO_NEXT
-                            or PlaybackState.ACTION_SKIP_TO_PREVIOUS
-                )
-            mMediaSession = MediaSession(this, "LxReader TTS").apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    setFlags(0)
-                } else {
-                    // This constant was deprecated in API level 26.
-                    // https://developer.android.com/reference/android/media/session/MediaSession#FLAG_HANDLES_MEDIA_BUTTONS
-                    // https://developer.android.com/reference/android/media/session/MediaSession#FLAG_HANDLES_TRANSPORT_CONTROLS
-                    setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+
+            override fun onPause() {
+                stopUtterance_impl(null)
+                synchronized(mLocker) {
+                    mState = State.PAUSED
+                    if (mState != mPrevState) {
+                        mStatusListener?.onStateChanged(mState)
+                        mPrevState = mState
+                    }
                 }
-                setCallback(mMediaSessionCallback)
-                setPlaybackState(
+                mMediaSession?.setPlaybackState(
                     mPlaybackStateBuilder?.setState(
                         PlaybackState.STATE_PAUSED,
-                        PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                        0f
+                        PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f
                     )?.build()
                 )
-                setPlaybackToLocal(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .build()
-                )
+                val notification = buildNotification(null)
+                if (null != notification) {
+                    mNotificationManager?.notify(NOTIFICATION_ID, notification)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+                        stopForeground(STOP_FOREGROUND_DETACH)
+                    else
+                        stopForeground(false)
+                } else {
+                    log.error("Failed to build notification!")
+                }
+                try {
+                    unregisterReceiver(mBecomingNoisyReceiver)
+                } catch (ignored: Exception) {
+                }
+                mPlaybackStartTime = -1
+                mPlaybackTime = 0
+                mImmobilityStartTime = -1
+                mImmobilityPlaybackTime = 0
             }
+
+            override fun onStop() {
+                stopUtterance_impl(null)
+                synchronized(mLocker) {
+                    mState = State.STOPPED
+                    if (mState != mPrevState) {
+                        mStatusListener?.onStateChanged(mState)
+                        mPrevState = mState
+                    }
+                }
+                mMediaSession?.setPlaybackState(
+                    mPlaybackStateBuilder?.setState(
+                        PlaybackState.STATE_STOPPED,
+                        PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f
+                    )?.build()
+                )
+                mNotificationManager?.cancel(NOTIFICATION_ID)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                else
+                    stopForeground(true)
+                abandonAudioFocusRequestWrapper()
+                mMediaSession?.isActive = false
+                try {
+                    unregisterReceiver(mBecomingNoisyReceiver)
+                } catch (ignored: Exception) {
+                }
+                mPlaybackStartTime = -1
+                mPlaybackTime = 0
+                mImmobilityStartTime = -1
+                mImmobilityPlaybackTime = 0
+            }
+
+            override fun onSkipToNext() {
+                sendBroadcast(Intent(TTS_CONTROL_ACTION_SKIP_NEXT))
+            }
+
+            override fun onSkipToPrevious() {
+                sendBroadcast(Intent(TTS_CONTROL_ACTION_SKIP_PREV))
+            }
+        }
+        mPlaybackStateBuilder = PlaybackState.Builder()
+            .setActions(
+                PlaybackState.ACTION_PLAY
+                        or PlaybackState.ACTION_STOP
+                        or PlaybackState.ACTION_PAUSE
+                        or PlaybackState.ACTION_PLAY_PAUSE
+                        or PlaybackState.ACTION_SKIP_TO_NEXT
+                        or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+            )
+        mMediaSession = MediaSession(this, "LxReader TTS").apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setFlags(0)
+            } else {
+                // This constant was deprecated in API level 26.
+                // https://developer.android.com/reference/android/media/session/MediaSession#FLAG_HANDLES_MEDIA_BUTTONS
+                // https://developer.android.com/reference/android/media/session/MediaSession#FLAG_HANDLES_TRANSPORT_CONTROLS
+                setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
+            }
+            setCallback(mMediaSessionCallback)
+            setPlaybackState(
+                mPlaybackStateBuilder?.setState(
+                    PlaybackState.STATE_PAUSED,
+                    PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                    0f
+                )?.build()
+            )
+            setPlaybackToLocal(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
         }
         val filter = IntentFilter()
         filter.addAction(TTS_CONTROL_ACTION_PLAY_PAUSE)
@@ -746,10 +719,8 @@ class TTSControlService : AbstractService("tts") {
             disableImmobilityTimeout_impl()
         stopUtterance_impl(null)
         abandonAudioFocusRequestWrapper()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            mMediaSession?.isActive = false
-            mMediaSession?.release()
-        }
+        mMediaSession?.isActive = false
+        mMediaSession?.release()
         mDBServiceAccessor.unbind()
         mNotificationManager?.cancel(NOTIFICATION_ID)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -922,17 +893,15 @@ class TTSControlService : AbstractService("tts") {
                     } else {
                         log.error("Failed to build notification!")
                     }
-                    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP) {
-                        var builder = MediaMetadata.Builder()
-                        if (!mAuthors.isNullOrEmpty())
-                            builder = builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
-                        if (!mTitle.isNullOrEmpty())
-                            builder = builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
-                        mCoverBitmap?.let {
-                            builder = builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
-                        }
-                        mMediaSession?.setMetadata(builder.build())
+                    var builder = MediaMetadata.Builder()
+                    if (!mAuthors.isNullOrEmpty())
+                        builder = builder.putString(MediaMetadata.METADATA_KEY_AUTHOR, mAuthors)
+                    if (!mTitle.isNullOrEmpty())
+                        builder = builder.putString(MediaMetadata.METADATA_KEY_TITLE, mTitle)
+                    mCoverBitmap?.let {
+                        builder = builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
                     }
+                    mMediaSession?.setMetadata(builder.build())
                 }
             })
         }
@@ -951,30 +920,17 @@ class TTSControlService : AbstractService("tts") {
     private fun say_impl(utterance: String?): Boolean {
         mTTS?.let { tts ->
             val ret: Int
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                if (null == mTTSParamsBundle) {
-                    mTTSParamsBundle = Bundle().apply {
-                        putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
-                    }
+            if (null == mTTSParamsBundle) {
+                mTTSParamsBundle = Bundle().apply {
+                    putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
                 }
-                ret = tts.speak(
-                    utterance,
-                    TextToSpeech.QUEUE_ADD,
-                    mTTSParamsBundle,
-                    APP_UTTERANCE_ID
-                )
-            } else {
-                if (null == mTTSParamsMap) {
-                    mTTSParamsMap = HashMap<String, String>().apply {
-                        put(
-                            TextToSpeech.Engine.KEY_PARAM_STREAM,
-                            AudioManager.STREAM_MUSIC.toString()
-                        )
-                        put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, APP_UTTERANCE_ID)
-                    }
-                }
-                ret = tts.speak(utterance, TextToSpeech.QUEUE_ADD, mTTSParamsMap)
             }
+            ret = tts.speak(
+                utterance,
+                TextToSpeech.QUEUE_ADD,
+                mTTSParamsBundle,
+                APP_UTTERANCE_ID
+            )
             return TextToSpeech.SUCCESS == ret
         }
         return false
@@ -994,121 +950,6 @@ class TTSControlService : AbstractService("tts") {
         return false
     }
 
-    private fun playWrapper_api_less_than_21() {
-        mCurrentUtterance?.let { utterance ->
-            if (!mPlaybackNowAuthorized)
-                requestAudioFocusWrapper()
-            if (mPlaybackNowAuthorized) {
-                if (mPlaybackStartTime >= 0)
-                    mPlaybackTime = Utils.uptimeElapsed(mPlaybackStartTime)
-                if (mUseStopTimeout) {
-                    if (mStopTimeoutValue >= mPlaybackTime) {
-                        log.debug("Maximum reading time exceeded: playback time - ${mPlaybackTime / 1000}s, timeout = ${mStopTimeoutValue / 1000}s")
-                        pauseWrapper_api_less_than_21()
-                        return
-                    }
-                }
-                if (mUseImmobilityTimeout) {
-                    synchronized(mLocker) {
-                        if (mImmobilityPlaybackTime >= mImmobilityTimeoutValue) {
-                            if (!isVolumeFadingStarted()) {
-                                log.debug("Maximum immobility time exceeded: playback time - ${mImmobilityPlaybackTime / 1000}s, timeout = ${mImmobilityTimeoutValue / 1000}s")
-                                startVolumeFadingAndPause()
-                            }
-                        }
-                    }
-                }
-                // start to speech
-                if (say_impl(utterance)) {
-                    if (mPlaybackStartTime < 0)
-                        mPlaybackStartTime = Utils.uptime()
-                    synchronized(mLocker) {
-                        mState = State.PLAYING
-                        if (mState != mPrevState) {
-                            mStatusListener?.onStateChanged(mState)
-                            mPrevState = mState
-                        }
-                    }
-                    // update notification
-                    val notification = buildNotification(utterance)
-                    if (null != notification) {
-                        startForeground(NOTIFICATION_ID, notification)
-                    } else {
-                        log.error("Failed to build notification!")
-                    }
-                    registerReceiver(
-                        mBecomingNoisyReceiver,
-                        IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                    )
-                } else {
-                    log.error("tts failed to speak")
-                }
-            } else {
-                log.error("Can't say anything, audio focus is locked by other app.")
-            }
-        } ?: run {
-            mStatusListener?.onCurrentSentenceRequested(mBinder)
-        }
-    }
-
-    private fun pauseWrapper_api_less_than_21() {
-        stopUtterance_impl(null)
-        synchronized(mLocker) {
-            mState = State.PAUSED
-            if (mState != mPrevState) {
-                mStatusListener?.onStateChanged(mState)
-                mPrevState = mState
-            }
-        }
-        // update notification
-        val notification = buildNotification(null)
-        if (null != notification) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-                stopForeground(STOP_FOREGROUND_DETACH)
-            else
-                stopForeground(false)
-            mNotificationManager?.notify(NOTIFICATION_ID, notification)
-        } else {
-            log.error("Failed to build notification!")
-        }
-        try {
-            unregisterReceiver(mBecomingNoisyReceiver)
-        } catch (ignored: Exception) {
-        }
-        mPlaybackStartTime = -1
-        mPlaybackTime = 0
-        mImmobilityStartTime = -1
-        mImmobilityPlaybackTime = 0
-    }
-
-    private fun stopWrapper_api_less_than_21() {
-        stopUtterance_impl(null)
-        synchronized(mLocker) {
-            mState = State.STOPPED
-            if (mState != mPrevState) {
-                mStatusListener?.onStateChanged(mState)
-                mPrevState = mState
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        else
-            stopForeground(true)
-        mNotificationManager?.cancel(NOTIFICATION_ID)
-        abandonAudioFocusRequestWrapper()
-        try {
-            unregisterReceiver(mBecomingNoisyReceiver)
-        } catch (ignored: Exception) {
-        }
-        mTitle = null
-        mCoverBitmap = null
-        mAuthors = null
-        mPlaybackStartTime = -1
-        mPlaybackTime = 0
-        mImmobilityStartTime = -1
-        mImmobilityPlaybackTime = 0
-    }
-
     /**
      * Gets list of available engines.
      * @return list of available engines.
@@ -1125,17 +966,15 @@ class TTSControlService : AbstractService("tts") {
         mTTS?.let { tts ->
             val list = ArrayList<Locale>(0)
             var languages: Set<Locale>? = null
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                try {
-                    languages = tts.availableLanguages
-                    languages?.let {
-                        for (locale in it) {
-                            list.add(locale)
-                        }
+            try {
+                languages = tts.availableLanguages
+                languages?.let {
+                    for (locale in it) {
+                        list.add(locale)
                     }
-                } catch (e: Exception) {
-                    log.error("Failed to get available languages: TextToSpeech.getAvailableLanguages() failed: $e")
                 }
+            } catch (e: Exception) {
+                log.error("Failed to get available languages: TextToSpeech.getAvailableLanguages() failed: $e")
             }
             if (null == languages) {
                 // API < 21 or TextToSpeech.getAvailableLanguages() failed
@@ -1177,7 +1016,6 @@ class TTSControlService : AbstractService("tts") {
      * @param locale specific locale
      * @return list of available voices in current engine for specified locale.
      */
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private fun getAvailableVoices_impl(locale: Locale): List<Voice>? {
         mTTS?.let { tts ->
             val list = ArrayList<Voice>().also {
@@ -1208,7 +1046,7 @@ class TTSControlService : AbstractService("tts") {
      */
     private fun getLanguage_impl(): String? {
         synchronized(mLocker) {
-            return mLocale?.let { Utils.localeToLangTag(it) }
+            return mLocale?.toLanguageTag()
         }
     }
 
@@ -1220,7 +1058,7 @@ class TTSControlService : AbstractService("tts") {
     private fun setLanguage_impl(langTag: String): Boolean {
         // set language for TTS by locale name
         synchronized(mLocker) {
-            val locale = Utils.langTagToLocale(langTag)
+            val locale = Locale.forLanguageTag(langTag)
             when (mTTS?.setLanguage(locale)) {
                 TextToSpeech.LANG_AVAILABLE,
                 TextToSpeech.LANG_COUNTRY_AVAILABLE,
@@ -1249,7 +1087,6 @@ class TTSControlService : AbstractService("tts") {
      * @param voice specific voice
      * @return true if operation is successful, false otherwise.
      */
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private fun setVoice_impl(voice: Voice): Boolean {
         synchronized(mLocker) {
             mTTS?.let { tts ->
@@ -1270,7 +1107,6 @@ class TTSControlService : AbstractService("tts") {
      * @param voiceName specific voice name
      * @return true if operation is successful, false otherwise.
      */
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private fun setVoice_impl(voiceName: String): Boolean {
         synchronized(mLocker) {
             mTTS?.let { tts ->
@@ -1390,10 +1226,7 @@ class TTSControlService : AbstractService("tts") {
             override fun work() {
                 mCurrentUtterance = preprocessUtterance(utterance)
                 var result: Boolean
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                    mMediaSessionCallback?.onPlay()
-                else
-                    playWrapper_api_less_than_21()
+                mMediaSessionCallback?.onPlay()
                 synchronized(mLocker) {
                     result = State.PLAYING == mState
                 }
@@ -1407,10 +1240,7 @@ class TTSControlService : AbstractService("tts") {
         postTask(object : AbstractTask("pause") {
             override fun work() {
                 var result: Boolean
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                    mMediaSessionCallback?.onPause()
-                else
-                    pauseWrapper_api_less_than_21()
+                mMediaSessionCallback?.onPause()
                 synchronized(mLocker) {
                     result = State.PAUSED == mState
                 }
@@ -1434,10 +1264,7 @@ class TTSControlService : AbstractService("tts") {
         postTask(object : AbstractTask("stop") {
             override fun work() {
                 var result: Boolean
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                    mMediaSessionCallback?.onStop()
-                else
-                    stopWrapper_api_less_than_21()
+                mMediaSessionCallback?.onStop()
                 synchronized(mLocker) {
                     result = State.PAUSED == mState
                 }
@@ -1465,7 +1292,6 @@ class TTSControlService : AbstractService("tts") {
         })
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun retrieveAvailableVoices(
         locale: Locale,
         callback: RetrieveVoicesListCallback,
@@ -1507,7 +1333,6 @@ class TTSControlService : AbstractService("tts") {
         })
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun setVoice(voice: Voice, callback: BooleanResultCallback?, handler: Handler?) {
         postTask(object : AbstractTask("setVoice") {
             override fun work() {
@@ -1518,7 +1343,6 @@ class TTSControlService : AbstractService("tts") {
         })
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun setVoice(voiceName: String, callback: BooleanResultCallback?, handler: Handler?) {
         postTask(object : AbstractTask("setVoice(name)") {
             override fun work() {
@@ -1730,74 +1554,66 @@ class TTSControlService : AbstractService("tts") {
             builder.setContentText("...")
         builder = builder.setOngoing(true)
         builder = builder.setAutoCancel(false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            builder = builder.setShowWhen(false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-                builder = builder.setLocalOnly(true)
-                // add actions
-                // play/pause
-                val playPauseIntent = PendingIntent.getBroadcast(
-                    this,
-                    0,
-                    Intent(TTS_CONTROL_ACTION_PLAY_PAUSE),
-                    PendingIntent.FLAG_IMMUTABLE
-                )
-                var actionBld = Notification.Action.Builder(
-                    if (mState == State.PAUSED) R.drawable.ic_media_play else R.drawable.ic_media_pause,
-                    "",
-                    playPauseIntent
-                )
-                val actionPlayPause = actionBld.build()
-                builder = builder.addAction(actionPlayPause)
-                // prev
-                val prevIntent = PendingIntent.getBroadcast(
-                    this,
-                    0,
-                    Intent(TTS_CONTROL_ACTION_SKIP_PREV),
-                    PendingIntent.FLAG_IMMUTABLE
-                )
-                actionBld =
-                    Notification.Action.Builder(R.drawable.ic_media_skip_prev, "", prevIntent)
-                val actionPrev = actionBld.build()
-                builder = builder.addAction(actionPrev)
-                // next
-                val nextIntent = PendingIntent.getBroadcast(
-                    this,
-                    0,
-                    Intent(TTS_CONTROL_ACTION_SKIP_NEXT),
-                    PendingIntent.FLAG_IMMUTABLE
-                )
-                actionBld =
-                    Notification.Action.Builder(R.drawable.ic_media_skip_next, "", nextIntent)
-                val actionNext = actionBld.build()
-                builder = builder.addAction(actionNext)
-                // stop
-                val stopIntent = PendingIntent.getBroadcast(
-                    this,
-                    0,
-                    Intent(TTS_CONTROL_ACTION_STOP),
-                    PendingIntent.FLAG_IMMUTABLE
-                )
-                actionBld = Notification.Action.Builder(R.drawable.ic_media_stop, "", stopIntent)
-                val actionStop = actionBld.build()
-                builder = builder.addAction(actionStop)
-                //
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    builder = builder.setSound(null, null)
-                    builder = builder.setStyle(
-                        MediaStyle().setShowActionsInCompactView(0, 3).setMediaSession(
-                            mMediaSession!!.sessionToken
-                        )
-                    )
-                    builder = builder.setColor(Color.GRAY)
-                    builder = builder.setVisibility(Notification.VISIBILITY_PUBLIC)
-                    mCoverBitmap?.let {
-                        builder = builder.setLargeIcon(it)
-                    }
-                }
-            }
-        } else {
-            builder = builder.setWhen(System.currentTimeMillis())
+        builder = builder.setShowWhen(false)
+        builder = builder.setLocalOnly(true)
+        // add actions
+        // play/pause
+        val playPauseIntent = PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(TTS_CONTROL_ACTION_PLAY_PAUSE),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        var actionBld = Notification.Action.Builder(
+            if (mState == State.PAUSED) R.drawable.ic_media_play else R.drawable.ic_media_pause,
+            "",
+            playPauseIntent
+        )
+        val actionPlayPause = actionBld.build()
+        builder = builder.addAction(actionPlayPause)
+        // prev
+        val prevIntent = PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(TTS_CONTROL_ACTION_SKIP_PREV),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        actionBld =
+            Notification.Action.Builder(R.drawable.ic_media_skip_prev, "", prevIntent)
+        val actionPrev = actionBld.build()
+        builder = builder.addAction(actionPrev)
+        // next
+        val nextIntent = PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(TTS_CONTROL_ACTION_SKIP_NEXT),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        actionBld =
+            Notification.Action.Builder(R.drawable.ic_media_skip_next, "", nextIntent)
+        val actionNext = actionBld.build()
+        builder = builder.addAction(actionNext)
+        // stop
+        val stopIntent = PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(TTS_CONTROL_ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        actionBld = Notification.Action.Builder(R.drawable.ic_media_stop, "", stopIntent)
+        val actionStop = actionBld.build()
+        builder = builder.addAction(actionStop)
+        //
+        builder = builder.setSound(null, null)
+        builder = builder.setStyle(
+            MediaStyle().setShowActionsInCompactView(0, 3).setMediaSession(
+                mMediaSession!!.sessionToken
+            )
+        )
+        builder = builder.setColor(Color.GRAY)
+        builder = builder.setVisibility(Notification.VISIBILITY_PUBLIC)
+        mCoverBitmap?.let {
+            builder = builder.setLargeIcon(it)
         }
         // delete intent
         val delPendingIntent = PendingIntent.getBroadcast(
@@ -1863,10 +1679,7 @@ class TTSControlService : AbstractService("tts") {
                     var gotoNextSentence = true
                     synchronized(mLocker) {
                         if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                                mMediaSessionCallback?.onPause()
-                            else
-                                pauseWrapper_api_less_than_21()
+                            mMediaSessionCallback?.onPause()
                             mFadingVolumeIsDone = false
                             mImmobilityStartTime = -1
                             mImmobilityPlaybackTime = 0
@@ -1898,20 +1711,14 @@ class TTSControlService : AbstractService("tts") {
                     log.error("TTS error")
                     mContinuousErrors++
                     if (mContinuousErrors >= MAX_CONTINUOUS_ERRORS) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                            mMediaSessionCallback?.onStop()
-                        else
-                            stopWrapper_api_less_than_21()
+                        mMediaSessionCallback?.onStop()
                         mStatusListener?.onError(0)
                     } else {
                         // If error count is low - process as 'onDone' event
                         var gotoNextSentence = true
                         synchronized(mLocker) {
                             if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                                    mMediaSessionCallback?.onPause()
-                                else
-                                    pauseWrapper_api_less_than_21()
+                                mMediaSessionCallback?.onPause()
                                 mFadingVolumeIsDone = false
                                 mImmobilityStartTime = -1
                                 mImmobilityPlaybackTime = 0
@@ -1943,20 +1750,14 @@ class TTSControlService : AbstractService("tts") {
                     log.error("TTS error, code=$errorCode")
                     mContinuousErrors++
                     if (mContinuousErrors >= MAX_CONTINUOUS_ERRORS) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                            mMediaSessionCallback?.onStop()
-                        else
-                            stopWrapper_api_less_than_21()
+                        mMediaSessionCallback?.onStop()
                         mStatusListener?.onError(errorCode)
                     } else {
                         // If error count is low - process as 'onDone' event
                         var gotoNextSentence = true
                         synchronized(mLocker) {
                             if (mUseImmobilityTimeout && mFadingVolumeIsDone) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-                                    mMediaSessionCallback?.onPause()
-                                else
-                                    pauseWrapper_api_less_than_21()
+                                mMediaSessionCallback?.onPause()
                                 mFadingVolumeIsDone = false
                                 mImmobilityStartTime = -1
                                 mImmobilityPlaybackTime = 0

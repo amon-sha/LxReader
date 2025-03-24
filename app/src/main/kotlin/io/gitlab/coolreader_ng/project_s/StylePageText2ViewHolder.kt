@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -263,13 +263,9 @@ class StylePageText2ViewHolder(itemView: View, props: SRProperties) :
             SettingsManager.activeLang.langTag,
             minSpaceLabel.text.toString()
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed (when slider is using on PopupWindow)
-            // TODO: Test on other API, new material design library (possible fixed)
-            mMinSpaceWidthSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mMinSpaceWidthSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_percent, value.roundToInt())
-            }
+        mMinSpaceWidthSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mMinSpaceWidthSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_percent, value.roundToInt())
         }
         mMinSpaceWidthSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {

@@ -1191,27 +1191,25 @@ class SettingsActivity : AppCompatActivity(),
     private fun updateSystemBars() {
         var windowLightStatusBar = false
         var windowLightNavigationBar = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val attrs = theme.obtainStyledAttributes(
-                    intArrayOf(android.R.attr.windowLightStatusBar)
-                )
-                windowLightStatusBar = attrs.getBoolean(0, true)
-                attrs.recycle()
-            } else {
-                // Force the status bar color to be black because the light background color
-                // doesn't match the light color of the indicators, which we can't change.
-                windowLightStatusBar = false
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                val attrs = theme.obtainStyledAttributes(
-                    intArrayOf(android.R.attr.windowLightNavigationBar)
-                )
-                windowLightNavigationBar = attrs.getBoolean(0, true)
-                attrs.recycle()
-            } else {
-                windowLightNavigationBar = false
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val attrs = theme.obtainStyledAttributes(
+                intArrayOf(android.R.attr.windowLightStatusBar)
+            )
+            windowLightStatusBar = attrs.getBoolean(0, true)
+            attrs.recycle()
+        } else {
+            // Force the status bar color to be black because the light background color
+            // doesn't match the light color of the indicators, which we can't change.
+            windowLightStatusBar = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val attrs = theme.obtainStyledAttributes(
+                intArrayOf(android.R.attr.windowLightNavigationBar)
+            )
+            windowLightNavigationBar = attrs.getBoolean(0, true)
+            attrs.recycle()
+        } else {
+            windowLightNavigationBar = false
         }
         val ctrl = WindowCompat.getInsetsController(window, mMainLayout)
         ctrl.isAppearanceLightStatusBars = windowLightStatusBar

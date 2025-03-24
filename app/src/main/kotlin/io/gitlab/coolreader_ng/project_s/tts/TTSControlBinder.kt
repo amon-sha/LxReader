@@ -26,10 +26,8 @@ package io.gitlab.coolreader_ng.project_s.tts
 
 import android.net.Uri
 import android.os.Binder
-import android.os.Build
 import android.os.Handler
 import android.speech.tts.Voice
-import androidx.annotation.RequiresApi
 import io.gitlab.coolreader_ng.project_s.BookInfo
 import java.util.Locale
 
@@ -78,7 +76,6 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.retrieveAvailableLocales(callback, Handler())
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun retrieveAvailableVoices(
         locale: Locale,
         callback: TTSControlService.RetrieveVoicesListCallback
@@ -98,12 +95,10 @@ class TTSControlBinder(val service: TTSControlService) : Binder() {
         service.retrieveVoice(callback, Handler())
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun setVoice(voice: Voice, callback: TTSControlService.BooleanResultCallback?) {
         service.setVoice(voice, callback, Handler())
     }
 
-    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     fun setVoice(voiceName: String, callback: TTSControlService.BooleanResultCallback?) {
         service.setVoice(voiceName, callback, Handler())
     }

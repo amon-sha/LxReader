@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,6 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.content.Context
-import android.os.Build
 import android.os.Environment
 import java.io.File
 
@@ -37,22 +36,17 @@ object StorageEnumerator {
 
     fun scan(context: Context) {
         mStorageEntries.clear()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            val externalDirs = context.getExternalFilesDirs(Environment.DIRECTORY_DOWNLOADS)
-            var index = 0
-            for (dir in externalDirs) {
-                if (null != dir) {
-                    val path = dir.absolutePath
-                    val pos = path.indexOf("/Android/data/")
-                    if (pos > 0) {
-                        val storagePath = path.substring(0, pos)
-                        addStorage(index++, storagePath)
-                    }
+        val externalDirs = context.getExternalFilesDirs(Environment.DIRECTORY_DOWNLOADS)
+        var index = 0
+        for (dir in externalDirs) {
+            if (null != dir) {
+                val path = dir.absolutePath
+                val pos = path.indexOf("/Android/data/")
+                if (pos > 0) {
+                    val storagePath = path.substring(0, pos)
+                    addStorage(index++, storagePath)
                 }
             }
-        } else {
-            val storage = Environment.getExternalStorageDirectory()
-            addStorage(0, storage.absolutePath)
         }
     }
 

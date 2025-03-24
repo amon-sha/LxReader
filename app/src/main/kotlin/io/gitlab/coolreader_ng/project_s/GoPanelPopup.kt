@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -166,14 +166,10 @@ class GoPanelPopup(private val parent: View, contentView: View) {
         btnNextChapter.setOnClickListener { onGoPanelClickListener?.onNextChapterClick() }
         btnPrevPage.setOnClickListener { onGoPanelClickListener?.onPrevPageClick() }
         btnNextPage.setOnClickListener { onGoPanelClickListener?.onNextPageClick() }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed
-            // TODO: Test on other API, new material design library (possible fixed)
-            mPosSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mPosSlider.setLabelFormatter { value ->
-                val numberFormat = NumberFormat.getNumberInstance()
-                numberFormat.format(value.roundToInt())
-            }
+        mPosSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mPosSlider.setLabelFormatter { value ->
+            val numberFormat = NumberFormat.getNumberInstance()
+            numberFormat.format(value.roundToInt())
         }
         mPosSlider.addOnChangeListener(Slider.OnChangeListener { _, value, fromUser ->
             if (fromUser)

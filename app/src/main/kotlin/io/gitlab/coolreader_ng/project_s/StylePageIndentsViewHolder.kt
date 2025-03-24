@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,6 @@
 
 package io.gitlab.coolreader_ng.project_s
 
-import android.os.Build
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -116,25 +115,21 @@ class StylePageIndentsViewHolder(itemView: View, props: SRProperties) :
         mBtnLineSpacingDec = itemView.findViewById(R.id.btnLineSpacingDec)
         mBtnLineSpacingInc = itemView.findViewById(R.id.btnLineSpacingInc)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed (when slider is using on PopupWindow)
-            // TODO: Test on other API, new material design library (possible fixed)
-            mLeftIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mLeftIndentSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_px, value.roundToInt())
-            }
-            mRightIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mRightIndentSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_px, value.roundToInt())
-            }
-            mTopIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mTopIndentSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_px, value.roundToInt())
-            }
-            mBottomIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mBottomIndentSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_px, value.roundToInt())
-            }
+        mLeftIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mLeftIndentSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_px, value.roundToInt())
+        }
+        mRightIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mRightIndentSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_px, value.roundToInt())
+        }
+        mTopIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mTopIndentSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_px, value.roundToInt())
+        }
+        mBottomIndentSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mBottomIndentSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_px, value.roundToInt())
         }
 
         // Left indent
@@ -321,13 +316,9 @@ class StylePageIndentsViewHolder(itemView: View, props: SRProperties) :
         )
         mLineSpacingSlider.valueFrom = LINE_SPACE_VALUES.first().toFloat()
         mLineSpacingSlider.valueTo = LINE_SPACE_VALUES.last().toFloat()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed (when slider is using on PopupWindow)
-            // TODO: Test on other API, new material design library (possible fixed)
-            mLineSpacingSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mLineSpacingSlider.setLabelFormatter { value ->
-                context.getString(R.string.format_number_percent, value.roundToInt())
-            }
+        mLineSpacingSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mLineSpacingSlider.setLabelFormatter { value ->
+            context.getString(R.string.format_number_percent, value.roundToInt())
         }
         mLineSpacingSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {

@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,7 +23,6 @@
 
 package io.gitlab.coolreader_ng.project_s
 
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -128,10 +127,7 @@ class ServiceThread(name: String) : Thread(name) {
         if (!waitForCompletion(timeout))
             return false
         synchronized(mLocker) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2)
-                mHandler?.looper?.quitSafely()
-            else
-                mHandler?.looper?.quit()
+            mHandler?.looper?.quitSafely()
         }
         return true
     }

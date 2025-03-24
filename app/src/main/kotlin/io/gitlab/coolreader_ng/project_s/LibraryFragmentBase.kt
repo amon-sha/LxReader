@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -103,9 +103,7 @@ abstract class LibraryFragmentBase() : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH &&
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.R
-        ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // For some reason on child fragments inside ViewPager
             //  setOnApplyWindowInsetsListener() has no effect on API < 30.
             // So forcing this event

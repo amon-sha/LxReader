@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,7 +26,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -37,6 +36,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -183,73 +183,69 @@ class LibraryFragmentImport(
             }
 
         // Register a callback for request folder access result (API19+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            // (Copy file to library)
-            mODTFileCopyResultLauncher =
-                registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                    if (Activity.RESULT_OK == it.resultCode) {
-                        val uri = it.data?.data
-                        log.debug("activity ACTION_OPEN_DOCUMENT returns; file uri: $uri")
-                        uri?.let { fileUri -> fileCopyToLibrary(fileUri) }
-                    }
+        // (Copy file to library)
+        mODTFileCopyResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("activity ACTION_OPEN_DOCUMENT returns; file uri: $uri")
+                    uri?.let { fileUri -> fileCopyToLibrary(fileUri) }
                 }
-        }
+            }
 
         // Register a callback for request folder access result (API21+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // (Copy folder to library)
-            mODTFolderCopyResultLauncher =
-                registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                    if (Activity.RESULT_OK == it.resultCode) {
-                        val uri = it.data?.data
-                        log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
-                        uri?.let { folderUri -> folderCopyToLibrary(folderUri) }
-                    }
+        // (Copy folder to library)
+        mODTFolderCopyResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
+                    uri?.let { folderUri -> folderCopyToLibrary(folderUri) }
                 }
-            // (Link folder to library)
-            mODTFolderLinkResultLauncher =
-                registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                    if (Activity.RESULT_OK == it.resultCode) {
-                        val uri = it.data?.data
-                        log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
-                        uri?.let { libUri ->
-                            // Parse folder uri (convert to absolute path)
-                            val treePath = libUri.path
-                            val absolutePath = convertTreePathToAbsolutePath(treePath)
-                            if (null != absolutePath) {
-                                log.debug("Selected library path: $absolutePath")
-                                // "take" the persistable URI permission grant
-                                val contentResolver =
-                                    requireActivity().applicationContext.contentResolver
-                                val takeFlags =
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                contentResolver.takePersistableUriPermission(libUri, takeFlags)
-                                folderLinkToLibrary(absolutePath)
-                                // TODO: save this folder to library folders
-                            } else {
-                                log.error("Failed to convert document tree path to absolute folder path")
-                                val message = requireContext().getString(
-                                    R.string.failed_to_convert_document_tree_path_to_absolute_folder_path_,
-                                    treePath
-                                )
-                                val dialog = MessageDialog(R.string.error)
-                                dialog.setMessage(message)
-                                dialog.setButton(MessageDialog.StandardButtons.Ok)
-                                dialog.showDialog(requireContext())
-                            }
+            }
+        // (Link folder to library)
+        mODTFolderLinkResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
+                    uri?.let { libUri ->
+                        // Parse folder uri (convert to absolute path)
+                        val treePath = libUri.path
+                        val absolutePath = convertTreePathToAbsolutePath(treePath)
+                        if (null != absolutePath) {
+                            log.debug("Selected library path: $absolutePath")
+                            // "take" the persistable URI permission grant
+                            val contentResolver =
+                                requireActivity().applicationContext.contentResolver
+                            val takeFlags =
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            contentResolver.takePersistableUriPermission(libUri, takeFlags)
+                            folderLinkToLibrary(absolutePath)
+                            // TODO: save this folder to library folders
+                        } else {
+                            log.error("Failed to convert document tree path to absolute folder path")
+                            val message = requireContext().getString(
+                                R.string.failed_to_convert_document_tree_path_to_absolute_folder_path_,
+                                treePath
+                            )
+                            val dialog = MessageDialog(R.string.error)
+                            dialog.setMessage(message)
+                            dialog.setButton(MessageDialog.StandardButtons.Ok)
+                            dialog.showDialog(requireContext())
                         }
                     }
                 }
-            // (Copy fonts)
-            mODTImportFontsResultLauncher =
-                registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                    if (Activity.RESULT_OK == it.resultCode) {
-                        val uri = it.data?.data
-                        log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
-                        uri?.let { folderUri -> importFontsToPrivateDir(folderUri) }
-                    }
+            }
+        // (Copy fonts)
+        mODTImportFontsResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (Activity.RESULT_OK == it.resultCode) {
+                    val uri = it.data?.data
+                    log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
+                    uri?.let { folderUri -> importFontsToPrivateDir(folderUri) }
                 }
-        }
+            }
     }
 
     override fun onDestroy() {
@@ -292,38 +288,15 @@ class LibraryFragmentImport(
             windowInsets
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            btnFileCopy.setOnClickListener {
-                mODTFileCopyResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    // TODO: add all supported mime types
-                    type = "*/*"
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                })
-            }
-        } else {
-            fileCopyBlock.visibility = View.GONE
+        btnFileCopy.setOnClickListener {
+            mODTFileCopyResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                // TODO: add all supported mime types
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            })
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            btnFolderCopy.setOnClickListener {
-                mODTFolderCopyResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-            }
-        } else {
-            btnFolderCopy.setOnClickListener {
-                val dialog = MessageDialog(R.string.data_input)
-                    .setInputTextMode(R.string.please_enter_the_path_to_the_book_directory)
-                val sdCardPath = Environment.getExternalStorageDirectory().path
-                dialog.setInputHelperText(R.string.full_path_to_the_book_directory)
-                    .setInputPlaceholder("${sdCardPath}/Books")
-                dialog.setButton(MessageDialog.StandardButtons.Cancel)
-                dialog.setButton(MessageDialog.StandardButtons.Ok) {
-                    val bookDir = dialog.inputText
-                    if (!bookDir.isNullOrEmpty()) {
-                        log.debug("Selected folder path: $bookDir")
-                        folderCopyToLibrary(Uri.fromFile(File(bookDir)))
-                    }
-                }
-                dialog.showDialog(requireContext())
-            }
+        btnFolderCopy.setOnClickListener {
+            mODTFolderCopyResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
         }
         if (BuildConfig.ENABLE_INT_FM) {
             folderLinkBlock.visibility = View.VISIBLE
@@ -331,28 +304,8 @@ class LibraryFragmentImport(
                 // API < 23 already have storage permissions
                 permissionsBlock.visibility = View.GONE
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                btnFolderLink.setOnClickListener {
-                    mODTFolderLinkResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-                }
-            } else {
-                btnFolderLink.setOnClickListener {
-                    val dialog = MessageDialog(R.string.data_input)
-                        .setInputTextMode(R.string.please_enter_the_path_to_the_book_directory)
-                    val sdCardPath = Environment.getExternalStorageDirectory().path
-                    dialog.setInputHelperText(R.string.full_path_to_the_book_directory)
-                        .setInputPlaceholder("${sdCardPath}/Books")
-                    dialog.setButton(MessageDialog.StandardButtons.Cancel)
-                    dialog.setButton(MessageDialog.StandardButtons.Ok) {
-                        val bookDir = dialog.inputText
-                        if (!bookDir.isNullOrEmpty()) {
-                            log.debug("Selected library path: $bookDir")
-                            folderLinkToLibrary(bookDir)
-                            // TODO: save this folder to library folders
-                        }
-                    }
-                    dialog.showDialog(requireContext())
-                }
+            btnFolderLink.setOnClickListener {
+                mODTFolderLinkResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
             }
 
             mBtnRequestPerms.setOnClickListener {
@@ -362,27 +315,8 @@ class LibraryFragmentImport(
             folderLinkBlock.visibility = View.GONE
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            btnImportFonts.setOnClickListener {
-                mODTImportFontsResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-            }
-        } else {
-            btnImportFonts.setOnClickListener {
-                val dialog = MessageDialog(R.string.data_input)
-                    .setInputTextMode(R.string.please_enter_the_path_to_the_book_directory)
-                val sdCardPath = Environment.getExternalStorageDirectory().path
-                dialog.setInputHelperText(R.string.full_path_to_the_font_directory)
-                    .setInputPlaceholder("${sdCardPath}/Fonts")
-                dialog.setButton(MessageDialog.StandardButtons.Cancel)
-                dialog.setButton(MessageDialog.StandardButtons.Ok) {
-                    val fontsDir = dialog.inputText
-                    if (!fontsDir.isNullOrEmpty()) {
-                        log.debug("Selected fonts path: $fontsDir")
-                        importFontsToPrivateDir(Uri.fromFile(File(fontsDir)))
-                    }
-                }
-                dialog.showDialog(requireContext())
-            }
+        btnImportFonts.setOnClickListener {
+            mODTImportFontsResultLauncher?.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
         }
     }
 
@@ -444,7 +378,7 @@ class LibraryFragmentImport(
                 mAllFilesPermsResultLauncher.launch(
                     Intent(
                         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:${requireActivity().packageName}")
+                        "package:${requireActivity().packageName}".toUri()
                     )
                 )
             } catch (e: ActivityNotFoundException) {

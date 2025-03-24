@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,6 @@
 
 package io.gitlab.coolreader_ng.project_s.extensions
 
-import android.os.Build
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 
@@ -50,16 +49,7 @@ fun AutoCompleteTextView.getCurrentSelectedPosition(): Int {
 fun AutoCompleteTextView.setCurrentSelectedItem(idx: Int) {
     val adapter = this.adapter
     val text = if (idx >= 0 && idx < adapter.count) adapter.getItem(idx).toString() else ""
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-        setText(text, false)
-    } else {
-        setText(text)
-        try {
-            val arrayAdapter = adapter as ArrayAdapter<*>
-            arrayAdapter.filter.filter(null)
-        } catch (_: Exception) {
-        }
-    }
+    setText(text, false)
     // No effect, but we set this
     listSelection = idx
 }
@@ -70,15 +60,6 @@ fun AutoCompleteTextView.setCurrentSelectedItem(value: String) {
     if (idx >= 0)
         setCurrentSelectedItem(idx)
     else {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            setText(text, false)
-        } else {
-            setText(text)
-            try {
-                val arrayAdapter = adapter as ArrayAdapter<*>
-                arrayAdapter.filter.filter(null)
-            } catch (_: Exception) {
-            }
-        }
+        setText(text, false)
     }
 }

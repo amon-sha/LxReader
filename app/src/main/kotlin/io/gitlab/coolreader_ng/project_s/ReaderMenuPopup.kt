@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -64,8 +64,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
     private fun buildActionButton(context: Context, action: ReaderAction): Button {
         val button =
             MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1)
-            button.textAlignment = View.TEXT_ALIGNMENT_CENTER
+        button.textAlignment = View.TEXT_ALIGNMENT_CENTER
         // Get interface language
         val text = context.getString(action.nameResId)
         button.setHyphenatedText(SettingsManager.activeLang.langTag, text)
@@ -152,8 +151,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         addActionButton(mButtonsGroup, ReaderActionRegistry.SEARCH)
         // TODO: add "OPDS", etc
         addActionButton(mButtonsGroup, ReaderActionRegistry.OPTIONS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT)
-            addActionButton(mButtonsGroup, ReaderActionRegistry.TOGGLE_FULLSCREEN)
+        addActionButton(mButtonsGroup, ReaderActionRegistry.TOGGLE_FULLSCREEN)
         addActionButton(mButtonsGroup, ReaderActionRegistry.OPEN_BOOK)
         addActionButton(mButtonsGroup, ReaderActionRegistry.RECENT_BOOKS)
         addActionButton(mButtonsGroup, ReaderActionRegistry.LIBRARY)

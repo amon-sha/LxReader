@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -81,7 +81,7 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
     private val mTvRate: TextView
 
     fun show() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
+        if (mPopup.isFullscreenWindow)
             mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
@@ -180,21 +180,17 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
         mRateSlider = contentView.findViewById(R.id.rateSlider)
 
         glassView.requestFocus()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            // On API 16 (and possible some one) using label program crashed
-            // TODO: Test on other API, new material design library (possible fixed)
-            mVolumeSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mVolumeSlider.setLabelFormatter { value ->
-                val numberFormat = NumberFormat.getPercentInstance()
-                numberFormat.maximumFractionDigits = 0
-                numberFormat.format(value / mVolumeSlider.valueTo)
-            }
-            mRateSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
-            mRateSlider.setLabelFormatter { value ->
-                val numberFormat = NumberFormat.getNumberInstance()
-                numberFormat.maximumFractionDigits = 2
-                numberFormat.format(speechRateFromPercent(value))
-            }
+        mVolumeSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mVolumeSlider.setLabelFormatter { value ->
+            val numberFormat = NumberFormat.getPercentInstance()
+            numberFormat.maximumFractionDigits = 0
+            numberFormat.format(value / mVolumeSlider.valueTo)
+        }
+        mRateSlider.labelBehavior = LabelFormatter.LABEL_FLOATING
+        mRateSlider.setLabelFormatter { value ->
+            val numberFormat = NumberFormat.getNumberInstance()
+            numberFormat.maximumFractionDigits = 2
+            numberFormat.format(speechRateFromPercent(value))
         }
 
         val panel = contentView.findViewById<View>(R.id.panel)

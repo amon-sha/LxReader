@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -156,13 +156,7 @@ object Utils {
     }
 
     fun retrieveAndUseDPI(activity: Activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            DPI = activity.resources.configuration.densityDpi
-        } else {
-            val dm = DisplayMetrics()
-            activity.windowManager.defaultDisplay.getMetrics(dm)
-            DPI = dm.densityDpi
-        }
+        DPI = activity.resources.configuration.densityDpi
         DPI_SCALE = DPI.toFloat() / DPI_BASE
     }
 
@@ -1025,62 +1019,6 @@ object Utils {
                     applyToolBarColorForMenu(context, it)
                 }
             }
-        }
-    }
-
-    fun localeToLangTag(locale: Locale): String {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            return locale.toLanguageTag()
-        } else {
-            val stringBuilder = StringBuilder()
-            stringBuilder.append(locale.language)
-            if (locale.country.isNotEmpty())
-                stringBuilder.append("-${locale.country}")
-            if (locale.variant.isNotEmpty())
-                stringBuilder.append("-${locale.variant}")
-            return stringBuilder.toString()
-        }
-    }
-
-    fun langTagToLocale(langTag: String): Locale {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            return Locale.forLanguageTag(langTag)
-        } else {
-            var language = ""
-            var country = ""
-            var variant = ""
-            var tail = langTag
-            if (tail.isNotEmpty()) {
-                // Language
-                var delimPos = tail.indexOf('-')
-                if (delimPos < 0)
-                    delimPos = tail.indexOf('_')
-                if (delimPos > 0) {
-                    language = tail.substring(0, delimPos)
-                    tail = tail.substring(delimPos + 1)
-                } else {
-                    language = tail
-                    tail = ""
-                }
-            }
-            if (tail.isNotEmpty()) {
-                // Country
-                var delimPos = tail.indexOf('-')
-                if (delimPos < 0)
-                    delimPos = tail.indexOf('_')
-                if (delimPos > 0) {
-                    country = tail.substring(0, delimPos)
-                    tail = tail.substring(delimPos)
-                } else {
-                    country = tail
-                    tail = ""
-                }
-            }
-            if (tail.isNotEmpty()) {
-                // Variant
-                variant = tail
-            }
-            return Locale(language, country, variant)
         }
     }
 
