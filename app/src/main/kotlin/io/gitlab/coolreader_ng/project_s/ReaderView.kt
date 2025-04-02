@@ -37,6 +37,8 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -233,6 +235,12 @@ class ReaderView : SurfaceView, Recyclable {
     private var mSensorBrightnessControlType = BrightnessControlType.None
     private var mCurrentBrightnessValue = -1
     private var mCurrentBrightnessPrevYPos = -1
+    private var mUpdateBrightnessControlPrevYPos = -1
+    private val mBrightnessResetRunnable = Runnable {
+        mCurrentBrightnessValue = -1
+        activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
+    }
+    private val mBrightnessResetHandle = Handler(Looper.getMainLooper())
 
     private var mSettings = SRProperties()
     private val haveAnyOpenPopups: Boolean
@@ -1754,12 +1762,24 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun updateBrightnessControl(x: Int, y: Int) {
-        val diff = 100 * (mCurrentBrightnessPrevYPos - y) / this@ReaderView.height
-        var newValue = mCurrentBrightnessValue + diff
-        if (newValue < -1)
-            newValue = -1
-        else if (newValue > 100)
-            newValue = 100
+        val ydiff = abs(mUpdateBrightnessControlPrevYPos - y)
+        mUpdateBrightnessControlPrevYPos = y
+        if (ydiff < SENSORS_THRESHOLD)
+            return
+        val pdiff = 100 * (mCurrentBrightnessPrevYPos - y) / this@ReaderView.height
+        var newValue = mCurrentBrightnessValue + pdiff
+        if (newValue < 1) {
+            if (mCurrentBrightnessValue > 0)
+                newValue = 1
+            else if (newValue < -1)
+                newValue = -1
+            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
+            mBrightnessResetHandle.postDelayed(mBrightnessResetRunnable, 1000)
+        } else {
+            if (newValue > 100)
+                newValue = 100
+            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
+        }
         if (newValue != mCurrentBrightnessValue) {
             mCurrentBrightnessValue = newValue
             activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
@@ -1769,7 +1789,8 @@ class ReaderView : SurfaceView, Recyclable {
 
     private fun stopBrightnessControl(x: Int, y: Int) {
         if (mCurrentBrightnessPrevYPos > -1) {
-            updateBrightnessControl(x, y)
+            //updateBrightnessControl(x, y)
+            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
             activityControl?.setSetting(
                 PropNames.App.SCREEN_BACKLIGHT,
                 mCurrentBrightnessValue,
@@ -4852,6 +4873,7 @@ class ReaderView : SurfaceView, Recyclable {
         private const val DEF_ANIMATION_DURATION = 300 // animation duration (ms)
         private const val DONT_STRETCH_WHILE_DRAWING = true
         private const val CENTER_PAGE_INSTEAD_OF_RESIZING = true
+        private const val SENSORS_THRESHOLD = 5
         private val TTS_SPEECH_RATE_VALUES = floatArrayOf(
             0.30f, 0.33f, 0.36f, 0.39f, 0.42f, 0.45f, 0.48f, 0.51f, 0.54f, 0.57f,
             0.60f, 0.63f, 0.66f, 0.69f, 0.72f, 0.75f, 0.78f, 0.81f, 0.84f, 0.87f,
