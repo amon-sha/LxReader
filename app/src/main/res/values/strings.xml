@@ -222,6 +222,7 @@
     <string name="interface_theme">Interface theme</string>
     <string name="interface_language">Interface language</string>
     <string name="mode_by_page">Page by page</string>
+    <string name="mode_by_page_vertically">Page by page vertically</string>
     <string name="mode_scroll">Scroll</string>
     <string name="view_mode">View mode</string>
     <string name="double_tap_mode">Double tap mode</string>
@@ -258,7 +259,8 @@
     <string name="_9_lower_right">9: lower right corner</string>
     <string name="page_flip_animation">Page flip animation</string>
     <string name="none">None</string>
-    <string name="shift">Shift</string>
+    <string name="horizontal_shift">Horizontal shift</string>
+    <string name="vertical_shift">Vertical shift</string>
     <string name="pseudo_page_flip">Pseudo page flip</string>
     <string name="pages_in_landscape">Number of pages in landscape mode</string>
     <string name="cancel">Cancel</string>

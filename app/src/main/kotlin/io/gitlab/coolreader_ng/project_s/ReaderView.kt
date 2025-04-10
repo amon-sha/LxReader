@@ -100,12 +100,12 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     enum class PageAnimationType {
-        None, Paper, Slide;
+        None, Paper, Slide, VertSlide;
 
         companion object {
             fun byOrdinal(ord: Int): PageAnimationType {
-                if (ord >= 0 && ord < values().size)
-                    return values()[ord]
+                if (ord >= 0 && ord < entries.size)
+                    return entries[ord]
                 return None
             }
         }
@@ -687,11 +687,11 @@ class ReaderView : SurfaceView, Recyclable {
                                                     val curr_dir = mCurrentAnimation!!.direction
                                                     val cmd: ReaderCommand
                                                     val param: Int
-                                                    val isPageMode =
-                                                        mCurrentAnimation is PageFlipAnimation || mCurrentAnimation is NaturalPageFlipAnimation
-                                                    if (isPageMode) {
-                                                        cmd =
-                                                            if (curr_dir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
+                                                    if (mInPageViewMode) {
+                                                        cmd = if (curr_dir > 0)
+                                                            ReaderCommand.DCMD_PAGEDOWN
+                                                        else
+                                                            ReaderCommand.DCMD_PAGEUP
                                                         param = 1
                                                     } else {
                                                         cmd = ReaderCommand.DCMD_SCROLL_BY
@@ -840,17 +840,28 @@ class ReaderView : SurfaceView, Recyclable {
                 }
                 mmScrollSpeedX = abs(mAnimAvgFrameTime * offset_x / elapsedTime.toFloat())
                 mmScrollSpeedY = abs(mAnimAvgFrameTime * offset_y / elapsedTime.toFloat())
+                val vertPageShift = mPageAnimationType == PageAnimationType.VertSlide
                 synchronized(mAnimationLocker) {
                     if (null == mCurrentAnimation) {
                         // 1. Checking if we have images of both pages
                         val page1 = getPageImage(0)
                         if (null != page1?.bitmap && !page1.isReleased) {
                             if (mInPageViewMode) {
-                                if (abs(dX) < 10) {
-                                    log.verbose("Ignoring too small x offset; dX=$dX")
-                                    return true
+                                if (vertPageShift) {
+                                    if (abs(dY) < SENSORS_THRESHOLD) {
+                                        log.verbose("Ignoring too small y offset; dX=$dX")
+                                        return true
+                                    }
+                                } else {
+                                    if (abs(dX) < SENSORS_THRESHOLD) {
+                                        log.verbose("Ignoring too small x offset; dX=$dX")
+                                        return true
+                                    }
                                 }
-                                val dir = if (dX < 0) 1 else -1
+                                val dir = if (vertPageShift)
+                                    if (dY < 0) 1 else -1
+                                else
+                                    if (dX < 0) 1 else -1
                                 // check/prepare next page image
                                 val offset = if (dir > 0) 1 else -1
                                 val page2 = getPageImage(offset)
@@ -875,12 +886,18 @@ class ReaderView : SurfaceView, Recyclable {
                                             page2
                                         )
 
+                                        PageAnimationType.VertSlide -> PageVertFlipAnimation(
+                                            dir,
+                                            page1,
+                                            page2
+                                        )
+
                                         else -> PageFlipAnimation(dir, page1, page2)
                                     }
                                     log.debug("animation created using cached images")
                                 }
                             } else {
-                                if (abs(dY) < 10) {
+                                if (abs(dY) < SENSORS_THRESHOLD) {
                                     log.verbose("Ignoring too small y offset; dY=$dY")
                                     return true
                                 }
@@ -914,11 +931,21 @@ class ReaderView : SurfaceView, Recyclable {
                                             return@postBackground
                                         }
                                         if (mInPageViewMode) {
-                                            if (abs(dX) < 10) {
-                                                log.verbose("Ignoring too small x offset; dX=$dX")
-                                                return@postBackground
+                                            if (vertPageShift) {
+                                                if (abs(dY) < SENSORS_THRESHOLD) {
+                                                    log.verbose("Ignoring too small y offset; dX=$dX")
+                                                    return@postBackground
+                                                }
+                                            } else {
+                                                if (abs(dX) < SENSORS_THRESHOLD) {
+                                                    log.verbose("Ignoring too small x offset; dX=$dX")
+                                                    return@postBackground
+                                                }
                                             }
-                                            val dir = if (dX < 0) 1 else -1
+                                            val dir = if (vertPageShift)
+                                                if (dY < 0) 1 else -1
+                                            else
+                                                if (dX < 0) 1 else -1
                                             // check/prepare next page image
                                             val offset = if (dir > 0) 1 else -1
                                             val page2 = preparePageImage(offset)
@@ -941,6 +968,12 @@ class ReaderView : SurfaceView, Recyclable {
                                                 )
 
                                                 PageAnimationType.Slide -> PageFlipAnimation(
+                                                    dir,
+                                                    page1,
+                                                    page2
+                                                )
+
+                                                PageAnimationType.VertSlide -> PageVertFlipAnimation(
                                                     dir,
                                                     page1,
                                                     page2
@@ -983,8 +1016,13 @@ class ReaderView : SurfaceView, Recyclable {
                             asyncDrawPage()
                         }
                         // Save this direction for onFling() method
-                        mmLastDir =
-                            if (mInPageViewMode) (if (distanceX > 0) 1 else -1) else (if (distanceY > 0) 1 else -1)
+                        mmLastDir = if (mInPageViewMode) {
+                            if (vertPageShift)
+                                if (distanceY > 0) 1 else -1
+                            else
+                                if (distanceX > 0) 1 else -1
+                        } else
+                            if (distanceY > 0) 1 else -1
                     }
                 }
             } else {
@@ -1161,9 +1199,7 @@ class ReaderView : SurfaceView, Recyclable {
                             val forward = mmLastDir == mCurrentAnimation!!.direction
                             var acceleration = 0.0f
                             var speed = 50.0f
-                            val isPageMode =
-                                mCurrentAnimation is PageFlipAnimation || mCurrentAnimation is NaturalPageFlipAnimation
-                            if (isPageMode) {
+                            if (mInPageViewMode) {
                                 acceleration = 0.0f
                                 speed = mmScrollSpeedX
                                 if (speed < 20.0f)
@@ -1189,7 +1225,7 @@ class ReaderView : SurfaceView, Recyclable {
                                                 val curr_dir = mCurrentAnimation!!.direction
                                                 val cmd: ReaderCommand
                                                 var param = 0
-                                                if (isPageMode) {
+                                                if (mInPageViewMode) {
                                                     cmd =
                                                         if (curr_dir > 0) ReaderCommand.DCMD_PAGEDOWN else ReaderCommand.DCMD_PAGEUP
                                                     param = 1
@@ -3042,9 +3078,13 @@ class ReaderView : SurfaceView, Recyclable {
                         )
 
                         PageAnimationType.Slide -> PageFlipAnimation(dir, page1, page2)
+                        PageAnimationType.VertSlide -> PageVertFlipAnimation(dir, page1, page2)
                         else -> PageFlipAnimation(dir, page1, page2)
                     }
-                    speed =
+                    val vertPageShift = mPageAnimationType == PageAnimationType.VertSlide
+                    speed = if (vertPageShift)
+                        (mAnimAvgFrameTime * page1.position!!.pageHeight).toFloat() / DEF_ANIMATION_DURATION.toFloat()
+                    else
                         (mAnimAvgFrameTime * page1.position!!.pageWidth).toFloat() / DEF_ANIMATION_DURATION.toFloat()
                 } else {
                     mCurrentAnimation = ScrollAnimation(dir, page1, page2, scrollLimit)

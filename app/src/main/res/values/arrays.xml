@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="empty_list">
-    </string-array>
+    <string-array name="empty_list"></string-array>
     <string-array name="text_shaping">
         <item>@string/fast_rendering</item>
         <item>@string/full_features</item>
@@ -64,13 +63,15 @@
     </string-array>
     <string-array name="page_flip_anim_titles">
         <item>@string/none</item>
-        <item>@string/shift</item>
+        <item>@string/horizontal_shift</item>
+        <item>@string/vertical_shift</item>
         <item>@string/pseudo_page_flip</item>
     </string-array>
     <string-array name="page_flip_anim_values">
         <!-- Strictly only values from ReaderView.PageAnimationType.ordinal are allowed!  -->
         <item>0</item>
         <item>2</item>
+        <item>3</item>
         <item>1</item>
     </string-array>
     <string-array name="pages_in_landscape_titles">
