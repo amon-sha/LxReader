@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -54,6 +54,15 @@ object ExtDictionaryRegistry {
         dataKey = Intent.EXTRA_TEXT
     )
 
+    private val DICT_OSS_DICT = ExtDictionaryDef(
+        id = "ossdict",
+        name = "OSS-Dict",
+        packageName = "com.akylas.aard2",
+        className = "itkach.aard2.article.ArticleCollectionActivity",
+        action = Intent.ACTION_SEND,
+        dataKey = Intent.EXTRA_TEXT
+    )
+
     private val DICT_AARD2 = ExtDictionaryDef(
         id = "aard2",
         name = "Aard 2",
@@ -68,6 +77,7 @@ object ExtDictionaryRegistry {
     val AVAILABLE_DICTIONARIES = arrayOf(
         DICT_GOOGLE_TRANSLATE,
         DICT_YANDEX_TRANSLATE,
+        DICT_OSS_DICT,
         DICT_AARD2
     )
 
@@ -91,11 +101,12 @@ object ExtDictionaryRegistry {
             // parameters specific to each dictionary
             when (it.id) {
                 DICT_YANDEX_TRANSLATE.id -> {
-                    intent.setType("text/plain");
+                    intent.setType("text/plain")
                 }
 
+                DICT_OSS_DICT.id,
                 DICT_AARD2.id -> {
-                    intent.setType("text/plain");
+                    intent.setType("text/plain")
                 }
             }
             return intent
