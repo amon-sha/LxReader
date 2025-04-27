@@ -1735,6 +1735,14 @@ class ReaderView : SurfaceView, Recyclable {
                                 log.info("Created new book file: $savedBi")
                                 bi = BookInfo(savedBi)
                                 bi.updateAccess()
+                                val allowEmbeddedStylesDef = mSettings.getInt(
+                                    PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF,
+                                    -1
+                                )
+                                bi.flags = if (0 == allowEmbeddedStylesDef)
+                                    bi.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
+                                else
+                                    bi.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
                                 val biToSave = BookInfo(bi)
                                 binder.saveBookInfo(biToSave)
                             } else {
@@ -2891,9 +2899,29 @@ class ReaderView : SurfaceView, Recyclable {
                         if (bookInfo?.isBookFileExists == true) {
                             // file found in DB & exists
                             bi = BookInfo(bookInfo)
+                            val notReadingYet = bi.bookmarkCount == 0
+                            if (notReadingYet) {
+                                log.debug("Book found, but not reading yet, applying embedded styles flags if required...")
+                                val allowEmbeddedStylesDef = mSettings.getInt(
+                                    PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF,
+                                    -1
+                                )
+                                bi.flags = if (0 == allowEmbeddedStylesDef)
+                                    bi.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
+                                else
+                                    bi.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
+                            }
                         } else {
                             // file omitted in DB or not exists
                             bi = BookInfo(fileInfo)
+                            val allowEmbeddedStylesDef = mSettings.getInt(
+                                PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF,
+                                -1
+                            )
+                            bi.flags = if (0 == allowEmbeddedStylesDef)
+                                bi.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
+                            else
+                                bi.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
                             // Set maximum supported DOM version & block rendering flags
                             bi.domVersion = CREngineNGBinding.DOM_VERSION_CURRENT
                             bi.blockRenderingFlags = CREngineNGBinding.BLOCK_RENDERING_FLAGS_WEB
@@ -2929,6 +2957,12 @@ class ReaderView : SurfaceView, Recyclable {
         // TODO: calculate fingerprint for this memory stream to
         //  find existing file in DB
         val bi = BookInfo(fileInfo)
+        val allowEmbeddedStylesDef =
+            mSettings.getInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, -1)
+        bi.flags = if (0 == allowEmbeddedStylesDef)
+            bi.flags or BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG
+        else
+            bi.flags and BookInfo.DONT_USE_DOCUMENT_STYLES_FLAG.inv()
         // Set maximum supported DOM version & block rendering flags
         bi.domVersion = CREngineNGBinding.DOM_VERSION_CURRENT
         bi.blockRenderingFlags = CREngineNGBinding.BLOCK_RENDERING_FLAGS_WEB

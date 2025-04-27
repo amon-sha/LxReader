@@ -19,18 +19,29 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.view.View
+import android.widget.CheckBox
 import com.google.android.material.materialswitch.MaterialSwitch
 
 class StylePagePerDocumentViewHolder(itemView: View, props: SRProperties) :
     StylePanelPopup.AbstractPageViewHolder(itemView, props) {
 
     private val mEmbeddedStylesSwitch: MaterialSwitch
+    private val mEmbeddedStylesSwitchDef: CheckBox
     private val mEmbeddedFontsSwitch: MaterialSwitch
     private val mLegacyRenderingSwitch: MaterialSwitch
 
     override fun onUpdateViewImpl() {
-        mEmbeddedStylesSwitch.isChecked =
+        val allowEmbeddedStylesDefInt =
+            mProps.getInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, -1)
+        // If the default value for the "Allow embedded styles" option is used and
+        //  for some reason the value for the current document differs from the default,
+        //  use the default value
+        val allowEmbeddedStyles = if (allowEmbeddedStylesDefInt >= 0)
+            1 == allowEmbeddedStylesDefInt
+        else
             mProps.getBool(PropNames.Document.PROP_PER_DOC_EMBEDDED_STYLES, true)
+        mEmbeddedStylesSwitch.isChecked = allowEmbeddedStyles
+        mEmbeddedStylesSwitchDef.isChecked = allowEmbeddedStylesDefInt >= 0
         mEmbeddedFontsSwitch.isChecked =
             mProps.getBool(PropNames.Document.PROP_PER_DOC_EMBEDDED_FONTS, true)
         mEmbeddedFontsSwitch.isEnabled = mEmbeddedStylesSwitch.isChecked
@@ -53,10 +64,24 @@ class StylePagePerDocumentViewHolder(itemView: View, props: SRProperties) :
 
     init {
         mEmbeddedStylesSwitch = itemView.findViewById(R.id.embeddedStylesSwitch)
+        mEmbeddedStylesSwitchDef = itemView.findViewById(R.id.cbEmbeddedStylesByDefault)
         mEmbeddedFontsSwitch = itemView.findViewById(R.id.embeddedFontsSwitch)
         mLegacyRenderingSwitch = itemView.findViewById(R.id.legacyRenderingSwitch)
         mEmbeddedStylesSwitch.setOnCheckedChangeListener { _, isChecked ->
             mProps.setBool(PropNames.Document.PROP_PER_DOC_EMBEDDED_STYLES, isChecked)
+            val useAsDefaults = mEmbeddedStylesSwitchDef.isChecked
+            if (useAsDefaults)
+                mProps.setInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, if (isChecked) 1 else 0)
+            else
+                mProps.setInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, -1)
+            commitChanges()
+        }
+        mEmbeddedStylesSwitchDef.setOnCheckedChangeListener { _, isChecked ->
+            val allowEmbeddedStylesInt = if (mEmbeddedStylesSwitch.isChecked) 1 else 0
+            if (isChecked)
+                mProps.setInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, allowEmbeddedStylesInt)
+            else
+                mProps.setInt(PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF, -1)
             commitChanges()
         }
         mEmbeddedFontsSwitch.setOnCheckedChangeListener { _, isChecked ->
