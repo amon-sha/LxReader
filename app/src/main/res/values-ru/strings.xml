@@ -499,4 +499,5 @@
     <string name="left_edge">Левый край</string>
     <string name="right_edge">Правый край</string>
     <string name="use_by_default_for_new_files">использовать по умолчанию для новых файлов</string>
+    <string name="brightness_system_short">Сист.</string>
 </resources>

@@ -33,6 +33,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
@@ -52,6 +54,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.annotation.ColorInt
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.Insets
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.minus
@@ -73,6 +76,7 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.UnsupportedEncodingException
 import java.text.DecimalFormatSymbols
+import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -239,8 +243,10 @@ class ReaderView : SurfaceView, Recyclable {
     private val mBrightnessResetRunnable = Runnable {
         mCurrentBrightnessValue = -1
         activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
+        showBrightnessIndicator()
     }
-    private val mBrightnessResetHandle = Handler(Looper.getMainLooper())
+    private val mBrightnessIndicatorHandle = Handler(Looper.getMainLooper())
+    private lateinit var mBrightnessHideRunnable: Runnable
 
     private var mSettings = SRProperties()
     private val haveAnyOpenPopups: Boolean
@@ -322,6 +328,29 @@ class ReaderView : SurfaceView, Recyclable {
     private var mTextSelectionLeftHandleStartPos = Point()
     private var mTextSelectionRightHandleStartPos = Point()
     private var mSystemGestureExclusionRects = ArrayList<Rect>(2)
+
+    // Brightness indicator stuff
+    private class BrightnessIntData {
+        var alpha = 0
+        val spaceRect = RectF()
+        var spaceRectRx = 1.0f
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        var brightnessIconDrawable: Drawable? = null
+        val iconRect = Rect()
+        var progressFullHeight = 0.0f
+        val progressFullRect = RectF()
+        val progressRect = RectF()
+        var progressRx = 1.0f
+        var progressOffsetY = 0
+        val progressFullPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        lateinit var numberFormat: NumberFormat
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.HINTING_ON)
+        val textBounds = Rect()
+        var showTimeout = false
+    }
+
+    private val mBrightnessIntData = BrightnessIntData()
 
     // TTS stuff
     private var mTTSControlServiceAccessor: TTSControlServiceAccessor? = null
@@ -1817,24 +1846,25 @@ class ReaderView : SurfaceView, Recyclable {
                 newValue = 1
             else if (newValue < -1)
                 newValue = -1
-            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
-            mBrightnessResetHandle.postDelayed(mBrightnessResetRunnable, 1000)
+            mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
+            mBrightnessIndicatorHandle.postDelayed(mBrightnessResetRunnable, BRIGHTNESS_RESET_TIME)
         } else {
             if (newValue > 100)
                 newValue = 100
-            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
+            mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
         }
         if (newValue != mCurrentBrightnessValue) {
             mCurrentBrightnessValue = newValue
             activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
             mCurrentBrightnessPrevYPos = y
+            showBrightnessIndicator()
         }
     }
 
     private fun stopBrightnessControl(x: Int, y: Int) {
         if (mCurrentBrightnessPrevYPos > -1) {
             //updateBrightnessControl(x, y)
-            mBrightnessResetHandle.removeCallbacks(mBrightnessResetRunnable)
+            mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
             activityControl?.setSetting(
                 PropNames.App.SCREEN_BACKLIGHT,
                 mCurrentBrightnessValue,
@@ -1843,6 +1873,15 @@ class ReaderView : SurfaceView, Recyclable {
             mCurrentBrightnessPrevYPos = -1
             mCurrentBrightnessValue = -1
         }
+        drawOnSurface()
+    }
+
+    private fun showBrightnessIndicator() {
+        mBrightnessIndicatorHandle.removeCallbacks(mBrightnessHideRunnable)
+        mBrightnessIntData.alpha = 255
+        mBrightnessIntData.showTimeout = false
+        mBrightnessIndicatorHandle.postDelayed(mBrightnessHideRunnable, BRIGHTNESS_SHOW_TIME)
+        drawOnSurface()
     }
 
     private fun startImageViewer(image: PageImageCache) {
@@ -2264,9 +2303,31 @@ class ReaderView : SurfaceView, Recyclable {
                 }
             }
             setPostFrameRenderCallback { canvas ->
-                drawStatusBar_impl(canvas)
+                drawAssets(canvas)
             }
             start()
+        }
+        mBrightnessHideRunnable = Runnable {
+            mBrightnessIntData.apply {
+                if (showTimeout) {
+                    alpha -= BRIGHTNESS_DEC_VALUE
+                    drawOnSurface()
+                    if (alpha > 0) {
+                        // repeat
+                        mBrightnessIndicatorHandle.postDelayed(
+                            mBrightnessHideRunnable,
+                            BRIGHTNESS_HIDE_INTERVAL
+                        )
+                    }
+                } else {
+                    showTimeout = true
+                    // repeat
+                    mBrightnessIndicatorHandle.postDelayed(
+                        mBrightnessHideRunnable,
+                        BRIGHTNESS_HIDE_INTERVAL
+                    )
+                }
+            }
         }
         // Setting up some default properties
         mPageAnimationType = PageAnimationType.Paper
@@ -2752,6 +2813,7 @@ class ReaderView : SurfaceView, Recyclable {
                     // Reset screen brightness to the value corresponding to the system level
                     activityControl?.setSetting(PropNames.App.SCREEN_BACKLIGHT, -1, true)
                 }
+                updateProgressIndicatorData()
             }
 
             PropNames.App.TTS_ENGINE -> {
@@ -3193,6 +3255,7 @@ class ReaderView : SurfaceView, Recyclable {
 
                 override fun done() {
                     invalidate()
+                    updateProgressIndicatorData()
                     asyncDrawPage {
                         // Additional redraw required on hardware accelerated canvas
                         drawOnSurface()
@@ -3549,12 +3612,149 @@ class ReaderView : SurfaceView, Recyclable {
         }
     }
 
+    private fun drawAssets(canvas: Canvas) {
+        drawStatusBar_impl(canvas)
+        drawBrightnessIndicator(canvas)
+    }
+
     private fun drawStatusBar_impl(canvas: Canvas) {
         if (!mFullscreen && (!mInPageViewMode || mOverriddenScrollMode)) {
             if (mPageInsets.top > 0) {
                 val rect = Rect(0, 0, canvas.width, mPageInsets.top)
                 val paint = Paint().apply { setColor(surrogateStatusBarColor) }
                 canvas.drawRect(rect, paint)
+            }
+        }
+    }
+
+    private fun updateProgressIndicatorData() {
+        mBrightnessIntData.apply {
+            val attrs = context.obtainStyledAttributes(
+                intArrayOf(
+                    com.google.android.material.R.attr.colorPrimary,
+                    com.google.android.material.R.attr.colorPrimaryContainer,
+                    //com.google.android.material.R.attr.colorSecondary,
+                    android.R.attr.colorBackground
+                )
+            )
+            val colorPrimary = attrs.getColor(0, Color.BLACK)
+            val colorPrimaryContainer = attrs.getColor(1, Color.GRAY)
+            //val colorSecondary = attrs.getColor(2, Color.BLACK)
+            val colorBackground = attrs.getColor(2, Color.WHITE)
+            attrs.recycle()
+
+            val w = Utils.convertUnits(48.0f, Utils.Units.DP, Utils.Units.PX)
+            val h = Utils.convertUnits(192.0f, Utils.Units.DP, Utils.Units.PX)
+            val xOffset = Utils.convertUnits(24.0f, Utils.Units.DP, Utils.Units.PX)
+            spaceRectRx = Utils.convertUnits(12.0f, Utils.Units.DP, Utils.Units.PX)
+            if (BrightnessControlType.LeftEdge == mSensorBrightnessControlType) {
+                // indicator on the right edge of the screen
+                spaceRect.apply {
+                    left = mRenderWidth - w - xOffset
+                    top = (mRenderHeight - h) / 2
+                    right = mRenderWidth - xOffset
+                    bottom = (mRenderHeight + h) / 2
+                }
+            } else {
+                // indicator on the left edge of the screen
+                spaceRect.apply {
+                    left = xOffset
+                    top = (mRenderHeight - h) / 2
+                    right = xOffset + w
+                    bottom = (mRenderHeight + h) / 2
+                }
+            }
+            fillPaint.setColor(colorBackground)
+            fillPaint.alpha = 204   // 80%
+
+            AppCompatResources.getDrawable(
+                this@ReaderView.context,
+                R.drawable.ic_brightness_indicator
+            )?.let {
+                val dw = DrawableCompat.wrap(it)
+                DrawableCompat.setTint(dw, colorPrimary)
+                brightnessIconDrawable = dw
+            }
+            val iconOffset = Utils.convertUnits(12.0f, Utils.Units.DP, Utils.Units.PX)
+            val iconWidth = Utils.convertUnits(24.0f, Utils.Units.DP, Utils.Units.PX)
+            val iconHeight = Utils.convertUnits(24.0f, Utils.Units.DP, Utils.Units.PX)
+            iconRect.apply {
+                left = (spaceRect.left + iconOffset).roundToInt()
+                top = (spaceRect.bottom - iconHeight - iconOffset).roundToInt()
+                right = (spaceRect.left + iconOffset + iconWidth).roundToInt()
+                bottom = (spaceRect.bottom - iconOffset).roundToInt()
+            }
+            val progressWidth = Utils.convertUnits(8.0f, Utils.Units.DP, Utils.Units.PX)
+            // 192 - 48 (icon) - 29 (value)
+            progressFullHeight = Utils.convertUnits(115.0f, Utils.Units.DP, Utils.Units.PX)
+            progressOffsetY = Utils.convertUnits(29.0f, Utils.Units.DP, Utils.Units.PX).toInt()
+            progressFullRect.apply {
+                left = spaceRect.left + (spaceRect.width() - progressWidth) / 2
+                top = spaceRect.top + progressOffsetY
+                right = spaceRect.left + (spaceRect.width() - progressWidth) / 2 + progressWidth
+                bottom = spaceRect.top + progressOffsetY + progressFullHeight
+            }
+            progressRect.apply {
+                left = spaceRect.left + (spaceRect.width() - progressWidth) / 2
+                right = spaceRect.left + (spaceRect.width() - progressWidth) / 2 + progressWidth
+                bottom = spaceRect.top + progressOffsetY + progressFullHeight
+            }
+            progressRx = Utils.convertUnits(4.0f, Utils.Units.DP, Utils.Units.PX)
+            progressFullPaint.setColor(colorPrimaryContainer)
+            progressPaint.setColor(colorPrimary)
+
+            numberFormat = NumberFormat.getPercentInstance(SettingsManager.activeLang.locale)
+            numberFormat.minimumFractionDigits = 0
+            numberFormat.maximumFractionDigits = 1
+            val textSize = Utils.convertUnits(13.0f, Utils.Units.DP, Utils.Units.PX)
+            val typeface = Typeface.defaultFromStyle(Typeface.BOLD)
+            textPaint.typeface = typeface
+            textPaint.color = colorPrimary
+            textPaint.textSize = textSize
+        }
+    }
+
+    private fun drawBrightnessIndicator(canvas: Canvas) {
+        if (mBrightnessIntData.alpha < 1)
+            return
+        // Draw screen brightness indicator
+        val brightness = activityControl?.getScreenBacklightLevel()
+        brightness?.let { value ->
+            mBrightnessIntData.apply {
+                // Update alpha on all Paint objects
+                fillPaint.alpha = alpha
+                progressPaint.alpha = alpha
+                progressFullPaint.alpha = alpha
+                textPaint.alpha = alpha
+                brightnessIconDrawable?.alpha = alpha
+                // Draw background
+                canvas.drawRoundRect(spaceRect, spaceRectRx, spaceRectRx, fillPaint)
+                // Draw icon
+                brightnessIconDrawable?.let {
+                    it.bounds = iconRect
+                    it.draw(canvas)
+                }
+                // Draw progress bar
+                canvas.drawRoundRect(progressFullRect, progressRx, progressRx, progressFullPaint)
+                if (value > 1) {
+                    val ky = progressFullRect.height() / 100.0f
+                    val brightnessYPos = progressFullRect.bottom - value * ky
+                    progressRect.top = brightnessYPos
+                    canvas.drawRoundRect(progressRect, progressRx, progressRx, progressPaint)
+                }
+                // Draw brightness value
+                val text = if (value >= 0) {
+                    numberFormat.format(value.toFloat() / 100f)
+                } else {
+                    context.getString(R.string.brightness_system_short)
+                }
+                textPaint.getTextBounds(text, 0, text.length, textBounds)
+                val textWidth = textBounds.width()
+                val textHeight = textBounds.height()
+                val textOffset = Utils.convertUnits(8.0f, Utils.Units.DP, Utils.Units.PX)
+                val textPosX = spaceRect.left + (spaceRect.width() - textWidth) / 2
+                val textPosY = spaceRect.top + textOffset + textHeight
+                canvas.drawText(text, textPosX, textPosY.toFloat(), textPaint)
             }
         }
     }
@@ -3587,7 +3787,7 @@ class ReaderView : SurfaceView, Recyclable {
                     }
                      */
                     callback(it)
-                    drawStatusBar_impl(it)
+                    drawAssets(it)
                 }
             } finally {
                 //log.verbose("exiting finally");
@@ -3700,6 +3900,7 @@ class ReaderView : SurfaceView, Recyclable {
         // Recreate all popups to use the new theme on them
         updatePopupsForTheme()
         updateTextSelectHandleAssets()
+        updateProgressIndicatorData()
         val symbols = DecimalFormatSymbols(SettingsManager.activeLang.locale)
         BackgroundThread.postBackground {
             mDoc.setDecimalPointChar(symbols.decimalSeparator)
@@ -4955,5 +5156,9 @@ class ReaderView : SurfaceView, Recyclable {
             1.70f, 1.80f, 1.90f, 2.00f, 2.10f, 2.20f, 2.30f, 2.40f, 2.50f, 2.60f,
             2.70f, 2.80f, 2.90f, 3.00f, 3.10f, 3.20f, 3.30f, 3.40f, 3.50f
         )
+        private const val BRIGHTNESS_RESET_TIME = 1000L     // 1 sec
+        private const val BRIGHTNESS_SHOW_TIME = 1000L      // 1 sec
+        private const val BRIGHTNESS_HIDE_INTERVAL = 17L    // 17 ms
+        private const val BRIGHTNESS_DEC_VALUE = 5          // alpha decrement value
     }
 }

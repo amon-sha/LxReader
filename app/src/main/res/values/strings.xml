@@ -518,4 +518,5 @@
     <string name="left_edge">Left edge</string>
     <string name="right_edge">Right edge</string>
     <string name="use_by_default_for_new_files">use by default for new files</string>
+    <string name="brightness_system_short">Sys.</string>
 </resources>
