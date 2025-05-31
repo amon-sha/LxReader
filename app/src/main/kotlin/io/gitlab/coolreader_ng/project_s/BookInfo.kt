@@ -151,6 +151,9 @@ class BookInfo() : Parcelable {
     var lastPosition: Bookmark? = null
         private set
 
+    val notReadingYet: Boolean
+        get() = null == lastPosition && bookmarks.isEmpty()
+
     /**
      * Extra data (byte array)
      */

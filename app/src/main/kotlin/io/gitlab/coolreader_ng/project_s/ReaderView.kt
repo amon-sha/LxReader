@@ -2961,8 +2961,7 @@ class ReaderView : SurfaceView, Recyclable {
                         if (bookInfo?.isBookFileExists == true) {
                             // file found in DB & exists
                             bi = BookInfo(bookInfo)
-                            val notReadingYet = bi.bookmarkCount == 0
-                            if (notReadingYet) {
+                            if (bi.notReadingYet) {
                                 log.debug("Book found, but not reading yet, applying embedded styles flags if required...")
                                 val allowEmbeddedStylesDef = mSettings.getInt(
                                     PropNames.App.PROP_DOC_EMBEDDED_STYLES_DEF,
