@@ -195,7 +195,12 @@ class LibraryFragmentContents(
             mSearchView.hide()
             return true
         }
-        val fragment = childFragmentManager.findFragmentById(R.id.fragmentView)
+        val fragment = try {
+            childFragmentManager.findFragmentById(R.id.fragmentView)
+        } catch (_: IllegalStateException) {
+            // Fragment <...> has not been attached yet.
+            return false
+        }
         val processed = if (fragment is AbleBackwards) fragment.onBackPressed() else false
         if (processed)
             return true
@@ -819,14 +824,15 @@ class LibraryFragmentContents(
             dialog.showDialog(requireContext())
         } else {
             // open book for reading
-            startActivity(Intent(
-                Intent.ACTION_VIEW,
-                Uri.Builder().scheme("file").path(bookInfo.fileInfo.pathNameWA).build(),
-                context,
-                ReaderActivity::class.java
-            ).apply {
-                setPackage(requireContext().packageName)
-            })
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.Builder().scheme("file").path(bookInfo.fileInfo.pathNameWA).build(),
+                    context,
+                    ReaderActivity::class.java
+                ).apply {
+                    setPackage(requireContext().packageName)
+                })
             if (finishWhenOpeningBook)
                 requireActivity().finish()
         }
@@ -854,7 +860,8 @@ class LibraryFragmentContents(
             if (toRemoveInfoList.isNotEmpty()) {
                 dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
                     override fun run(binder: DBServiceBinder) {
-                        binder.removeMultipleBookInfo(toRemoveInfoList,
+                        binder.removeMultipleBookInfo(
+                            toRemoveInfoList,
                             object : DBService.BooksOperationCallback {
                                 override fun onBooksProcessed(result: Map<BookInfo, Boolean>?) {
                                     BackgroundThread.postGUI {
