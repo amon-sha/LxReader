@@ -241,6 +241,7 @@ class ReaderView : SurfaceView, Recyclable {
     private var mCurrentBrightnessPrevYPos = -1
     private var mUpdateBrightnessControlPrevYPos = -1
     private val mBrightnessResetRunnable = Runnable {
+        stopBrightnessControl(0, 0)
         mCurrentBrightnessValue = -1
         activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
         showBrightnessIndicator()
@@ -1835,29 +1836,32 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun updateBrightnessControl(x: Int, y: Int) {
-        val ydiff = abs(mUpdateBrightnessControlPrevYPos - y)
-        mUpdateBrightnessControlPrevYPos = y
-        if (ydiff < SENSORS_THRESHOLD)
-            return
-        val pdiff = 100 * (mCurrentBrightnessPrevYPos - y) / this@ReaderView.height
-        var newValue = mCurrentBrightnessValue + pdiff
-        if (newValue < 1) {
-            if (mCurrentBrightnessValue > 0)
-                newValue = 1
-            else if (newValue < -1)
-                newValue = -1
-            mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
-            mBrightnessIndicatorHandle.postDelayed(mBrightnessResetRunnable, BRIGHTNESS_RESET_TIME)
-        } else {
-            if (newValue > 100)
-                newValue = 100
-            mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
-        }
-        if (newValue != mCurrentBrightnessValue) {
-            mCurrentBrightnessValue = newValue
-            activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
-            mCurrentBrightnessPrevYPos = y
-            showBrightnessIndicator()
+        if (mCurrentBrightnessPrevYPos > -1) {
+            val ydiff = abs(mUpdateBrightnessControlPrevYPos - y)
+            mUpdateBrightnessControlPrevYPos = y
+            if (ydiff < SENSORS_THRESHOLD)
+                return
+            val base = if (mCurrentBrightnessValue < 30) 15 + 3 * mCurrentBrightnessValue else 100
+            val pdiff = base * (mCurrentBrightnessPrevYPos - y) / this@ReaderView.height
+            var newValue = mCurrentBrightnessValue + pdiff
+            if (newValue < 0) {
+                newValue = 0
+                mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
+                mBrightnessIndicatorHandle.postDelayed(
+                    mBrightnessResetRunnable,
+                    BRIGHTNESS_RESET_TIME
+                )
+            } else {
+                if (newValue > 100)
+                    newValue = 100
+                mBrightnessIndicatorHandle.removeCallbacks(mBrightnessResetRunnable)
+            }
+            if (newValue != mCurrentBrightnessValue) {
+                mCurrentBrightnessValue = newValue
+                activityControl?.setScreenBacklightLevel(mCurrentBrightnessValue)
+                mCurrentBrightnessPrevYPos = y
+                showBrightnessIndicator()
+            }
         }
     }
 

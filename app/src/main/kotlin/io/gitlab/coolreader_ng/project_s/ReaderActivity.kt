@@ -161,21 +161,17 @@ class ReaderActivity : AppCompatActivity() {
             mBacklightControl.onUserActivity()
             BackgroundThread.executeGUI {
                 try {
-                    val b: Float
                     // screenBacklightBrightness is 0..100
-                    if (mScreenBacklightBrightness >= 0) {
-                        val percent = mScreenBacklightBrightness
-                        val minb = 8f
-                        b = if (percent >= minb) percent / 100f else minb / 100f
+                    val b = if (mScreenBacklightBrightness >= 0) {
+                        mScreenBacklightBrightness.toFloat() / 100f
                     } else {
                         // use system brightness value
-                        b = -1.0f
+                        WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                     }
-                    //log.verbose("Brightness: $b")
                     updateBacklightBrightness(b)
                     // TODO: implement this
                     //updateButtonsBrightness(if (keyBacklightOff) 0.0f else -1.0f)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // ignore
                 }
             }
@@ -1198,10 +1194,7 @@ class ReaderActivity : AppCompatActivity() {
             PropNames.App.THEME -> setAppTheme(value)
             PropNames.App.LOCALE -> setLanguage(value)
             PropNames.App.SCREEN_BACKLIGHT_LOCK -> setScreenBacklightDuration(
-                Utils.parseInt(
-                    value,
-                    0
-                )
+                Utils.parseInt(value, 0)
             )
 
             PropNames.App.FULLSCREEN -> {
@@ -1231,12 +1224,7 @@ class ReaderActivity : AppCompatActivity() {
             }
 
             PropNames.App.SCREEN_BACKLIGHT -> setScreenBacklightLevelImpl(
-                Utils.parseInt(
-                    value,
-                    -1,
-                    -1,
-                    100
-                )
+                Utils.parseInt(value, -1, -1, 100)
             )
 
             PropNames.App.LOGGING_ALWAYS -> {
@@ -1476,7 +1464,7 @@ class ReaderActivity : AppCompatActivity() {
             backlight
         mActivityControl.onUserActivity()
         // TODO: for e-ink devices use alternative method
-        log.debug("Set screen brightness to ${backlight}")
+        log.debug("Set screen brightness to $backlight")
     }
 
     private fun showSettingsImpl(fragmentClassName: String? = null) {
@@ -1734,7 +1722,7 @@ class ReaderActivity : AppCompatActivity() {
                 changed = true
             }
             if (changed) {
-                log.debug("Window attribute changed: $attrs")
+                log.debug("Window brightness changed to $bb")
                 wnd.attributes = attrs
             }
         }
