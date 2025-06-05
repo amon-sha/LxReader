@@ -664,10 +664,6 @@ class ReaderView : SurfaceView, Recyclable {
                         }
                     }
                     mmInBrightnessControl = false
-                } ?: run {
-                    mmInBrightnessControl = isInBrightnessControlArea(e)
-                    if (mmInBrightnessControl)
-                        startBrightnessControl(e.x.toInt(), e.y.toInt())
                 }
             }
             if (isAnimationAllowed && isAnimationInProgress) {
@@ -691,6 +687,7 @@ class ReaderView : SurfaceView, Recyclable {
             }
             if (mmInBrightnessControl) {
                 stopBrightnessControl(e.x.toInt(), e.y.toInt())
+                mmInBrightnessControl = false
                 return true
             }
             if (isAnimationAllowed || !mInPageViewMode) {
@@ -837,11 +834,17 @@ class ReaderView : SurfaceView, Recyclable {
                     return true
                 }
             }
-            //log.debug("onScroll(): dX=$dX; dY=$dY")
-            if (mmInBrightnessControl)
-                mmInBrightnessControl = isInBrightnessControlArea(e2)
+            val prevInBrightnessControl = mmInBrightnessControl
+            if (!mmInBrightnessControl)
+                mmInBrightnessControl =
+                    isInBrightnessControlArea(e1) &&
+                            isInBrightnessControlArea(e2) &&
+                            abs(dY) > 2 * abs(dX)
             if (mmInBrightnessControl) {
-                updateBrightnessControl(e2.x.toInt(), e2.y.toInt())
+                if (!prevInBrightnessControl)
+                    startBrightnessControl(e2.x.toInt(), e2.y.toInt())
+                else
+                    updateBrightnessControl(e2.x.toInt(), e2.y.toInt())
                 return true
             }
             if (isAnimationAllowed || !mInPageViewMode) {
@@ -1832,7 +1835,7 @@ class ReaderView : SurfaceView, Recyclable {
             mCurrentBrightnessValue = it.getScreenBacklightLevel()
         }
         mCurrentBrightnessPrevYPos = y
-        updateBrightnessControl(x, y)
+        mUpdateBrightnessControlPrevYPos = y
     }
 
     private fun updateBrightnessControl(x: Int, y: Int) {
@@ -1900,11 +1903,12 @@ class ReaderView : SurfaceView, Recyclable {
         mNextPageCache = null
         val layoutInflater = LayoutInflater.from(context)
         val imageViewBarView = layoutInflater.inflate(R.layout.imageview_bar, null)
-        mImageViewer = ImageViewer(this, image, imageViewBarView)
-        mImageViewer!!.onCloseListener = object : OnCloseListener {
-            override fun onClose() {
-                mImageViewer = null
-                asyncDrawPage()
+        mImageViewer = ImageViewer(this, image, imageViewBarView).apply {
+            onCloseListener = object : OnCloseListener {
+                override fun onClose() {
+                    mImageViewer = null
+                    asyncDrawPage()
+                }
             }
         }
         asyncDrawPage()
@@ -2315,13 +2319,18 @@ class ReaderView : SurfaceView, Recyclable {
             mBrightnessIntData.apply {
                 if (showTimeout) {
                     alpha -= BRIGHTNESS_DEC_VALUE
-                    drawOnSurface()
-                    if (alpha > 0) {
-                        // repeat
-                        mBrightnessIndicatorHandle.postDelayed(
-                            mBrightnessHideRunnable,
-                            BRIGHTNESS_HIDE_INTERVAL
-                        )
+                    if (isAnimationInProgress) {
+                        // Stop hide animation
+                        alpha = 0
+                    } else {
+                        drawOnSurface()
+                        if (alpha > 0) {
+                            // repeat
+                            mBrightnessIndicatorHandle.postDelayed(
+                                mBrightnessHideRunnable,
+                                BRIGHTNESS_HIDE_INTERVAL
+                            )
+                        }
                     }
                 } else {
                     showTimeout = true
