@@ -1,0 +1,2 @@
+The minimum screen brightness limit of 8% has been removed.
+Bug fixes.
