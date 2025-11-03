@@ -27,7 +27,7 @@ die()
 }
 
 arch_list="aarch64-linux-android arm-linux-androideabi x86_64-linux-android i686-linux-android"
-pkg_list="libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
+pkg_list="libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
 
 # cleanup
 for arch in ${arch_list}
