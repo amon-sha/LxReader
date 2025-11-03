@@ -33,7 +33,7 @@ list(APPEND CMAKE_FIND_ROOT_PATH "${CRENGINE_NG_ARCH_PREFIX_PATH}")
 
 find_library(log-lib log)
 #set(CMAKE_FIND_DEBUG_MODE ON)
-find_package(crengine-ng 0.9.12 REQUIRED CONFIG)
+find_package(crengine-ng 0.9.13 REQUIRED CONFIG)
 
 include_directories(${CRENGINE_NG_INCLUDE_DIR})
 

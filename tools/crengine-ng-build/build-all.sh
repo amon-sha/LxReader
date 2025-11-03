@@ -2,7 +2,7 @@
 
 ###########################################################################
 #   LxReader, crengine-ng builder                                         #
-#   Copyright (C) 2024 Aleksey Chernov <valexlin@gmail.com>               #
+#   Copyright (C) 2024,2025 Aleksey Chernov <valexlin@gmail.com>          #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
@@ -28,11 +28,11 @@
 
 #set -x
 
-VERSION="0.9.12"
+VERSION="0.9.13"
 SRCFILE="crengine-ng-${VERSION}.tar.bz2"
 SRCDIR="crengine-ng-${VERSION}"
 SRCURL="https://gitlab.com/coolreader-ng/crengine-ng/-/archive/${VERSION}/${SRCFILE}"
-SHA512="bd400a8b3d6cc0938f82863a995885ce28a5ad02cfedd9429fd603698cd4f2bfb9fe8460cdb737c59c7008004e1c03fc9d1359f3c7223233d4e5380016cff4b0"
+SHA512="5289d045dd226b34747c70ca109eeee1d54d69309213d15bd788db554f76a1eefe7eb47f02bb91ea4a96a418e07b6c3df199ed26ff40800e6cdfdb93862f6a15"
 
 
 source ./make.conf
@@ -176,6 +176,10 @@ do_clean()
 
 do_configure()
 {
+	# We cannot set CMAKE_FIND_ROOT_PATH_MODE_LIBRARY to "BOTH" 
+	# because there is a risk that libraries from the host system 
+	# will be found instead of the CMAKE_PREFIX_PATH path.
+	# Therefore, specifying CMAKE_PREFIX_PATH does not make sense.
 	cmake -G 'Unix Makefiles' \
 		-DCMAKE_BUILD_TYPE=${cmake_build_type} \
 		-DCMAKE_INSTALL_PREFIX="${prefix}" \
@@ -184,6 +188,9 @@ do_configure()
 		-DPNG_LIBRARY="${libs_prefix}/lib/libpng16.a" \
 		-DJPEG_INCLUDE_DIR="${libs_prefix}/include/" \
 		-DJPEG_LIBRARY="${libs_prefix}/lib/libjpeg.a" \
+		-DWebP_INCLUDE_DIR="${libs_prefix}/include/" \
+		-DWebP_LIBRARY="${libs_prefix}/lib/libwebp.a" \
+		-DWebPDemux_LIBRARY="${libs_prefix}/lib/libwebpdemux.a" \
 		-DFREETYPE_INCLUDE_DIRS="${libs_prefix}/include/freetype2" \
 		-DFREETYPE_LIBRARY="${libs_prefix}/lib/libfreetype.a" \
 		-DHarfBuzz_INCLUDE_DIR="${libs_prefix}/include/harfbuzz" \
@@ -207,6 +214,7 @@ do_configure()
 		-DLDOM_USE_OWN_MEM_MAN=OFF \
 		-DWITH_LIBPNG=ON \
 		-DWITH_LIBJPEG=ON \
+		-DWITH_LIBWEBP=ON \
 		-DWITH_FREETYPE=ON \
 		-DWITH_HARFBUZZ=ON \
 		-DWITH_LIBUNIBREAK=ON \
