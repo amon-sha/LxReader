@@ -27,8 +27,8 @@ android {
         // 1.2.3   -> 01020300
         // 1.2.3.0 -> 01020300
         // 1.2.3.4 -> 01020304
-        versionCode = 80500
-        versionName = "0.8.5"
+        versionCode = 80600
+        versionName = "0.8.6"
     }
 
     buildTypes {

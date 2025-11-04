@@ -1,0 +1,2 @@
+Added support for webp images in books (using crengine-ng-0.9.13).
+Third-party libraries have been updated.
