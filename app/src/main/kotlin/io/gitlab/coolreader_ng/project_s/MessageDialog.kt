@@ -214,7 +214,7 @@ class MessageDialog() {
                 layoutParams.setMargins(_8dp, 0, _8dp, 0)
                 for ((idx, option) in options.withIndex()) {
                     val checkBox =
-                        CheckBox(context, null, com.google.android.material.R.attr.checkboxStyle)
+                        CheckBox(context, null, androidx.appcompat.R.attr.checkboxStyle)
                     checkBox.text = option
                     checkBox.tag = idx
                     group.addView(checkBox, layoutParams)

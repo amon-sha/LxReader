@@ -118,7 +118,8 @@ class MyColorSelectorView @JvmOverloads constructor(
         // The program crashes if we try to use the showAsDropDown() method with API < 26
         //  when this view is hosted in another PopupWindow.
         //  In this case, the popupParent property must be set and then the showAtLocation() method will be used.
-        val showAsDropDown = (null == popupParent) || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        val showAsDropDown =
+            (null == popupParent) || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
         if (0 == mDropDownWidth) {
             mDropDownWidth =
                 if (showAsDropDown) mTextInputLayout.width else 3 * metrics.widthPixels / 4
@@ -184,8 +185,7 @@ class MyColorSelectorView @JvmOverloads constructor(
         val layoutInflater = LayoutInflater.from(context)
         val formView = layoutInflater.inflate(R.layout.mcsv2_color_compose_form, null, false)
         val form = MyColorComposeForm(formView, mCurrentColor)
-        val formPopup =
-            PopupWindow(context, null, com.google.android.material.R.attr.popupWindowStyle)
+        val formPopup = PopupWindow(context, null, androidx.appcompat.R.attr.popupWindowStyle)
         formPopup.contentView = formView
         formPopup.isOutsideTouchable = true
         formPopup.isTouchable = true
@@ -403,7 +403,7 @@ class MyColorSelectorView @JvmOverloads constructor(
         val dropDownView = layoutInflater.inflate(R.layout.mcsv2_dropdown_container, null, false)
         mFlexbox = dropDownView.findViewById(R.id.mcsv2_flexbox)
         mDropDownPopup =
-            PopupWindow(context, null, com.google.android.material.R.attr.popupMenuStyle)
+            PopupWindow(context, null, androidx.appcompat.R.attr.popupMenuStyle)
         mDropDownPopup.contentView = dropDownView
         mDropDownPopup.isOutsideTouchable = true
         mDropDownPopup.isTouchable = true

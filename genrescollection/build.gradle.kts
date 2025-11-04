@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.gitlab.coolreader_ng.genrescollection"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21

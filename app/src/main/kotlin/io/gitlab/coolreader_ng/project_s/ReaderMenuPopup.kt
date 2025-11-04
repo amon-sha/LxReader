@@ -63,7 +63,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
 
     private fun buildActionButton(context: Context, action: ReaderAction): Button {
         val button =
-            MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle)
+            MaterialButton(context, null, androidx.appcompat.R.attr.borderlessButtonStyle)
         button.textAlignment = View.TEXT_ALIGNMENT_CENTER
         // Get interface language
         val text = context.getString(action.nameResId)
@@ -78,7 +78,7 @@ class ReaderMenuPopup(private val parent: View, contentView: View) {
         val btnPadding =
             Utils.convertUnits(8f, from = Utils.Units.DP, to = Utils.Units.PX).roundToInt()
         button.setPadding(btnPadding, btnPadding, btnPadding, btnPadding)
-        val attrs = intArrayOf(com.google.android.material.R.attr.colorPrimary)
+        val attrs = intArrayOf(androidx.appcompat.R.attr.colorPrimary)
         val a = context.obtainStyledAttributes(attrs)
         val colorPrimary = a.getColorStateList(0)
         a.recycle()

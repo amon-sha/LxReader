@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.gitlab.coolreader_ng.textvalidators"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21
@@ -39,5 +39,5 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.core:core-ktx:1.17.0")
 }

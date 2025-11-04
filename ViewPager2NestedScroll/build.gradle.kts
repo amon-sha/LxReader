@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "androidx.viewpager2.integration.testapp"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21
@@ -39,8 +39,8 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.16.0")
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
     // ViewPager2
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 }

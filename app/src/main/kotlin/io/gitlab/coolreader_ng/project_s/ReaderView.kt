@@ -3643,7 +3643,7 @@ class ReaderView : SurfaceView, Recyclable {
         mBrightnessIntData.apply {
             val attrs = context.obtainStyledAttributes(
                 intArrayOf(
-                    com.google.android.material.R.attr.colorPrimary,
+                    androidx.appcompat.R.attr.colorPrimary,
                     com.google.android.material.R.attr.colorPrimaryContainer,
                     //com.google.android.material.R.attr.colorSecondary,
                     android.R.attr.colorBackground

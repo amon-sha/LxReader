@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "io.gitlab.coolreader_ng.mygesturedetector"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 21
