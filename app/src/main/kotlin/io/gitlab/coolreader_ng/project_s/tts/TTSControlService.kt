@@ -635,6 +635,7 @@ class TTSControlService : AbstractService("tts") {
             mTitle = null
             val data = intent?.extras
             if (null != data) {
+                data.classLoader = BookInfo::class.java.classLoader
                 val bookInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     data.getParcelable("bookInfo", BookInfo::class.java)
                 else
