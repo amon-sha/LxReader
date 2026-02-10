@@ -5,7 +5,7 @@ PN="harfbuzz"
 PV="12.1.0"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="1"
+REV="2"
 SRCFILE="${PN}-${PV}.tar.xz"
 SHA512="94cbc3fe8fad30f4f7871bdddc8b129c486ab55329f9b48c6336fdf15d05f09c3c96cac51f68a0218db113b4783c07ce5d6bb455ccc875b31fd2261e3e8dc559"
 
@@ -61,8 +61,6 @@ src_configure() {
 		-DHB_HAVE_UNISCRIBE=OFF \
 		-DHB_BUILD_UTILS=OFF \
 		-DHB_BUILD_SUBSET=OFF \
-		-DFREETYPE_INCLUDE_DIRS="${PREFIX}/include/freetype2" \
-		-DFREETYPE_LIBRARY="${PREFIX}/lib/libfreetype.a" \
 		${local_add_args} \
 		${CMAKE_ADD_ARGS} \
 		-DCMAKE_C_FLAGS="${CFLAGS}" \
@@ -72,10 +70,10 @@ src_configure() {
 
 src_compile() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake VERBOSE=1 || die "make failed!"
+	domake || die "make failed!"
 }
 
 src_install() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake install || die "make install failed!"
+	domake_install || die "make install failed!"
 }

@@ -5,7 +5,7 @@ PN="utf8proc"
 PV="2.11.0"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="1"
+REV="2"
 SRCFILE="v${PV}.tar.gz"
 SHA512="bf9bfb20036e8b709449ee4a11592becf99e61f4c82d03519ab9de1a93ca47d6f8ed4b0bb471f7ca3ae06293275a391a9102ae810a9e07e914789d05ddbd25ab"
 
@@ -32,10 +32,10 @@ src_configure() {
 
 src_compile() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake VERBOSE=1 || die "make failed!"
+	domake || die "make failed!"
 }
 
 src_install() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake install || die "make install failed!"
+	domake_install || die "make install failed!"
 }

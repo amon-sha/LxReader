@@ -32,5 +32,5 @@ src_compile() {
 
 src_install() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake install || die "make install failed!"
+	domake_install || die "make install failed!"
 }

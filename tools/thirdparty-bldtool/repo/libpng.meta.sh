@@ -5,7 +5,7 @@ PN="libpng"
 PV="1.6.50"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="1"
+REV="2"
 SRCFILE="${PN}-${PV}.tar.xz"
 SHA512="05adc94ef532bbddaae46e087088a23236e6528fd3fc705c8edfb5ff293983b790d4361d6b20c20df73632a9fbe55d2f394296385cd8efd646f58393ff21257d"
 
@@ -34,10 +34,10 @@ src_configure() {
 
 src_compile() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake VERBOSE=1 || die "make failed!"
+	domake || die "make failed!"
 }
 
 src_install() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake install || die "make install failed!"
+	domake_install || die "make install failed!"
 }

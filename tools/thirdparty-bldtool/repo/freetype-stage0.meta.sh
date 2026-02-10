@@ -5,7 +5,7 @@ PN="freetype"
 PV="2.14.1"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="1"
+REV="2"
 SRCFILE="${PN}-${PV}.tar.xz"
 SHA512="28284da99be52e90c7883fd668131cd44227ce68b98a57767fc33b2fe73e4baa5425cba4144bf3094192946d2abec03cec7afefe6300c0cda6787fae91966bad"
 URL="https://download.savannah.gnu.org/releases/${PN}/${SRCFILE}"
@@ -43,8 +43,6 @@ src_configure() {
 		-DFT_REQUIRE_PNG=ON \
 		-DFT_DISABLE_HARFBUZZ=ON \
 		-DFT_DISABLE_BROTLI=ON \
-		-DPNG_PNG_INCLUDE_DIR="${PREFIX}/include/" \
-		-DPNG_LIBRARY="${PREFIX}/lib/libpng16.a" \
 		${CMAKE_ADD_ARGS} \
 		-DCMAKE_C_FLAGS="${CFLAGS}" \
 		-DCMAKE_CXX_FLAGS="${CXXFLAGS}" \
@@ -53,10 +51,10 @@ src_configure() {
 
 src_compile() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake VERBOSE=1 || die "make failed!"
+	domake || die "make failed!"
 }
 
 src_install() {
 	cd "${BUILDDIR}" || die "chdir failed!"
-	domake install || die "make install failed!"
+	domake_install || die "make install failed!"
 }
