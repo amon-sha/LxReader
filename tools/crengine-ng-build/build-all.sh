@@ -2,7 +2,7 @@
 
 ###########################################################################
 #   LxReader, crengine-ng builder                                         #
-#   Copyright (C) 2024,2025 Aleksey Chernov <valexlin@gmail.com>          #
+#   Copyright (C) 2024-2026 Aleksey Chernov <valexlin@gmail.com>          #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
@@ -34,6 +34,9 @@ SRCDIR="crengine-ng-${VERSION}"
 SRCURL="https://gitlab.com/coolreader-ng/crengine-ng/-/archive/${VERSION}/${SRCFILE}"
 SHA512="5289d045dd226b34747c70ca109eeee1d54d69309213d15bd788db554f76a1eefe7eb47f02bb91ea4a96a418e07b6c3df199ed26ff40800e6cdfdb93862f6a15"
 
+PATCHES="
+0.9.13-account-find-root-path.patch
+"
 
 source ./make.conf
 
@@ -62,12 +65,20 @@ then
 	echo "  relwithdebinfo"
 	die "Terminated"
 fi
+shift
 clean_mode=no
-mode=$2
-if [ "x${mode}" = "xclean" ]
-then
-	clean_mode=yes
-fi
+verbose_mode=no
+while [ -n "$1"  ]
+do
+	if [ "x$1" = "x--clean" ]
+	then
+		clean_mode=yes
+	elif [ "x$1" = "x--verbose" -o "x$1" = "x-V" ]
+	then
+		verbose_mode=yes
+	fi
+	shift
+done
 
 cmake_build_type=
 prefix_prefix=
@@ -138,7 +149,7 @@ do_fetch()
 		# check sha512 summ
 		echo "${SHA512} *${SRCFILE}" > "${SRCFILE}.sha512"
 		shasum -c "${SRCFILE}.sha512" && valid=y
-		rm -f "${tmpd}/${SRCFILE}.sha512"
+		rm -f "${SRCFILE}.sha512"
 	fi
 	if [ "x${valid}" != "xy" -a "x${exist}" = "xy" ]
 	then
@@ -150,59 +161,84 @@ do_fetch()
 
 do_unpack()
 {
+	local tar_verbose_opts=
+	local rm_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		tar_verbose_opts="-v"
+		rm_verbose_opts="-v"
+	fi
+	local prep_file_mark=".prepared"
 	pushd "$tmpd"
 	local ret=
 	test -f "${SRCDIR}" && exist=y
 	if [ ! -d "${SRCDIR}" ]
 	then
-		tar -xvjf ${SRCFILE}
+		rm -f "${prep_file_mark}"
+		tar -xj ${tar_verbose_opts} -f ${SRCFILE}
 		ret=$?
 	else
 		ret=0
 	fi
 	if [ $ret -ne 0 ]
 	then
-		rm -rfv ./${SRCDIR}
+		rm -rf ${rm_verbose_opts} ./${SRCDIR}
 	fi
 	popd
 	return $ret
 }
 
+do_prepare()
+{
+	local have_errors=
+	local prep_file_mark=".prepared"
+	if [ ! -f "${tmpd}/${prep_file_mark}" ]
+	then
+		# Apply patches
+		pushd "${tmpd}/${SRCDIR}" || die
+		for f in ${PATCHES}
+		do
+			echo "Applying patch ${f}..."
+			local ff="../../patches/${f}"
+			patch -p1 -i "${ff}" || have_errors=y
+		done
+		popd
+		if [ "x${have_errors}" = "x" ]
+		then
+			echo "1" > "${tmpd}/${prep_file_mark}"
+		fi
+	fi
+	test "x${have_errors}" = "x" && return 0 || return 1
+}
+
 do_clean()
 {
-	rm -v *.log
-	make clean
+	local rm_verbose_opts=
+	local cmake_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		rm_verbose_opts="-v"
+		cmake_verbose_opts="-v"
+	fi
+	rm ${rm_verbose_opts} *.log
+	cmake --build . --target=clean $cmake_verbose_opts
+	return $?
 }
 
 do_configure()
 {
 	# We cannot set CMAKE_FIND_ROOT_PATH_MODE_LIBRARY to "BOTH" 
-	# because there is a risk that libraries from the host system 
-	# will be found instead of the CMAKE_PREFIX_PATH path.
+	#  because there is a risk that libraries from the host system 
+	#  will be found instead of the CMAKE_PREFIX_PATH path.
 	# Therefore, specifying CMAKE_PREFIX_PATH does not make sense.
-	cmake -G 'Unix Makefiles' \
+	# Therefore, we set CMAKE_FIND_ROOT_PATH to specify the
+	#  location of dependency libraries.
+	cmake -G "${CMAKE_GENERATOR}" \
 		-DCMAKE_BUILD_TYPE=${cmake_build_type} \
 		-DCMAKE_INSTALL_PREFIX="${prefix}" \
+		-DCMAKE_FIND_ROOT_PATH="${libs_prefix}" \
 		${cmake_add_args} \
-		-DPNG_PNG_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DPNG_LIBRARY="${libs_prefix}/lib/libpng16.a" \
-		-DJPEG_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DJPEG_LIBRARY="${libs_prefix}/lib/libjpeg.a" \
-		-DWebP_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DWebP_LIBRARY="${libs_prefix}/lib/libwebp.a" \
-		-DWebPDemux_LIBRARY="${libs_prefix}/lib/libwebpdemux.a" \
-		-DFREETYPE_INCLUDE_DIRS="${libs_prefix}/include/freetype2" \
-		-DFREETYPE_LIBRARY="${libs_prefix}/lib/libfreetype.a" \
-		-DHarfBuzz_INCLUDE_DIR="${libs_prefix}/include/harfbuzz" \
-		-DHarfBuzz_LIBRARY="${libs_prefix}/lib/libharfbuzz.a" \
-		-DFRIBIDI_INCLUDE_DIR="${libs_prefix}/include/fribidi" \
-		-DFRIBIDI_LIBRARY="${libs_prefix}/lib/libfribidi.a" \
-		-DLIBUNIBREAK_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DLIBUNIBREAK_LIBRARY="${libs_prefix}/lib/libunibreak.a" \
-		-DZSTD_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DZSTD_LIBRARY="${libs_prefix}/lib/libzstd.a" \
-		-DUTF8PROC_INCLUDE_DIR="${libs_prefix}/include/" \
-		-DUTF8PROC_LIBRARY="${libs_prefix}/lib/libutf8proc.a" \
+		-DWebP_USE_STATIC_LIBS=ON \
 		-DCRE_BUILD_SHARED=OFF \
 		-DCRE_BUILD_STATIC=ON \
 		-DADD_DEBUG_EXTRA_OPTS=OFF \
@@ -233,24 +269,42 @@ do_configure()
 		-DENABLE_UNITTESTING=OFF \
 		-DENABLE_LTO=OFF \
 		"${tmpd}/${SRCDIR}" 2>&1 | tee conf.log
+	return ${PIPESTATUS[0]}
 }
 
 do_make()
 {
-	make ${MAKE_OPTS} VERBOSE=1 2>&1 | tee make.log
+	local cmake_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		cmake_verbose_opts="--verbose"
+	fi
+	cmake --build . ${MAKE_OPTS} ${cmake_verbose_opts} 2>&1 | tee make.log
+	return ${PIPESTATUS[0]}
 }
 
 do_install()
 {
-	make install 2>&1 | tee install.log
+	local cmake_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		cmake_verbose_opts="--verbose"
+	fi
+	cmake --build . ${MAKE_OPTS} --target=install ${cmake_verbose_opts} 2>&1 | tee install.log
+	return ${PIPESTATUS[0]}
 }
 
 do_strip()
 {
+	local strip_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		strip_verbose_opts="-v"
+	fi
 	local target1="${prefix}/lib/libcrengine-ng.a"
 	local target2="${prefix}/lib/libcrengine-ng.so"
 	local strip_exe=
-	local strip_args="--strip-debug -v"
+	local strip_args="--strip-debug ${strip_verbose_opts}"
 	local have_strip=
 	case "${arch}" in
 	"arm64-v8a")
@@ -271,8 +325,8 @@ do_strip()
 	then
 		strip_exe="${ANDROID_TOOLCHAIN_PATH_BIN}/llvm-objcopy"
 		strip_args="--strip-debug"
+		which ${strip_exe} > /dev/null 2>&1 && have_strip=yes
 	fi
-	which ${strip_exe} > /dev/null 2>&1 && have_strip=yes
 	if [ "x${have_strip}" != "xyes" ]
 	then
 		echo "I'm sorry, 'strip' tool not found, skipping..."
@@ -292,6 +346,32 @@ mkdir -p "${tmpd}" || die "mkdir failed!"
 tmpd=`realpath ${tmpd}`
 do_fetch || die "fetch failed!"
 do_unpack || die "unpack failed"
+do_prepare || die "prepare failed"
+
+which ninja > /dev/null 2>&1 && have_ninja=yes
+if [ "x${have_ninja}" = "xyes" ]
+then
+	CMAKE_GENERATOR="Ninja"
+fi
+if [ -z "${CMAKE_GENERATOR}" ]
+then
+	case "${ANDROID_NDK_HOST_TAG}" in
+	windows-*)
+		case "$SHELL" in
+		*bash|*sh)
+			CMAKE_GENERATOR="MSYS Makefiles"
+			;;
+		*)
+			CMAKE_GENERATOR="MinGW Makefiles"
+			;;
+		esac
+		;;
+	*)
+		CMAKE_GENERATOR="Unix Makefiles"
+		;;
+	esac
+fi
+export CMAKE_GENERATOR
 
 for arch in $arch_list
 do
@@ -320,7 +400,7 @@ do
 
 	export PKG_CONFIG_PATH="${libs_prefix}/lib/pkgconfig"
 	cmake_toolchain_file=${ANDROID_NDK_ROOT}/build/cmake/android.toolchain.cmake
-	cmake_add_args="-DCMAKE_TOOLCHAIN_FILE=${cmake_toolchain_file} -DANDROID_ABI=${arch} -DANDROID_STL=c++_static"
+	cmake_add_args="-DCMAKE_TOOLCHAIN_FILE=${cmake_toolchain_file} -DANDROID_ABI=${arch} -DANDROID_PLATFORM=android-21 -DANDROID_STL=c++_static"
 	if _var_value_is_true "${ANDROID_PAGE_SIZE_16K}"
 	then
 		cmake_add_args="${cmake_add_args} -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
@@ -344,8 +424,13 @@ do
 	popd
 
 	# Cleanup
+	rm_verbose_opts=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		rm_verbose_opts="-v"
+	fi
 	if [ "x${clean_mode}" = "xyes" ]
 	then
-		rm -rfv "./${build_dir}"
+		rm -rf ${rm_verbose_opts} "./${build_dir}"
 	fi
 done
