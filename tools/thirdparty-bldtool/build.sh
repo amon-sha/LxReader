@@ -2,7 +2,7 @@
 
 ###########################################################################
 #   LxReader, third party libs builder                                    #
-#   Copyright (C) 2024 Aleksey Chernov <valexlin@gmail.com>               #
+#   Copyright (C) 2024-2026 Aleksey Chernov <valexlin@gmail.com>          #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
@@ -34,10 +34,10 @@ if [ "$#" -lt 2 ]
 then
 	echo "Usage: $0 <target> <package1> [<package2> .. <package_n>]"
 	echo "For example:"
-	echo "  $0 aarch64-linux-android libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
-	echo "  $0 arm-linux-androideabi libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
-	echo "  $0 x86_64-linux-android libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
-	echo "  $0 i686-linux-android libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
+	echo "  $0 aarch64-linux-android libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
+	echo "  $0 arm-linux-androideabi libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
+	echo "  $0 x86_64-linux-android libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
+	echo "  $0 i686-linux-android libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak utf8proc zstd"
 	echo ""
 	echo "  Clean mode:"
 	echo "    $0 <target> --clean"
@@ -45,6 +45,7 @@ then
 fi
 
 clean_mode=no
+verbose_mode=no
 spec_target=$1
 spec_target_ok=no
 shift
@@ -55,7 +56,8 @@ case "${spec_target}" in
 esac
 if [ "x${spec_target_ok}" = "xno" ]
 then
-	die "Omitted or invalid target: ${spec_target}!"
+	echo "Omitted or invalid target: ${spec_target}!"
+	exit 1
 fi
 
 packages=
@@ -64,6 +66,9 @@ do
 	if [ "x$1" == "x--clean" ]
 	then
 		clean_mode=yes
+	elif [ "x$1" == "x--verbose" -o "x$1" == "x-V" ]
+	then
+		verbose_mode=yes
 	else
 		packages="${packages} ${1}"
 	fi
@@ -72,7 +77,7 @@ done
 
 if [ "x${packages}" = "x" ]
 then
-	packages="zlib libpng libjpeg-turbo freetype-stage0 harfbuzz freetype fribidi libunibreak zstd utf8proc"
+	packages="zlib libpng libjpeg-turbo libwebp freetype-stage0 harfbuzz freetype fribidi libunibreak zstd utf8proc"
 fi
 
 thirdparty_dir="${top_srcdir}/sources"
@@ -116,11 +121,45 @@ _var_value_is_true()
 # 'make' wrapper
 domake()
 {
-	if [ "x${SHELL_REWRITE_NEED}" = "xyes" ]
+	local __cmake_verbose_arg=
+	local __make_verbose_arg=
+	if [ "x${verbose_mode}" = "xyes" ]
 	then
-		make ${MAKEOPTS} SHELL=${SHELL} $*
+		__cmake_verbose_arg="--verbose"
+		__make_verbose_arg="VERBOSE=1 V=1"
+	fi
+	if [ -f CMakeCache.txt ]
+	then
+		cmake --build . ${MAKEOPTS} ${__cmake_verbose_arg} $*
 	else
-		make ${MAKEOPTS} $*
+		if [ "x${SHELL_REWRITE_NEED}" = "xyes" ]
+		then
+			make ${MAKEOPTS} SHELL=${SHELL} ${__make_verbose_arg} $*
+		else
+			make ${MAKEOPTS} ${__make_verbose_arg} $*
+		fi
+	fi
+}
+
+domake_install()
+{
+	local __cmake_verbose_arg=
+	local __make_verbose_arg=
+	if [ "x${verbose_mode}" = "xyes" ]
+	then
+		__cmake_verbose_arg="--verbose"
+		__make_verbose_arg="VERBOSE=1 V=1"
+	fi
+	if [ -f CMakeCache.txt ]
+	then
+		cmake --install . ${__cmake_verbose_arg} $*
+	else
+		if [ "x${SHELL_REWRITE_NEED}" = "xyes" ]
+		then
+			make install SHELL=${SHELL} ${__make_verbose_arg} $*
+		else
+			make install ${__make_verbose_arg} $*
+		fi
 	fi
 }
 
@@ -212,8 +251,9 @@ deploy_package()
 	local pkg_datadir="${repo_tmpdir}/${pkgname}"
 
 	local force_update=n
-
+	local have_ninja=n
 	local pwd1=`pwd`
+	local path_saved="${PATH}"
 
 	if [ ! -d "${pkg_datadir}" ]
 	then
@@ -346,6 +386,14 @@ deploy_package()
 	fi
 	ANDROID_TOOLCHAIN_PATH_BIN="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/${ANDROID_NDK_HOST_TAG}/bin"
 	ANDROID_TOOLS_PATH_BIN="${ANDROID_NDK_ROOT}/prebuilt/${ANDROID_NDK_HOST_TAG}/bin:${ANDROID_CMAKE}/bin"
+	if [ -n "${ANDROID_TOOLCHAIN_PATH_BIN}" ]
+	then
+		export PATH="${ANDROID_TOOLCHAIN_PATH_BIN}:${PATH}"
+	fi
+	if [ -n "${ANDROID_TOOLS_PATH_BIN}" ]
+	then
+		export PATH="${ANDROID_TOOLS_PATH_BIN}:${PATH}"
+	fi
 	local _cmake_toolchain_file=${ANDROID_NDK_ROOT}/build/cmake/android.toolchain.cmake
 	case "${spec_target}" in
 	aarch64-*)
@@ -374,7 +422,6 @@ deploy_package()
 		CMAKE_ADD_ARGS="${CMAKE_ADD_ARGS} -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
 		add_ldflags="${add_ldflags} -Wl,-z,max-page-size=16384"
 	fi
-	CMAKE_GENERATOR="Unix Makefiles"
 	case "${ANDROID_NDK_HOST_TAG}" in
 	windows-*)
 		case "$SHELL" in
@@ -388,12 +435,22 @@ deploy_package()
 
 	CHOST=${spec_target}
 
+	which ninja > /dev/null 2>&1 && have_ninja=yes
+	if [ "x${have_ninja}" = "xyes" ]
+	then
+		CMAKE_GENERATOR="Ninja"
+	fi
+
+	if [ "x${CMAKE_IGNORE_PREFIX_PATH}" != "x" ]
+	then
+		CMAKE_ADD_ARGS="${CMAKE_ADD_ARGS} -DCMAKE_IGNORE_PREFIX_PATH=${CMAKE_IGNORE_PREFIX_PATH}"
+	fi
+
 	if [ -z "${CMAKE_GENERATOR}" ]
 	then
 		CMAKE_GENERATOR="Unix Makefiles"
 	fi
 
-	local path_saved="${PATH}"
 	export PREFIX="${top_srcdir}/../../native-libs/prefix/${spec_target}"
 	export CFLAGS="-g0 -O2 -pipe ${make_conf_CFLAGS} ${add_cflags} -I${PREFIX}/include"
 	export CXXFLAGS="-g0 -O2 -pipe ${make_conf_CXXFLAGS} ${add_cflags} -I${PREFIX}/include"
@@ -403,19 +460,9 @@ deploy_package()
 	export CHOST
 	export CTARGET="${spec_target}"
 	export ANDROID_NDK_ROOT
-	if [ -n "${CMAKE_ADD_ARGS}" ]
-	then
-		export CMAKE_ADD_ARGS
-	fi
+	CMAKE_ADD_ARGS="-DCMAKE_FIND_ROOT_PATH=${PREFIX} ${CMAKE_ADD_ARGS}"
+	export CMAKE_ADD_ARGS
 	export CMAKE_GENERATOR
-	if [ -n "${ANDROID_TOOLCHAIN_PATH_BIN}" ]
-	then
-		export PATH="${ANDROID_TOOLCHAIN_PATH_BIN}:${PATH}"
-	fi
-	if [ -n "${ANDROID_TOOLS_PATH_BIN}" ]
-	then
-		export PATH="${ANDROID_TOOLS_PATH_BIN}:${PATH}"
-	fi
 
 	if [ ! -f "${spec_target}/.configured" ]
 	then
@@ -531,6 +578,7 @@ fi
 
 export -f die
 export -f domake
+export -f domake_install
 
 for pkg in ${packages}
 do
