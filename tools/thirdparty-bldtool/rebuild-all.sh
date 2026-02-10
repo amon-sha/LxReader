@@ -2,7 +2,7 @@
 
 ###########################################################################
 #   LxReader, third party libs builder                                    #
-#   Copyright (C) 2024 Aleksey Chernov <valexlin@gmail.com>               #
+#   Copyright (C) 2024-2026 Aleksey Chernov <valexlin@gmail.com>          #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
