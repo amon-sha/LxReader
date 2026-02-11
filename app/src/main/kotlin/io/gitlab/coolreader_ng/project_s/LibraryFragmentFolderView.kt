@@ -444,10 +444,15 @@ class LibraryFragmentFolderView(
                     val list = cre.listFiles(f)
                     val flist = ArrayList<FileInfo>()
                     list?.let {
-                        // TODO: filter unsupported files (if requested)
                         for (item in it) {
                             if (null != item) {
-                                flist.add(FileInfo(item))
+                                if (item.isDirectory) {
+                                    flist.add(FileInfo(item))
+                                } else if (item.isFile) {
+                                    val format = DocumentFormat.byExtension(item.name)
+                                    if (null != format && DocumentFormat.NONE != format)
+                                        flist.add(FileInfo(item))
+                                }
                             }
                         }
                         flist.sortWith(FileInfoComparator(mFileSorting))
