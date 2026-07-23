@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -360,6 +361,7 @@ class SettingsManager(var context: Context) {
             PropNames.App.TOOLBAR_LOCATION to "${PropNames.App.TOOLBAR_LOCATION_TOP}",
             PropNames.App.SCREEN_ORIENTATION to "${ScreenOrientation.SYSTEM_SENSOR.ordinal}",
             PropNames.Engine.PROP_LANDSCAPE_PAGES to "2",
+            PropNames.App.PORTRAIT_PAGES to "${PropNames.App.PORTRAIT_PAGES_ONE}",
             PropNames.Engine.PROP_FALLBACK_FONT_FACES to "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; Noto Sans Arabic UI; Noto Sans Devanagari UI; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS",
             PropNames.Engine.PROP_PAGE_VIEW_MODE to "1",
             PropNames.Engine.PROP_FOOTNOTES to "1",

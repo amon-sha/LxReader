@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -98,6 +99,12 @@ class SettingsActivity : AppCompatActivity(),
 
                 PREF_KEY_LANDSCAPE_PAGES -> res =
                     properties.getProperty(PropNames.Engine.PROP_LANDSCAPE_PAGES, "1")
+
+                PREF_KEY_PORTRAIT_PAGES -> res =
+                    properties.getProperty(
+                        PropNames.App.PORTRAIT_PAGES,
+                        "${PropNames.App.PORTRAIT_PAGES_ONE}"
+                    )
 
                 PREF_KEY_FALLBACK_FONTS -> res =
                     properties.getProperty(PropNames.Engine.PROP_FALLBACK_FONT_FACES, "")
@@ -521,6 +528,9 @@ class SettingsActivity : AppCompatActivity(),
 
                 PREF_KEY_LANDSCAPE_PAGES ->
                     list.add(Pair(PropNames.Engine.PROP_LANDSCAPE_PAGES, value))
+
+                PREF_KEY_PORTRAIT_PAGES ->
+                    list.add(Pair(PropNames.App.PORTRAIT_PAGES, value))
 
                 PREF_KEY_FALLBACK_FONTS ->
                     list.add(Pair(PropNames.Engine.PROP_FALLBACK_FONT_FACES, value))
@@ -1225,6 +1235,7 @@ class SettingsActivity : AppCompatActivity(),
         const val PREF_KEY_TOOLBAR_POS = "pref_toolbar_position"
         const val PREF_KEY_SCREEN_ORIENTATION = "pref_screen_orientation"
         const val PREF_KEY_LANDSCAPE_PAGES = "pref_landscape_pages"
+        const val PREF_KEY_PORTRAIT_PAGES = "pref_portrait_pages"
         const val PREF_KEY_GFF = "generic_font_families"
         const val PREF_KEY_GFF_SERIF_FONT = "pref_gff_serif_font"
         const val PREF_KEY_GFF_SANS_SERIF_FONT = "pref_gff_sans_serif_font"

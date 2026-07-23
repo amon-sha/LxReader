@@ -263,6 +263,9 @@
     <string name="vertical_shift">Vertical shift</string>
     <string name="pseudo_page_flip">Pseudo page flip</string>
     <string name="pages_in_landscape">Number of pages in landscape mode</string>
+    <string name="pages_in_portrait">Number of pages in portrait mode</string>
+    <string name="pages_in_portrait_2_wide_screen">2 — only on a wide screen (unfolded foldable, tablet)</string>
+    <string name="pages_in_portrait_2_always">2 — always</string>
     <string name="cancel">Cancel</string>
     <string name="are_you_sure_you_want_to_reset_these_settings_">Are you sure you want to reset these settings?</string>
     <string name="leave_screen_on_for_up_to">Leave the screen on for up to</string>

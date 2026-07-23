@@ -1,6 +1,7 @@
 /***************************************************************************
  *   book reader based on crengine-ng                                      *
  *   Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>            *
+ *   Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>     *
  *                                                                         *
  *   This program is free software: you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -919,6 +920,19 @@ Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_setForceScrollViewMode
         return JNI_FALSE;
     }
     return wrapper->setForceScrollViewMode(value) ? JNI_TRUE : JNI_FALSE;
+}
+
+/*
+ * Class:     io_gitlab_coolreader_ng_project_s_LVDocViewWrapper
+ * Method:    overrideVisiblePageCount_native
+ * Signature: (JI)V
+ */
+JNIEXPORT void JNICALL
+Java_io_gitlab_coolreader_1ng_project_1s_LVDocViewWrapper_overrideVisiblePageCount_1native
+        (JNIEnv *, jobject, jlong instance, jint count) {
+    auto *wrapper = (LVDocViewWrapperPrivate *) instance;
+    auto *docView = wrapper->getDocView();
+    docView->overrideVisiblePageCount((int) count);
 }
 
 /*

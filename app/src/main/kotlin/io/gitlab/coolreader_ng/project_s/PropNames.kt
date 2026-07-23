@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,6 +36,13 @@ object PropNames {
 
         // page orientation, possible values in SettingsManager.ScreenOrientation (use ordinal property)
         const val SCREEN_ORIENTATION = "app.screen.orientation"
+
+        // Visible page count in portrait mode: integer,
+        //  one of PORTRAIT_PAGES_ONE, PORTRAIT_PAGES_TWO_WIDE_SCREEN, PORTRAIT_PAGES_TWO_ALWAYS
+        const val PORTRAIT_PAGES = "app.window.portrait.pages"
+        const val PORTRAIT_PAGES_ONE = 0
+        const val PORTRAIT_PAGES_TWO_WIDE_SCREEN = 1
+        const val PORTRAIT_PAGES_TWO_ALWAYS = 2
 
         // Screen backlight brightness, integer (-1, 0 - 100)
         const val SCREEN_BACKLIGHT = "app.screen.backlight"

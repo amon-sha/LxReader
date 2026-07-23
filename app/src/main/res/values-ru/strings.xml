@@ -244,6 +244,9 @@
     <string name="vertical_shift">Вертикальный сдвиг</string>
     <string name="pseudo_page_flip">Псевдолистание</string>
     <string name="pages_in_landscape">Число страниц в ландшафтной ориентации</string>
+    <string name="pages_in_portrait">Число страниц в портретной ориентации</string>
+    <string name="pages_in_portrait_2_wide_screen">2 — только на широком экране (разложенный складной, планшет)</string>
+    <string name="pages_in_portrait_2_always">2 — всегда</string>
     <string name="cancel">Отмена</string>
     <string name="are_you_sure_you_want_to_reset_these_settings_">Вы уверены, что хотите сбросить эти настройки?</string>
     <string name="leave_screen_on_for_up_to">Оставлять экран включенным до</string>

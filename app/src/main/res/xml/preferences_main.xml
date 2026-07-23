@@ -45,6 +45,15 @@
         app:useSimpleSummaryProvider="true" />
 
     <ListPreference
+        app:entries="@array/pages_in_portrait_titles"
+        app:entryValues="@array/pages_in_portrait_values"
+        app:iconSpaceReserved="false"
+        app:key="pref_portrait_pages"
+        app:singleLineTitle="false"
+        app:title="@string/pages_in_portrait"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
         app:entries="@array/action_on_startup_titles"
         app:entryValues="@array/action_on_startup_values"
         app:iconSpaceReserved="false"

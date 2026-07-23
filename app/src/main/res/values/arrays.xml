@@ -82,6 +82,16 @@
         <item>1</item>
         <item>2</item>
     </string-array>
+    <string-array name="pages_in_portrait_titles">
+        <item>1</item>
+        <item>@string/pages_in_portrait_2_wide_screen</item>
+        <item>@string/pages_in_portrait_2_always</item>
+    </string-array>
+    <string-array name="pages_in_portrait_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
     <string-array name="screen_lock_titles">
         <item>@string/as_in_the_system</item>
         <item>@string/_1_min</item>

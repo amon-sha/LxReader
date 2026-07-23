@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -280,6 +281,8 @@ class ReaderView : SurfaceView, Recyclable {
     private var mAnimationAllowed = true
     private var mForceUseAnimation = false
     private var mPageAnimationType = PageAnimationType.Slide
+    private var mLandscapePages = 2
+    private var mPortraitPages = PropNames.App.PORTRAIT_PAGES_ONE
     private var mHorizDeadIndent = 0
     private var mVertDeadIndent = 0
     private var isDoubleTapForActionsAllowed = false
@@ -1323,6 +1326,7 @@ class ReaderView : SurfaceView, Recyclable {
                 mRenderWidth = mRequestedWidth
                 mRenderHeight = mRequestedHeight
                 log.debug("onLoadFileEnd: resize($mRenderWidth,$mRenderHeight)")
+                updateVisiblePageCountOverride(mRenderWidth, mRenderHeight)
                 mDoc.resize(mRenderWidth, mRenderHeight)
             }
         }
@@ -2718,7 +2722,11 @@ class ReaderView : SurfaceView, Recyclable {
             }
         }
         // TODO: checkFontLanguageCompatibility
+        mLandscapePages = props.getInt(PropNames.Engine.PROP_LANDSCAPE_PAGES, 2)
+        mPortraitPages =
+            props.getInt(PropNames.App.PORTRAIT_PAGES, PropNames.App.PORTRAIT_PAGES_ONE)
         mDoc.applySettings(props)
+        updateVisiblePageCountOverride(mRenderWidth, mRenderHeight)
         invalidateImageCache()
         asyncDrawPage()
     }
@@ -3241,6 +3249,31 @@ class ReaderView : SurfaceView, Recyclable {
         return null
     }
 
+    /**
+     * Explicitly sets the visible page count in the engine based on
+     * the window dimensions and the page count settings.
+     */
+    private fun updateVisiblePageCountOverride(width: Int, height: Int) {
+        BackgroundThread.ensureBackground()
+        if (width <= 0 || height <= 0)
+            return
+        val twoPages = if (width < height) {
+            when (mPortraitPages) {
+                PropNames.App.PORTRAIT_PAGES_TWO_ALWAYS -> true
+                PropNames.App.PORTRAIT_PAGES_TWO_WIDE_SCREEN ->
+                    Utils.convertUnits(
+                        width.toFloat(),
+                        Utils.Units.PX,
+                        Utils.Units.DP
+                    ) >= TWO_PAGES_MIN_WIDTH_DP
+                else -> false
+            }
+        } else {
+            mLandscapePages == 2
+        }
+        mDoc.overrideVisiblePageCount(if (twoPages) 2 else 1)
+    }
+
     private fun requestResize(width: Int, height: Int) {
         mLastResizeTaskId++
         val thisId = mLastResizeTaskId
@@ -3259,6 +3292,7 @@ class ReaderView : SurfaceView, Recyclable {
                         log.debug("skipping duplicate resize request in GUI thread")
                         return
                     }
+                    updateVisiblePageCountOverride(mRequestedWidth, mRequestedHeight)
                     mDoc.resize(mRequestedWidth, mRequestedHeight)
                     mRenderWidth = mRequestedWidth
                     mRenderHeight = mRequestedHeight
@@ -5160,6 +5194,10 @@ class ReaderView : SurfaceView, Recyclable {
         private const val DEF_ANIMATION_DURATION = 300 // animation duration (ms)
         private const val DONT_STRETCH_WHILE_DRAWING = true
         private const val CENTER_PAGE_INSTEAD_OF_RESIZING = true
+
+        // Minimum window width to show two pages in portrait mode
+        //  (unfolded foldable device, tablet)
+        private const val TWO_PAGES_MIN_WIDTH_DP = 600f
         private const val SENSORS_THRESHOLD = 5
         private val TTS_SPEECH_RATE_VALUES = floatArrayOf(
             0.30f, 0.33f, 0.36f, 0.39f, 0.42f, 0.45f, 0.48f, 0.51f, 0.54f, 0.57f,
