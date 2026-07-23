@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1149,6 +1150,7 @@ class ReaderActivity : AppCompatActivity() {
         props.applyDefault(PropNames.Engine.PROP_INTERLINE_SPACE, 100)
         props.applyDefault(PropNames.Engine.PROP_PAGE_VIEW_MODE, 1)
         props.applyDefault(PropNames.Engine.PROP_LANDSCAPE_PAGES, 2)
+        props.applyDefault(PropNames.App.PORTRAIT_PAGES, PropNames.App.PORTRAIT_PAGES_ONE)
 
         props.applyDefault(PropNames.Engine.PROP_STATUS_LINE, 1)
         props.applyDefault(PropNames.Engine.PROP_STATUS_FONT_FACE, defaultSansFont)

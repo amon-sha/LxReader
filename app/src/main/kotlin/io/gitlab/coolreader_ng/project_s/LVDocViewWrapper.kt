@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -373,6 +374,20 @@ class LVDocViewWrapper {
             return false
         }
         return setForceScrollViewMode_native(mNativeDataPointer, value)
+    }
+
+    /**
+     * Explicitly overrides the number of visible pages regardless of window dimensions.
+     * Ignored in scroll view mode.
+     * @param count 1 or 2 to force the visible page count, 0 to restore the default behavior
+     */
+    fun overrideVisiblePageCount(count: Int) {
+        BackgroundThread.ensureBackground()
+        if (0L == mNativeDataPointer) {
+            log.error("Attempt to call a native function with an uninitialized object.")
+            return
+        }
+        overrideVisiblePageCount_native(mNativeDataPointer, count)
     }
 
     /**
@@ -810,6 +825,7 @@ class LVDocViewWrapper {
     private external fun docToWindowPoint_native(instance: Long, dst: Point, src: Point)
     private external fun setBookmarks_native(instance: Long, bookmarks: Array<Bookmark>?)
     private external fun setForceScrollViewMode_native(instance: Long, value: Boolean): Boolean
+    private external fun overrideVisiblePageCount_native(instance: Long, count: Int)
     private external fun setDecimalPointChar_native(instance: Long, decimalPointChar: Char)
     private external fun applyPageInsets_native(
         instance: Long,

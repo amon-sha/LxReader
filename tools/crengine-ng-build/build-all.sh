@@ -3,6 +3,7 @@
 ###########################################################################
 #   LxReader, crengine-ng builder                                         #
 #   Copyright (C) 2024-2026 Aleksey Chernov <valexlin@gmail.com>          #
+#   Copyright (C) 2026 Alexander Leonov <thunderalex537@gmail.com>        #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
@@ -36,6 +37,7 @@ SHA512="5289d045dd226b34747c70ca109eeee1d54d69309213d15bd788db554f76a1eefe7eb47f
 
 PATCHES="
 0.9.13-account-find-root-path.patch
+0.9.13-pages-visible-override-priority.patch
 "
 
 source ./make.conf
