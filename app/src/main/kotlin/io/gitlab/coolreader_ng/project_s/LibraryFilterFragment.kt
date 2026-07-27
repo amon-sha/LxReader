@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Matěj Cepl <mcepl@cepl.eu>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,6 +24,8 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -40,6 +43,8 @@ import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import io.gitlab.coolreader_ng.genrescollection.GenreRecord
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBService
@@ -48,6 +53,7 @@ import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
 import io.gitlab.coolreader_ng.project_s.db.Handbook
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewListAdapter
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
+import java.text.Collator
 
 internal class LibraryFilterFragment(
     private var filters: DBService.BookFilters? = null,
@@ -89,6 +95,8 @@ internal class LibraryFilterFragment(
         lateinit var btnRating: Button
         lateinit var btnShow: Button
         lateinit var progressIndicator: ProgressBar
+        lateinit var filterTextLayout: TextInputLayout
+        lateinit var filterTextEdit: TextInputEditText
         lateinit var itemSelectionRecyclerView: RecyclerView
     }
 
@@ -210,6 +218,8 @@ internal class LibraryFilterFragment(
 
     private val mListSelector = ListSelector()
     private val mCommonItemList = ArrayList<String>()
+    private val mDisplayedHandbookItems = ArrayList<Handbook.HandbookItem>()
+    private var mHandbookRequestId = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -243,8 +253,18 @@ internal class LibraryFilterFragment(
         uiHolder.btnRating = contentView.findViewById(R.id.btnRating)
         uiHolder.btnShow = contentView.findViewById(R.id.btnShow)
         uiHolder.progressIndicator = contentView.findViewById(R.id.progressIndicator)
+        uiHolder.filterTextLayout = contentView.findViewById(R.id.filterTextLayout)
+        uiHolder.filterTextEdit = contentView.findViewById(R.id.filterTextEdit)
         uiHolder.itemSelectionRecyclerView =
             contentView.findViewById(R.id.itemSelectionRecyclerView)
+
+        uiHolder.filterTextEdit.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                filterList(s?.toString().orEmpty())
+            }
+        })
 
         updateUiOnFilters()
 
@@ -515,9 +535,8 @@ internal class LibraryFilterFragment(
                 it.onItemSelectedListener =
                     object : RecyclerViewSimpleItemOnClickListener.OnItemSelectedListener() {
                         override fun onItemSelected(index: Int) {
-                            val handbook = mListSelector.handbook
                             val listItem =
-                                if (index >= 0 && index < handbook.size) handbook[index] else null
+                                if (index >= 0 && index < mDisplayedHandbookItems.size) mDisplayedHandbookItems[index] else null
                             if (null != listItem) {
                                 mListSelector.selectedIndex = index
                                 mListSelector.selectedId = listItem.id
@@ -703,6 +722,7 @@ internal class LibraryFilterFragment(
     }
 
     private fun openHandbook(type: SelectionMode, onlyReferenced: Boolean = false) {
+        val requestId = ++mHandbookRequestId
         val showOnlyReferencedCheckBox: Boolean
         val useHandbookFunc: ((handbook: Handbook) -> Unit) -> Unit
         when (type) {
@@ -745,15 +765,29 @@ internal class LibraryFilterFragment(
         showSecondPage(showOnlyReferencedCheckBox)
         val oldSize = mCommonItemList.size
         mCommonItemList.clear()
+        mDisplayedHandbookItems.clear()
         uiHolder.itemSelectionRecyclerView.adapter?.notifyItemRangeRemoved(0, oldSize)
-        useHandbookFunc {
-            for (item in it)
-                mCommonItemList.add(item.displayedName(type))
-            uiHolder.itemSelectionRecyclerView.adapter?.notifyItemRangeInserted(
-                0,
-                mCommonItemList.size
-            )
-            // TODO: scroll & select previously selected item
+
+        if (type == SelectionMode.Keyword) {
+            uiHolder.filterTextLayout.visibility = View.VISIBLE
+            uiHolder.filterTextEdit.setText("")
+        } else {
+            uiHolder.filterTextLayout.visibility = View.GONE
+        }
+
+        useHandbookFunc { handbook ->
+            if (requestId == mHandbookRequestId &&
+                mListSelector.selectionMode == type &&
+                uiHolder.viewFlipper.displayedChild == 1
+            ) {
+                val query = if (type == SelectionMode.Keyword) {
+                    uiHolder.filterTextEdit.text?.toString().orEmpty()
+                } else {
+                    ""
+                }
+                updateDisplayedHandbookItems(handbook, type, query)
+                // TODO: scroll & select previously selected item
+            }
         }
     }
 
@@ -912,7 +946,14 @@ internal class LibraryFilterFragment(
                                 // Executes to the GUI thread
                                 if (null != handbook) {
                                     mKeywordsHandbook.clear()
-                                    mKeywordsHandbook.addAll(handbook)
+                                    val collator = Collator.getInstance().apply {
+                                        strength = Collator.PRIMARY
+                                    }
+                                    mKeywordsHandbook.addAll(
+                                        handbook.sortedWith { first, second ->
+                                            collator.compare(first.name, second.name)
+                                        }
+                                    )
                                     mKeywordsHandbookLoaded = true
                                 }
                                 callback(mKeywordsHandbook)
@@ -1138,6 +1179,39 @@ internal class LibraryFilterFragment(
             uiHolder.cbRating.isChecked = haveRating
             mSuppressCheckboxCallbacks = false
         }
+    }
+
+    private fun filterList(query: String) {
+        val type = mListSelector.selectionMode
+        updateDisplayedHandbookItems(mListSelector.handbook, type, query)
+    }
+
+    private fun updateDisplayedHandbookItems(
+        handbook: Handbook,
+        type: SelectionMode,
+        query: String
+    ) {
+        val oldSize = mCommonItemList.size
+        mCommonItemList.clear()
+        mDisplayedHandbookItems.clear()
+        uiHolder.itemSelectionRecyclerView.adapter?.notifyItemRangeRemoved(0, oldSize)
+
+        val filtered = if (query.isEmpty()) {
+            handbook
+        } else {
+            handbook.filter { item ->
+                item.name.contains(query, ignoreCase = true)
+            }
+        }
+
+        mDisplayedHandbookItems.addAll(filtered)
+        for (item in mDisplayedHandbookItems) {
+            mCommonItemList.add(item.displayedName(type))
+        }
+        uiHolder.itemSelectionRecyclerView.adapter?.notifyItemRangeInserted(
+            0,
+            mCommonItemList.size
+        )
     }
 
     private fun showProgress() {
