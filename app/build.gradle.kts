@@ -1,6 +1,6 @@
 plugins {
-    id("com.android.application") version "8.13.0"
-    id("org.jetbrains.kotlin.android") version "1.9.22"
+    id("com.android.application") version "9.3.2"
+    id("org.jetbrains.kotlin.android") version "2.2.10"
 }
 
 android {
