@@ -2,12 +2,12 @@
 # Metadata & build instructions for deploy script
 
 PN="libjpeg-turbo"
-PV="3.1.2"
+PV="3.1.4.1"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="2"
+REV="1"
 SRCFILE="${PN}-${PV}.tar.gz"
-SHA512="79271ae4ddc12e3753cc7323dc15617f1d82b2d554ef27b555712f6ab5de603323dd33747620815e3b55663a20e07b292a55172aee9f401f9fd3557145967abe"
+SHA512="d82c2c2bd8abb1b88a245cece407a4cf65c378003e105a99a20ae4e7e3a7282b64874c3e7d8c003e83b43c990d43f860066e6ac57c143f8b3b9732d6bca7d94a"
 
 URL="https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/${PV}/${SRCFILE}"
 
