@@ -2,34 +2,18 @@
 # Metadata & build instructions for deploy script
 
 PN="freetype"
-PV="2.14.1"
+PV="2.14.3"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="2"
+REV="1"
 SRCFILE="${PN}-${PV}.tar.xz"
-SHA512="28284da99be52e90c7883fd668131cd44227ce68b98a57767fc33b2fe73e4baa5425cba4144bf3094192946d2abec03cec7afefe6300c0cda6787fae91966bad"
+SHA512="43de86ea70b4b47f6efaae67f3440f65a24ffac29dc6d11203a9764e4f1a749ce1ba7645acd23525220b3ba12ddad8687b962b9f1254e2c0a86070854e85d5a0"
 URL="https://download.savannah.gnu.org/releases/${PN}/${SRCFILE}"
 
 SOURCESDIR="${PN}-${PV}"
 
 PATCHES=
 
-#src_configure() {
-#	cd "${BUILDDIR}" || die "chdir failed!"
-#	local add_args=
-#	case "${CTARGET}" in
-#	*-apple-macos*)
-#		add_args="${add_args} --with-fsspec --with-fsref --with-quickdraw-toolbox --with-quickdraw-carbon --with-ats"
-#		;;
-#	esac
-#	if [ -n "${CHOST}" ]
-#	then
-#		add_args="${add_args} --host=${CHOST} --target=${CHOST}"
-#	fi
-#	../${SOURCESDIR}/configure --prefix=${PREFIX} --enable-static --disable-shared \
-#		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=yes --with-brotli=no \
-#		${add_args}
-#}
 
 src_configure() {
 	cd "${BUILDDIR}" || die "chdir failed!"
