@@ -2,12 +2,12 @@
 # Metadata & build instructions for deploy script
 
 PN="harfbuzz"
-PV="12.1.0"
+PV="14.3.1"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="2"
+REV="1"
 SRCFILE="${PN}-${PV}.tar.xz"
-SHA512="94cbc3fe8fad30f4f7871bdddc8b129c486ab55329f9b48c6336fdf15d05f09c3c96cac51f68a0218db113b4783c07ce5d6bb455ccc875b31fd2261e3e8dc559"
+SHA512="3a01b658c3578a9ab07be4948310c58bffee646b4ce826f7aae78cc647362f50ac5f4f102817aa82cf715ef58bd804274f7520e93ba77258901e686503580eed"
 
 URL="https://github.com/harfbuzz/harfbuzz/releases/download/${PV}/${SRCFILE}"
 
@@ -15,28 +15,6 @@ SOURCESDIR="${PN}-${PV}"
 
 PATCHES=
 
-#src_configure() {
-#	cd "${BUILDDIR}" || die "chdir failed!"
-#	local add_args=
-#	case "${CTARGET}" in
-#	*-apple-macos*)
-#		add_args="${add_args} --with-gdi=no --with-directwrite=no --with-coretext=yes"
-#		export LIBS="-framework Cocoa"
-#		;;
-#	*-mingw32)
-#		add_args="${add_args} --with-gdi=yes --with-directwrite=yes"
-#		export LIBS="-ldwrite"
-#		;;
-#	esac
-#	if [ -n "${CHOST}" ]
-#	then
-#		add_args="${add_args} --host=${CHOST} --target=${CHOST}"
-#	fi
-#	../${SOURCESDIR}/configure --prefix=${PREFIX} --enable-static --disable-shared \
-#		--with-glib=no --with-gobject=no --with-cairo=no --with-chafa=no --with-icu=no \
-#		--with-graphite2=no --with-freetype=yes --with-uniscribe=no \
-#		${add_args}
-#}
 
 src_configure() {
 	cd "${BUILDDIR}" || die "chdir failed!"
