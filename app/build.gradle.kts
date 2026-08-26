@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "io.gitlab.coolreader_ng.lxreader"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 37
         // 1.2.3   -> 01020300
         // 1.2.3.0 -> 01020300
@@ -117,25 +117,25 @@ android {
     externalNativeBuild {
         cmake {
             path("src/main/cpp/CMakeLists.txt")
-            version = "3.31.6"
+            version = "4.1.2"
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
     }
-    ndkVersion = "27.2.12479018"
+    ndkVersion = "29.0.14206865"
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
-    implementation("androidx.activity:activity-ktx:1.11.0")
-    implementation("androidx.fragment:fragment-ktx:1.8.9")
+    implementation("androidx.core:core-ktx:1.19.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
+    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.fragment:fragment-ktx:1.9.0")
 
     // documentfile
     implementation("androidx.documentfile:documentfile:1.1.0")
@@ -144,13 +144,13 @@ dependencies {
     // ViewPager2
     implementation("androidx.viewpager2:viewpager2:1.1.0")
     // Material design
-    implementation("com.google.android.material:material:1.13.0")
+    implementation("com.google.android.material:material:1.14.0")
     // Android Preferences
     implementation("androidx.preference:preference-ktx:1.2.1")
     // Flexbox Layout
     implementation("com.google.android.flexbox:flexbox:3.0.0")
     // SwipeRefreshLayout
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
 
     implementation(project(":genrescollection"))
     implementation(project(":mygesturedetector"))
