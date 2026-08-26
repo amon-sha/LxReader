@@ -2,12 +2,12 @@
 # Metadata & build instructions for deploy script
 
 PN="utf8proc"
-PV="2.11.0"
+PV="2.11.3"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
-REV="2"
+REV="1"
 SRCFILE="v${PV}.tar.gz"
-SHA512="bf9bfb20036e8b709449ee4a11592becf99e61f4c82d03519ab9de1a93ca47d6f8ed4b0bb471f7ca3ae06293275a391a9102ae810a9e07e914789d05ddbd25ab"
+SHA512="148701fce506d076f03497b6d085f1993eff743debad4a2f6d3cbac91e19a5c22d9938245bdb460c1b22b51842c7416c42124db7416c684ee63d622490baac0e"
 
 #URL="https://github.com/JuliaStrings/utf8proc/releases/download/v${PV}/${SRCFILE}"
 URL="https://github.com/JuliaStrings/utf8proc/archive/refs/tags/${SRCFILE}"
