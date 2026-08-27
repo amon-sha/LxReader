@@ -13,7 +13,8 @@ URL="https://github.com/fribidi/fribidi/releases/download/v${PV}/${SRCFILE}"
 
 SOURCESDIR="${PN}-${PV}"
 
-PATCHES="01-dont-check-native-c.patch"
+PATCHES="01-dont-check-native-c.patch
+02-no-build-bin.patch"
 
 src_configure() {
 	cd "${BUILDDIR}" || die "chdir failed!"
