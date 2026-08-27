@@ -668,10 +668,14 @@ object Utils {
     }
 
     fun setupThemeForActivity(activity: Activity, themeCode: String) {
+        val fallbackTheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            SettingsManager.Theme.DAYNIGHT
+        else
+            SettingsManager.Theme.LIGHT
         val theme = try {
             SettingsManager.Theme.valueOf(themeCode)
-        } catch (e: Exception) {
-            SettingsManager.Theme.DAYNIGHT
+        } catch (_: Exception) {
+            fallbackTheme
         }
         log.debug("setupThemeForActivity(): theme=$theme; activity=${activity::class.qualifiedName}")
         activity.application.setTheme(theme.themeId)
@@ -959,7 +963,7 @@ object Utils {
         val dotPos = filepath.lastIndexOf('.')
         val separatorPos = filepath.lastIndexOf(File.separator)
         var parentPath = ""
-        var basename = ""
+        var basename = filepath
         var extension = ""
         if (dotPos > 0) {
             basename = filepath.substring(0, dotPos)

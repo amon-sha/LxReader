@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1511,90 +1511,95 @@ class LibraryProcessingService : AbstractService("library") {
                 mProcessStatus.processedItems[item.filePath] = item.status
                 break
             }
-            // process each new file
-            val pathInfo = Utils.parseFilePath(item.filePath)
-            if (pathInfo.isEmpty())
-                item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
-            var extMatch = false
-            if (pathInfo.basename.isNotEmpty() && pathInfo.extension.isNotEmpty()) {
-                for (ext in ALLOWED_FONTS_EXT) {
-                    if (0 == ext.compareTo(pathInfo.extension, true)) {
-                        extMatch = true
-                        break
-                    }
-                }
-            }
-            if (!extMatch)
-                item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
-            if (item.docFile.length() > 200 * 1024 * 1204) {
-                // The file is too large ( > 200 Mb ), most likely it is not a font
-                item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
-            }
-            if (LibraryProcessingBinder.ItemStatus.Unprocessed == item.status) {
-                // TODO: implement work with *.zip archives (extracting fonts from them)
-                log.debug("Processing font file ${item.filePath}")
-                synchronized(mLocker) {
-                    mProcessStatus.currentItem = item.filePath
-                }
-                mProgressCallback?.let { mCallbackHandler?.post { it.onItemProcessing(item.filePath) } }
-                var isDuplicate = false
-                val srcHash = if (item.docFile.length() > 0)
-                    Utils.calcSHA256(contentResolver, item.docFile)
-                else {
-                    log.debug("Source font file is empty, ignoring")
-                    ""
-                }
-                if (srcHash.isNotEmpty()) {
-                    var idx = 0
-                    var targetName = "${pathInfo.basename}.${pathInfo.extension}"
-                    var targetFile = File(destFontsDir, targetName)
-                    while (targetFile.exists() && idx < 100) {
-                        val destHash = Utils.calcSHA256(targetFile)
-                        if (destHash == srcHash) {
-                            isDuplicate = true
+            try {
+                // process each new file
+                val pathInfo = Utils.parseFilePath(item.filePath)
+                if (pathInfo.isEmpty())
+                    item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
+                var extMatch = false
+                if (pathInfo.basename.isNotEmpty() && pathInfo.extension.isNotEmpty()) {
+                    for (ext in ALLOWED_FONTS_EXT) {
+                        if (0 == ext.compareTo(pathInfo.extension, true)) {
+                            extMatch = true
                             break
-                        } else {
-                            idx++
-                            targetName = "${pathInfo.basename}-${idx}.${pathInfo.extension}"
-                            targetFile = File(destFontsDir, targetName)
                         }
                     }
-                    if (!isDuplicate) {
-                        if (idx < 100) {
-                            // Make file copy
-                            try {
-                                val inputStream =
-                                    contentResolver.openInputStream(item.docFile.uri)!!
-                                val outputStream = FileOutputStream(targetFile)
-                                Utils.copyStreamData(inputStream, outputStream)
-                                outputStream.close()
-                                inputStream.close()
-                                item.status = LibraryProcessingBinder.ItemStatus.Ok
-                                addedCount++
-                                log.info("Font $targetName copied successfully")
-                            } catch (e: Exception) {
-                                log.error("Failed to copy font file $targetName: $e")
-                                targetFile.delete()
+                }
+                if (!extMatch)
+                    item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
+                if (item.docFile.length() > 200 * 1024 * 1204) {
+                    // The file is too large ( > 200 Mb ), most likely it is not a font
+                    item.status = LibraryProcessingBinder.ItemStatus.UnsupportedType
+                }
+                if (LibraryProcessingBinder.ItemStatus.Unprocessed == item.status) {
+                    // TODO: implement work with *.zip archives (extracting fonts from them)
+                    log.debug("Processing font file ${item.filePath}")
+                    synchronized(mLocker) {
+                        mProcessStatus.currentItem = item.filePath
+                    }
+                    mProgressCallback?.let { mCallbackHandler?.post { it.onItemProcessing(item.filePath) } }
+                    var isDuplicate = false
+                    val srcHash = if (item.docFile.length() > 0)
+                        Utils.calcSHA256(contentResolver, item.docFile)
+                    else {
+                        log.debug("Source font file is empty, ignoring")
+                        ""
+                    }
+                    if (srcHash.isNotEmpty()) {
+                        var idx = 0
+                        var targetName = "${pathInfo.basename}.${pathInfo.extension}"
+                        var targetFile = File(destFontsDir, targetName)
+                        while (targetFile.exists() && idx < 100) {
+                            val destHash = Utils.calcSHA256(targetFile)
+                            if (destHash == srcHash) {
+                                isDuplicate = true
+                                break
+                            } else {
+                                idx++
+                                targetName = "${pathInfo.basename}-${idx}.${pathInfo.extension}"
+                                targetFile = File(destFontsDir, targetName)
+                            }
+                        }
+                        if (!isDuplicate) {
+                            if (idx < 100) {
+                                // Make file copy
+                                try {
+                                    val inputStream =
+                                        contentResolver.openInputStream(item.docFile.uri)!!
+                                    val outputStream = FileOutputStream(targetFile)
+                                    Utils.copyStreamData(inputStream, outputStream)
+                                    outputStream.close()
+                                    inputStream.close()
+                                    item.status = LibraryProcessingBinder.ItemStatus.Ok
+                                    addedCount++
+                                    log.info("Font $targetName copied successfully")
+                                } catch (e: Exception) {
+                                    log.error("Failed to copy font file $targetName: $e")
+                                    targetFile.delete()
+                                    item.status = LibraryProcessingBinder.ItemStatus.Failed
+                                    skippedCount++
+                                }
+                            } else {
+                                log.error("Can't make free file name for $targetFile")
                                 item.status = LibraryProcessingBinder.ItemStatus.Failed
                                 skippedCount++
                             }
                         } else {
-                            log.error("Can't make free file name for $targetFile")
-                            item.status = LibraryProcessingBinder.ItemStatus.Failed
+                            log.info("A copy of file $targetName already exists")
+                            item.status = LibraryProcessingBinder.ItemStatus.SkippedCopy
                             skippedCount++
                         }
                     } else {
-                        log.info("A copy of file $targetName already exists")
-                        item.status = LibraryProcessingBinder.ItemStatus.SkippedCopy
+                        log.error("Failed to calculate hash for source font file ")
+                        item.status = LibraryProcessingBinder.ItemStatus.Failed
                         skippedCount++
                     }
                 } else {
-                    log.error("Failed to calculate hash for source font file ")
-                    item.status = LibraryProcessingBinder.ItemStatus.Failed
+                    log.debug("Skip unsupported file ${item.filePath}")
                     skippedCount++
                 }
-            } else {
-                log.debug("Skip unsupported file ${item.filePath}")
+            } catch (e: Exception) {
+                log.error("exception occurred: $e")
                 skippedCount++
             }
             if (allowNotify) {
