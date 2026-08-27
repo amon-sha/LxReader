@@ -66,6 +66,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
+import androidx.fragment.app.FragmentTransaction
 import com.google.android.material.button.MaterialButton
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBService
@@ -1491,9 +1492,11 @@ class ReaderActivity : AppCompatActivity() {
         dialogFragment.arguments = args
         val transaction = supportFragmentManager.beginTransaction()
         transaction.setReorderingAllowed(true)
-        // setTransition() is not used here as it don't work correctly in full screen mode.
-        // TODO: Check it out in the latest version of the androidx.fragment library.
-        //transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+        if (!mActivityControl.isFullScreen()) {
+            // setTransition() don't work correctly in full screen mode.
+            // TODO: Check it out in the latest version of the androidx.fragment library.
+            transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+        }
         transaction.add(R.id.substituteFragmentView, dialogFragment)
         transaction.addToBackStack(null)
         transaction.commit()
@@ -1542,7 +1545,11 @@ class ReaderActivity : AppCompatActivity() {
         } else {
             val transaction = supportFragmentManager.beginTransaction()
             transaction.setReorderingAllowed(true)
-            //transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            if (!mActivityControl.isFullScreen()) {
+                // setTransition() don't work correctly in full screen mode.
+                // TODO: Check it out in the latest version of the androidx.fragment library.
+                transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            }
             transaction.add(R.id.substituteFragmentView, dialogFragment)
                 .addToBackStack(null)
             transaction.commit()
@@ -1569,7 +1576,11 @@ class ReaderActivity : AppCompatActivity() {
         } else {
             val transaction = supportFragmentManager.beginTransaction()
             transaction.setReorderingAllowed(true)
-            //transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            if (!mActivityControl.isFullScreen()) {
+                // setTransition() don't work correctly in full screen mode.
+                // TODO: Check it out in the latest version of the androidx.fragment library.
+                transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            }
             transaction.add(R.id.substituteFragmentView, dialogFragment)
                 .addToBackStack(null)
             transaction.commit()
