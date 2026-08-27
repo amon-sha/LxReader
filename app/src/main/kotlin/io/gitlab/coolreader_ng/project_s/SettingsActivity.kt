@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
@@ -1201,17 +1201,11 @@ class SettingsActivity : AppCompatActivity(),
     private fun updateSystemBars() {
         var windowLightStatusBar = false
         var windowLightNavigationBar = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val attrs = theme.obtainStyledAttributes(
-                intArrayOf(android.R.attr.windowLightStatusBar)
-            )
-            windowLightStatusBar = attrs.getBoolean(0, true)
-            attrs.recycle()
-        } else {
-            // Force the status bar color to be black because the light background color
-            // doesn't match the light color of the indicators, which we can't change.
-            windowLightStatusBar = false
-        }
+        val attrs = theme.obtainStyledAttributes(
+            intArrayOf(android.R.attr.windowLightStatusBar)
+        )
+        windowLightStatusBar = attrs.getBoolean(0, true)
+        attrs.recycle()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             val attrs = theme.obtainStyledAttributes(
                 intArrayOf(android.R.attr.windowLightNavigationBar)

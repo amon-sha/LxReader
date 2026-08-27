@@ -26,18 +26,16 @@ import io.gitlab.coolreader_ng.project_s.CREngineNGBinding
 
 fun TextView.setHyphenatedText(langTag: String?, text: String?) {
     var hyphenatedText: String? = null
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        if (null != text && null != langTag)
-            hyphenatedText = CREngineNGBinding.hyphenate(langTag, text)
-        if (null != hyphenatedText) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                this.breakStrategy = LineBreaker.BREAK_STRATEGY_HIGH_QUALITY
-                this.justificationMode = LineBreaker.JUSTIFICATION_MODE_NONE
-            }
-            this.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_FULL
-        } else
-            this.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-    }
+    if (null != text && null != langTag)
+        hyphenatedText = CREngineNGBinding.hyphenate(langTag, text)
+    if (null != hyphenatedText) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            this.breakStrategy = LineBreaker.BREAK_STRATEGY_HIGH_QUALITY
+            this.justificationMode = LineBreaker.JUSTIFICATION_MODE_NONE
+        }
+        this.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_FULL
+    } else
+        this.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
     if (null != hyphenatedText)
         this.text = hyphenatedText
     else

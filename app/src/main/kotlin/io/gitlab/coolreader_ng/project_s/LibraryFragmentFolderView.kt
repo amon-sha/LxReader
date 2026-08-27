@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -145,20 +145,14 @@ class LibraryFragmentFolderView(
                 // external storage read & write permissions
                 val haveReadPerm =
                     it[Manifest.permission.READ_EXTERNAL_STORAGE]
-                        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                            PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
-                                Manifest.permission.READ_EXTERNAL_STORAGE
-                            )
-                        else
-                            true    // On API less than 23, this permission is always granted
+                        ?: (PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
+                            Manifest.permission.READ_EXTERNAL_STORAGE
+                        ))
                 val haveWritePerm =
                     it[Manifest.permission.WRITE_EXTERNAL_STORAGE]
-                        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                            PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
-                                Manifest.permission.WRITE_EXTERNAL_STORAGE
-                            )
-                        else
-                            true    // On API less than 23, this permission is always granted
+                        ?: (PackageManager.PERMISSION_GRANTED == requireActivity().checkSelfPermission(
+                            Manifest.permission.WRITE_EXTERNAL_STORAGE
+                        ))
                 log.debug("onActivityResult(): haveReadPerm=$haveReadPerm, haveWritePerm=$haveWritePerm")
                 if (haveReadPerm && haveWritePerm) {
                     log.info("read&write to storage permissions GRANTED")
@@ -584,10 +578,7 @@ class LibraryFragmentFolderView(
 
     private fun requestStoragePermissions() {
         // Check or request permission for external/shared storage
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            // before API 23 (before Android 6.0)
-            // already allowed after application installation
-        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // API 23 (Android 6.0) - API 29 (Android 10)
             val readExtStoragePermissionCheck =
                 requireActivity().checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)

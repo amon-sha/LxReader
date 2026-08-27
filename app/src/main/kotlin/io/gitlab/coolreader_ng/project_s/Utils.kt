@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -724,11 +724,7 @@ object Utils {
     fun checkStoragePermissions(context: Context): Boolean {
         // Check permission for external/shared storage
         val res: Boolean
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            // before API 23 (before Android 6.0)
-            // already allowed after application installation
-            res = true
-        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // API 23 (Android 6.0) - API 29 (Android 10)
             val readExtStoragePermissionCheck =
                 context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)

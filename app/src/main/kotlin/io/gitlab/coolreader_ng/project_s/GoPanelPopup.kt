@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -18,7 +18,6 @@
 
 package io.gitlab.coolreader_ng.project_s
 
-import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
 import android.view.View
@@ -32,7 +31,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider
-import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -77,8 +75,7 @@ class GoPanelPopup(private val parent: View, contentView: View) {
         mPageCount = pageCount
         mRootTocItem = toc
         updateImpl()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
-            mPopup.isClippingEnabled = false
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -122,12 +119,8 @@ class GoPanelPopup(private val parent: View, contentView: View) {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopup.enterTransition = Slide(Gravity.BOTTOM)
-            mPopup.exitTransition = Slide(Gravity.BOTTOM)
-        } else {
-            mPopup.animationStyle = android.R.style.Animation_Toast
-        }
+        mPopup.enterTransition = Slide(Gravity.BOTTOM)
+        mPopup.exitTransition = Slide(Gravity.BOTTOM)
         mPopup.isOutsideTouchable = true
         mPopup.isTouchable = true
         mPopup.isFocusable = false

@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -104,17 +104,17 @@ internal class ImageViewer(
     }
 
     private fun showButtonBar() {
-        if (null != mPopupWindow) {
+        mPopupWindow?.let {
             mHandler.removeCallbacks(mHidePopupRunnable)
-            if (!mPopupWindow!!.isShowing) {
+            if (!it.isShowing) {
                 val isFullScreen = mReaderView.activityControl?.isFullScreen() ?: false
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                     // To take full screen in full screen mode on API 21-29
                     // On these APIs, without this, in full screen mode, there is an empty bar at the bottom of the screen,
                     //  the same size and position as the navigation bar
-                    mPopupWindow!!.isClippingEnabled = !isFullScreen
+                    it.isClippingEnabled = !isFullScreen
                 }
-                mPopupWindow!!.showAtLocation(
+                it.showAtLocation(
                     mReaderView,
                     Gravity.FILL_HORIZONTAL or Gravity.BOTTOM,
                     0,
@@ -437,16 +437,13 @@ internal class ImageViewer(
         }
         val btnClose: Button = viewBar.findViewById(R.id.btnClose)
         btnClose.setOnClickListener { close() }
-        mPopupWindow = PopupWindow(viewBar, viewBar.measuredWidth, viewBar.measuredHeight)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopupWindow!!.enterTransition = Fade(Fade.IN)
-            mPopupWindow!!.exitTransition = Fade(Fade.OUT)
-        } else {
-            mPopupWindow!!.animationStyle = android.R.style.Animation_Toast
+        mPopupWindow = PopupWindow(viewBar, viewBar.measuredWidth, viewBar.measuredHeight).also {
+            it.enterTransition = Fade(Fade.IN)
+            it.exitTransition = Fade(Fade.OUT)
+            it.isOutsideTouchable = false
+            it.isTouchable = true
+            it.isFocusable = false
         }
-        mPopupWindow!!.isOutsideTouchable = false
-        mPopupWindow!!.isTouchable = true
-        mPopupWindow!!.isFocusable = false
         showButtonBar()
         mFilterBitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
         mQuickPaint = Paint(0)

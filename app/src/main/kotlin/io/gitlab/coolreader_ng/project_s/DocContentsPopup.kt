@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,6 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.graphics.Typeface
-import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -41,7 +40,6 @@ import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import io.gitlab.coolreader_ng.project_s.extensions.isFullscreenWindow
 import io.gitlab.coolreader_ng.project_s.extensions.setHyphenatedText
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.util.Stack
@@ -170,8 +168,7 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             }
         }
         // TODO: for tablet devices (or in landscape position) occupy only part of screen but not full
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH || mPopup.isFullscreenWindow)
-            mPopup.isClippingEnabled = false
+        mPopup.isClippingEnabled = false
         mPopup.showAtLocation(parent, Gravity.FILL, 0, 0)
     }
 
@@ -345,12 +342,8 @@ class DocContentsPopup(private val parent: View, contentView: View) {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopup.enterTransition = Slide(Gravity.START)
-            mPopup.exitTransition = Slide(Gravity.START)
-        } else {
-            mPopup.animationStyle = android.R.style.Animation_Toast
-        }
+        mPopup.enterTransition = Slide(Gravity.START)
+        mPopup.exitTransition = Slide(Gravity.START)
         mPopup.isOutsideTouchable = true
         mPopup.isTouchable = true
         mPopup.isFocusable = false

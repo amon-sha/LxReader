@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,6 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.annotation.SuppressLint
-import android.os.Build
 import android.transition.Slide
 import android.view.Gravity
 import android.view.View
@@ -157,12 +156,8 @@ class TTSPanelPopup(private val parent: View, contentView: View) {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mPopup.enterTransition = Slide(Gravity.BOTTOM)
-            mPopup.exitTransition = Slide(Gravity.BOTTOM)
-        } else {
-            mPopup.animationStyle = android.R.style.Animation_Toast
-        }
+        mPopup.enterTransition = Slide(Gravity.BOTTOM)
+        mPopup.exitTransition = Slide(Gravity.BOTTOM)
         mPopup.isOutsideTouchable = false
         mPopup.isTouchable = true
         mPopup.isFocusable = false
