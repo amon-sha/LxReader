@@ -1,24 +1,17 @@
 plugins {
-    id("com.android.application") version "9.3.2"
-    id("org.jetbrains.kotlin.android") version "2.2.10"
+    alias(libs.plugins.android.application)
 }
 
 android {
     namespace = "io.gitlab.coolreader_ng.project_s"
-    compileSdk = 37
+    compileSdk {
+        version = release(37)
+    }
 
-    // Use stable version of the cregine-ng library or not
-    val crengine_ng_use_stable = true
-
-    // Path to binary files of the stable crengine-ng (which are built using scripts in ${topsrc}/tools/)
-    val crengine_ng_stable_bin_base_path = "${rootDir}/native-libs"
-    // Path to binary files of the current/unstable crengine-ng (which are built externally)
-    val crengine_ng_git_bin_base_path = "${rootDir}/../build-android"
-
-    val crengine_ng_bin_base_path = if (crengine_ng_use_stable)
-        crengine_ng_stable_bin_base_path
-    else
-        crengine_ng_git_bin_base_path
+    // Path to binary `crengine-ng` library:
+    //  "${rootDir}/../build-android" - current/unstable crengine-ng (which are built externally)
+    //  "${rootDir}/native-libs" - stable crengine-ng (which are built using scripts in ${topsrc}/tools/)
+    val crengine_ng_bin_base_path = "${rootDir}/native-libs"
 
     defaultConfig {
         applicationId = "io.gitlab.coolreader_ng.lxreader"
@@ -121,36 +114,33 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
     ndkVersion = "29.0.14206865"
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.19.0")
-    implementation("androidx.appcompat:appcompat:1.8.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
-    implementation("androidx.activity:activity-ktx:1.13.0")
-    implementation("androidx.fragment:fragment-ktx:1.9.0")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.fragment.ktx)
 
     // documentfile
-    implementation("androidx.documentfile:documentfile:1.1.0")
+    implementation(libs.androidx.documentfile)
     // RecyclerView
-    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation(libs.androidx.recyclerview)
     // ViewPager2
-    implementation("androidx.viewpager2:viewpager2:1.1.0")
+    implementation(libs.androidx.viewpager2)
     // Material design
-    implementation("com.google.android.material:material:1.14.0")
+    implementation(libs.material)
     // Android Preferences
-    implementation("androidx.preference:preference-ktx:1.2.1")
+    implementation(libs.androidx.preference.ktx)
     // Flexbox Layout
-    implementation("com.google.android.flexbox:flexbox:3.0.0")
+    implementation(libs.flexbox)
     // SwipeRefreshLayout
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
+    implementation(libs.androidx.swiperefreshlayout)
 
     implementation(project(":genrescollection"))
     implementation(project(":mygesturedetector"))
