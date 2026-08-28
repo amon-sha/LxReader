@@ -433,6 +433,20 @@ deploy_package()
 		esac
 	esac
 
+	# Check `ar` in android ndk
+	local _found_ar=no
+	which "${spec_target}-ar" > /dev/null && _found_ar=yes
+	if [ "${_found_ar}" = "xno" ]
+	then
+		which ar | grep "${ANDROID_NDK_ROOT}" > /dev/null && _found_ar=yes
+	fi
+	if [ "x${_found_ar}" != "xyes" ]
+	then
+		# NDK ar not found, use llvm-ar
+		export AR="llvm-ar"
+		export RANLIB="llvm-ranlib"
+	fi
+
 	CHOST=${spec_target}
 
 	which ninja > /dev/null 2>&1 && have_ninja=yes
