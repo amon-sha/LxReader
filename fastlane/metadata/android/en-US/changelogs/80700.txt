@@ -1,0 +1,7 @@
+Library (fs): filter unsupported files from the list.
+Added setting 'Number of pages in portrait mode' (1 / 2 on a wide screen only).
+Implement alphabetical sorting and search-filtering for Library Keywords.
+Bump target SDK to 37, minSDK to 23.
+Fixed bug in LibraryProcessingService.importFontsimpl(): error in filename parsing.
+Third-party libraries have been updated.
+Build system improvements, update project files...
