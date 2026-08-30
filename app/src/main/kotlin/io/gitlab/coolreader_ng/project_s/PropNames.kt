@@ -40,8 +40,8 @@ object PropNames {
         // Visible page count in portrait mode: integer,
         //  one of PORTRAIT_PAGES_ONE, PORTRAIT_PAGES_TWO_WIDE_SCREEN, PORTRAIT_PAGES_TWO_ALWAYS
         const val PORTRAIT_PAGES = "app.window.portrait.pages"
-        const val PORTRAIT_PAGES_ONE = 0
-        const val PORTRAIT_PAGES_TWO_WIDE_SCREEN = 1
+        const val PORTRAIT_PAGES_ONE = 1
+        const val PORTRAIT_PAGES_TWO_WIDE_SCREEN = 20
         const val PORTRAIT_PAGES_TWO_ALWAYS = 2
 
         // Screen backlight brightness, integer (-1, 0 - 100)

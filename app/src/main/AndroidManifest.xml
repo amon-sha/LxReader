@@ -32,7 +32,7 @@
 
         <activity
             android:name=".ReaderActivity"
-            android:configChanges="orientation|keyboardHidden|locale|screenSize|screenLayout|layoutDirection|uiMode"
+            android:configChanges="orientation|keyboardHidden|locale|screenSize|screenLayout|smallestScreenSize|layoutDirection|uiMode"
             android:exported="true"
             android:launchMode="singleInstance"
             android:screenOrientation="fullUser">
