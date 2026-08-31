@@ -15,16 +15,12 @@ android {
     }
 
     buildTypes {
-        create("release_debinfo") {
-            isMinifyEnabled = false
-            isShrinkResources = false
+        release {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
         }
-        getByName("release") {
-            isMinifyEnabled = false
-            isShrinkResources = false
+        create("release_debinfo") {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
