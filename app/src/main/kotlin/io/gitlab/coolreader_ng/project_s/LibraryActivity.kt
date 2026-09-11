@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,6 +24,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -46,6 +48,8 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import io.gitlab.coolreader_ng.genrescollection.GenresCollection
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingAccessor
+import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingBinder
 import io.gitlab.coolreader_ng.project_s.extensions.reduce
 import java.io.File
 
@@ -64,6 +68,7 @@ class LibraryActivity : AppCompatActivity() {
     private var mActiveLibraryFragment: LibraryFragmentBase? = null
     private var mActiveLibraryFragmentPos = 0
     private val mDBServiceAccessor = DBServiceAccessor(this)
+    private val mLibraryProcessingAccessor = LibraryProcessingAccessor(this)
     private var mEngineObjects: ReaderEngineObjectsAccessor.EngineObjects? = null
     private var mFinishWhenOpeningBook = false
     private val mAppSettingsReceiver = object : BroadcastReceiver() {
@@ -265,6 +270,87 @@ class LibraryActivity : AppCompatActivity() {
             IntentFilter("${ReaderActivity::class.qualifiedName}.action"),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+
+        // Only on a fresh start, not when the activity is recreated (rotation, etc.)
+        if (null == savedInstanceState)
+            rescanImportSources()
+    }
+
+    /**
+     * Reads a list of values stored under sequentially numbered keys: <base>0, <base>1, ...
+     */
+    private fun readImportSources(base: String): List<String> {
+        val res = ArrayList<String>()
+        var index = 0
+        while (true) {
+            val value = settings.getProperty(base + index) ?: break
+            if (value.isNotEmpty())
+                res.add(value)
+            index++
+        }
+        return res
+    }
+
+    /**
+     * Remembers a folder linked to the library, so that it can be rescanned later.
+     * @param folderPath path to the linked folder
+     * @return true if this folder has already been linked before
+     */
+    internal fun rememberLinkedFolder(folderPath: String): Boolean {
+        val known = readImportSources(PropNames.App.LIBRARY_LINKED_FOLDER_BASE)
+        if (known.contains(folderPath))
+            return true
+        mSettingsManager?.setSetting(
+            PropNames.App.LIBRARY_LINKED_FOLDER_BASE + known.size,
+            folderPath,
+            false
+        )
+        return false
+    }
+
+    /**
+     * Remembers a folder whose books have been copied into the library,
+     * so that it can be rescanned for newly appeared books later.
+     * @param folderUri document tree uri of the source folder
+     */
+    internal fun rememberCopySource(folderUri: Uri) {
+        val value = folderUri.toString()
+        val known = readImportSources(PropNames.App.LIBRARY_COPY_SOURCE_BASE)
+        if (known.contains(value))
+            return
+        mSettingsManager?.setSetting(
+            PropNames.App.LIBRARY_COPY_SOURCE_BASE + known.size,
+            value,
+            false
+        )
+    }
+
+    /**
+     * Rescans the folders previously added to the library.
+     *
+     * Books already known are skipped without opening them, so this is far cheaper than
+     * the initial import. Linked folders are additionally cleaned up of records of files
+     * that no longer exist; copied books are left alone, as they belong to the application
+     * library now and are no longer tied to the folder they came from.
+     */
+    private fun rescanImportSources() {
+        val linkedFolders = readImportSources(PropNames.App.LIBRARY_LINKED_FOLDER_BASE)
+        if (linkedFolders.isEmpty())
+            return
+        mLibraryProcessingAccessor.runWithService(object : LibraryProcessingAccessor.Callback {
+            override fun run(binder: LibraryProcessingBinder) {
+                for (folderPath in linkedFolders)
+                    binder.indexFolder(folderPath, true)
+            }
+        })
+        // Note: folders copied into the library are deliberately not rescanned here.
+        // Unlike indexing, copying has no cheap way to tell which files are already known:
+        // copies are stored under generated names, so the source path of a book is not
+        // recorded anywhere, and duplicates can only be detected by fingerprint, which
+        // requires reading and parsing every file in the folder. Rescanning a copied folder
+        // therefore costs as much as the initial import and must not be done implicitly.
+        // The source folders are still remembered (see rememberCopySource) so that this
+        // can be offered as an explicit action later.
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -282,6 +368,7 @@ class LibraryActivity : AppCompatActivity() {
         super.onDestroy()
         unregisterReceiver(mAppSettingsReceiver)
         mDBServiceAccessor.unbind()
+        mLibraryProcessingAccessor.unbind()
         ReaderEngineObjectsAccessor.releaseEngineObject(mEngineObjects)
     }
 

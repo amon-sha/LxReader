@@ -43,6 +43,7 @@ import io.gitlab.coolreader_ng.project_s.FileInfo
 import io.gitlab.coolreader_ng.project_s.SRLog
 import io.gitlab.coolreader_ng.project_s.Utils
 import java.io.Closeable
+import java.io.File
 import java.util.regex.Pattern
 
 
@@ -284,6 +285,47 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
                 }
             }
         return resList
+    }
+
+    /**
+     * Find all books located inside the given folder, including its subfolders.
+     *
+     * Bookmarks are intentionally not loaded: this function is used to find records
+     * of files that no longer exist, in order to remove them.
+     *
+     * @param folderPath path to the folder
+     * @return BookInfo collection if any books are found, null otherwise
+     */
+    fun findBooksByPathPrefix(folderPath: String): Collection<BookInfo>? {
+        val resList = ArrayList<BookInfo>()
+        var prefix = folderPath
+        while (prefix.isNotEmpty() && prefix.last() == File.separatorChar)
+            prefix = prefix.substring(0, prefix.length - 1)
+        prefix += File.separator
+        val whereClause = StringBuilder(" WHERE substr(")
+        whereClause.append(DBContract.BookTable.TABLE_NAME)
+        whereClause.append(".")
+        whereClause.append(DBContract.BookTable.COLUMN_NAME_FILEPATH)
+        whereClause.append(", 1, ")
+        whereClause.append(prefix.length)
+        whereClause.append(")=")
+        DatabaseUtils.appendValueToSql(whereClause, prefix)
+        try {
+            db.rawQuery("${DBContract.BookTable.SQL_QUERY_ALL} $whereClause", null).use { rs ->
+                if (rs.moveToFirst()) {
+                    do {
+                        val bi = BookInfo()
+                        readBookInfoFromCursor(bi, rs)
+                        resList.add(bi)
+                    } while (rs.moveToNext())
+                }
+            }
+        } catch (e: SQLException) {
+            log.error("findBooksByPathPrefix() error", e)
+        }
+        if (resList.isNotEmpty())
+            return resList
+        return null
     }
 
     /**

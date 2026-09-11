@@ -361,6 +361,27 @@ class DBService : AbstractService("db") {
      *
      * The callback will be called even if no books are found. In this case, the `books` callback argument will be null.
      */
+    internal fun findBooksByPathPrefix(
+        folderPath: String,
+        callback: BookSearchCallback,
+        callerHandler: Handler
+    ) {
+        var books: Collection<BookInfo>? = null
+        postTask(object : AbstractTask("findBooksByPathPrefix") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { books = it.findBooksByPathPrefix(folderPath) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        postTask(object : AbstractTask("findBooksByPathPrefix.result") {
+            override fun work() {
+                sendTask(callerHandler) { callback.onBooksFound(books) }
+            }
+        })
+    }
+
     internal fun findBooksByFingerprint(
         fingerprint: String,
         callback: BookSearchCallback,

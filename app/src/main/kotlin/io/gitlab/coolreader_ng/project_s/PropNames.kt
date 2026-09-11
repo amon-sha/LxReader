@@ -2,6 +2,7 @@
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -109,6 +110,15 @@ object PropNames {
 
         // Sorting order in internal fm
         const val FM_BOOK_SORT_ORDER = "app.browser.sort.order"
+
+        // Folders linked to the library, as sequentially numbered keys: <base>0, <base>1, ...
+        // Rescanned on library startup, including removal of books that are no longer there.
+        const val LIBRARY_LINKED_FOLDER_BASE = "app.library.linked.folder."
+
+        // Folders whose books were copied into the library, as sequentially numbered keys.
+        // Rescanned on library startup for newly appeared books only: copies already made
+        // belong to the application library and are not removed with their source.
+        const val LIBRARY_COPY_SOURCE_BASE = "app.library.copy.source."
 
         // Dictionary name
         const val DICTIONARY = "app.dictionary.current"

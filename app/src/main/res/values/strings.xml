@@ -389,6 +389,7 @@
     <string name="сompleted">Completed</string>
     <string name="read_permission_is_missing">Read permission is missing</string>
     <string name="busy">Busy</string>
+    <string name="the_library_is_being_updated_try_again_later">The library is being updated, please try again later.</string>
     <string name="processed_____files">Processed %d/%d file(s)</string>
     <string name="of_these___files_are_skipped">Of these, %d file(s) are skipped</string>
     <string name="canceled">Canceled</string>

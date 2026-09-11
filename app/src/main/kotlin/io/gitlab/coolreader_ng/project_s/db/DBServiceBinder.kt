@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -83,6 +84,17 @@ class DBServiceBinder(val service: DBService) : Binder() {
      */
     fun findBooksByPathName(path: String, callback: DBService.BookSearchCallback) {
         service.findBooksByPathName(path, callback, Handler(Looper.myLooper()!!))
+    }
+
+    /**
+     * Find all books located inside the given folder, including its subfolders
+     * @param folderPath path to the folder
+     * @param callback callback to run at the end of the search
+     *
+     * The callback will be called even if no books are found. In this case, the `books` callback argument will be null.
+     */
+    fun findBooksByPathPrefix(folderPath: String, callback: DBService.BookSearchCallback) {
+        service.findBooksByPathPrefix(folderPath, callback, Handler(Looper.myLooper()!!))
     }
 
     /**

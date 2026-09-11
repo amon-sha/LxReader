@@ -370,6 +370,7 @@
     <string name="сompleted">Завершено</string>
     <string name="read_permission_is_missing">Отсутствует разрешение на чтение</string>
     <string name="busy">Занято</string>
+    <string name="the_library_is_being_updated_try_again_later">Библиотека обновляется, повторите попытку позже.</string>
     <string name="processed_____files">Обработан(о) %d/%d файл(а,ов)</string>
     <string name="of_these___files_are_skipped">Из них пропущен(о) %d файл(а,ов)</string>
     <string name="canceled">Отменено</string>
