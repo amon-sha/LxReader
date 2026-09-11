@@ -311,6 +311,7 @@
     <string name="genre">Genre</string>
     <string name="genres">Genres</string>
     <string name="keyword">Keyword</string>
+    <string name="folder">Folder</string>
     <string name="back">Back</string>
     <string name="failed_to_save_info_">Failed to save information!</string>
     <string name="information_saved">Information saved</string>
@@ -342,6 +343,7 @@
     <string name="language_arg">Language: %s</string>
     <string name="status_arg">Status: %s</string>
     <string name="rating_arg">Rating: %s</string>
+    <string name="folder_arg">Folder: %s</string>
     <string name="unrated">Unrated</string>
     <string name="confirmation">Confirmation</string>
     <string name="are_you_sure_you_want_to_delete_these_bookmarks_">Are you sure you want to delete these bookmarks?</string>

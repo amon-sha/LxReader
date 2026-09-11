@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -87,7 +88,8 @@ class DBService : AbstractService("db") {
         FilterKeywordId,
         FilterLanguage,
         FilterStatus,
-        FilterRating
+        FilterRating,
+        FilterDirectoryId
     }
 
     enum class HandbookType {
@@ -97,7 +99,8 @@ class DBService : AbstractService("db") {
         HandbookKeywords,
         HandbookUnsupportedGenres,
         HandbookLanguage,
-        HandbookDirectories
+        HandbookDirectories,
+        HandbookReferencedDirectories
     }
 
     data class BooksSorting(

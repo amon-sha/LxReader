@@ -292,6 +292,7 @@
     <string name="genre">Жанр</string>
     <string name="genres">Жанры</string>
     <string name="keyword">Тема</string>
+    <string name="folder">Папка</string>
     <string name="back">Назад</string>
     <string name="failed_to_save_info_">Сбой при сохранении информации!</string>
     <string name="information_saved">Информация сохранена</string>
@@ -323,6 +324,7 @@
     <string name="language_arg">Язык: %s</string>
     <string name="status_arg">Статус: %s</string>
     <string name="rating_arg">Рейтинг: %s</string>
+    <string name="folder_arg">Папка: %s</string>
     <string name="unrated">Без рейтинга</string>
     <string name="confirmation">Подтверждение</string>
     <string name="are_you_sure_you_want_to_delete_these_bookmarks_">Вы действительно хотите удалить эти закладки?</string>

@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -599,6 +600,10 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
                     DBService.BookFilterType.FilterRating -> {
                         whereClause.append(" ${DBContract.BookTable.COLUMN_NAME_RATING}=${filter.filterValue}")
                     }
+
+                    DBService.BookFilterType.FilterDirectoryId -> {
+                        whereClause.append(" ${DBContract.BookTable.TABLE_NAME}.${DBContract.BookTable.COLUMN_NAME_DIRECTORY}=${filter.filterValue}")
+                    }
                 }
                 if (filterIter.hasNext())
                     whereClause.append(" AND")
@@ -668,6 +673,15 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
                 )
 
                 DBService.HandbookType.HandbookDirectories -> Handbook(mDirectoriesHandbook)
+
+                DBService.HandbookType.HandbookReferencedDirectories -> {
+                    // Directory entries are never removed, so the directory handbook may
+                    // contain folders that no longer hold any book.
+                    // This way we only get a list of folders actually used.
+                    val handbook = Handbook()
+                    loadReferencedDirectoriesHandbook(handbook)
+                    handbook
+                }
             }
         return handbook
     }
@@ -1295,6 +1309,32 @@ class DBWrapper(private val db: SQLiteDatabase, private val context: Context) : 
             }
         } catch (e: SQLException) {
             log.error("loadDirectoriesHandbook: $e")
+        }
+    }
+
+    private fun loadReferencedDirectoriesHandbook(handbook: Handbook) {
+        val dirTable = DBContract.DirectoryTable.TABLE_NAME
+        val bookTable = DBContract.BookTable.TABLE_NAME
+        try {
+            db.rawQuery(
+                "SELECT DISTINCT $dirTable.${BaseColumns._ID}, $dirTable.${DBContract.DirectoryTable.COLUMN_NAME_NAME}" +
+                        " FROM $dirTable" +
+                        " INNER JOIN $bookTable ON" +
+                        " $bookTable.${DBContract.BookTable.COLUMN_NAME_DIRECTORY}=$dirTable.${BaseColumns._ID}" +
+                        " ORDER BY $dirTable.${DBContract.DirectoryTable.COLUMN_NAME_NAME}",
+                null
+            ).use { rs ->
+                if (rs.moveToFirst()) {
+                    do {
+                        val entry = Handbook.HandbookItem()
+                        entry.id = rs.getLong(0)
+                        entry.name = rs.getString(1)
+                        handbook.add(entry)
+                    } while (rs.moveToNext())
+                }
+            }
+        } catch (e: SQLException) {
+            log.error("loadReferencedDirectoriesHandbook: $e")
         }
     }
 

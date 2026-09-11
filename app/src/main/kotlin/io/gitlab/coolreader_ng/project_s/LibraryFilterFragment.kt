@@ -2,6 +2,7 @@
  * book reader based on crengine-ng
  * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Matěj Cepl <mcepl@cepl.eu>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,6 +21,7 @@
 package io.gitlab.coolreader_ng.project_s
 
 import android.app.Dialog
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -53,6 +55,7 @@ import io.gitlab.coolreader_ng.project_s.db.DBServiceBinder
 import io.gitlab.coolreader_ng.project_s.db.Handbook
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewListAdapter
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
+import java.io.File
 import java.text.Collator
 
 internal class LibraryFilterFragment(
@@ -71,7 +74,8 @@ internal class LibraryFilterFragment(
         Keyword,
         Language,
         Status,
-        Rating
+        Rating,
+        Folder
     }
 
     private class UiViewHolder {
@@ -93,6 +97,9 @@ internal class LibraryFilterFragment(
         lateinit var btnStatus: Button
         lateinit var cbRating: CheckBox
         lateinit var btnRating: Button
+        lateinit var folderFilterRow: View
+        lateinit var cbFolder: CheckBox
+        lateinit var btnFolder: Button
         lateinit var btnShow: Button
         lateinit var progressIndicator: ProgressBar
         lateinit var filterTextLayout: TextInputLayout
@@ -116,6 +123,7 @@ internal class LibraryFilterFragment(
     private val mLanguagesHandbook = Handbook()
     private val mStatusesHandbook = Handbook()
     private val mRatingsHandbook = Handbook()
+    private val mFoldersHandbook = Handbook()
     private var mSelectedAuthorIndex = -1
     private var mSelectedSeriesIndex = -1
     private var mSelectedGenresIndex = -1
@@ -123,6 +131,7 @@ internal class LibraryFilterFragment(
     private var mSelectedLanguageIndex = -1
     private var mSelectedStatusIndex = -1
     private var mSelectedRatingIndex = -1
+    private var mSelectedFolderIndex = -1
     private var mSelectedAuthorId = -1L
     private var mSelectedSeriesId = -1L
     private var mSelectedGenresId = -1L
@@ -130,6 +139,7 @@ internal class LibraryFilterFragment(
     private var mSelectedLanguageId = -1L
     private var mSelectedStatusId = -1L
     private var mSelectedRatingId = -1L
+    private var mSelectedFolderId = -1L
     private var mAuthorsHandbookLoaded = false
     private var mSeriesHandbookLoaded = false
     private var mGenresHandbookLoaded = false
@@ -138,6 +148,7 @@ internal class LibraryFilterFragment(
     private var mLanguagesHandbookLoaded = false
     private var mStatusesHandbookLoaded = false
     private var mRatingsHandbookLoaded = false
+    private var mFoldersHandbookLoaded = false
 
     private inner class ListSelector {
         var selectionMode: SelectionMode = SelectionMode.Author
@@ -154,6 +165,7 @@ internal class LibraryFilterFragment(
                     SelectionMode.Language -> mLanguagesHandbook
                     SelectionMode.Status -> mStatusesHandbook
                     SelectionMode.Rating -> mRatingsHandbook
+                    SelectionMode.Folder -> mFoldersHandbook
                 }
             }
         var selectedIndex: Int
@@ -166,6 +178,7 @@ internal class LibraryFilterFragment(
                     SelectionMode.Language -> mSelectedLanguageIndex
                     SelectionMode.Status -> mSelectedStatusIndex
                     SelectionMode.Rating -> mSelectedRatingIndex
+                    SelectionMode.Folder -> mSelectedFolderIndex
                 }
             }
             set(value) {
@@ -177,6 +190,7 @@ internal class LibraryFilterFragment(
                     SelectionMode.Language -> mSelectedLanguageIndex = value
                     SelectionMode.Status -> mSelectedStatusIndex = value
                     SelectionMode.Rating -> mSelectedRatingIndex = value
+                    SelectionMode.Folder -> mSelectedFolderIndex = value
                 }
             }
         var selectedId: Long
@@ -189,6 +203,7 @@ internal class LibraryFilterFragment(
                     SelectionMode.Language -> mSelectedLanguageId
                     SelectionMode.Status -> mSelectedStatusId
                     SelectionMode.Rating -> mSelectedRatingId
+                    SelectionMode.Folder -> mSelectedFolderId
                 }
             }
             set(value) {
@@ -200,6 +215,7 @@ internal class LibraryFilterFragment(
                     SelectionMode.Language -> mSelectedLanguageId = value
                     SelectionMode.Status -> mSelectedStatusId = value
                     SelectionMode.Rating -> mSelectedRatingId = value
+                    SelectionMode.Folder -> mSelectedFolderId = value
                 }
             }
         val selectedValue: String?
@@ -212,8 +228,31 @@ internal class LibraryFilterFragment(
             SelectionMode.Language -> CREngineNGBinding.getHumanReadableLocaleName(name)
                 .ifEmpty { name }
 
+            SelectionMode.Folder -> shortFolderName(name)
+
             else -> name
         }
+    }
+
+    /**
+     * Strips the storage mount point from a folder path to keep it readable,
+     * i.e. "/storage/emulated/0/Books/Fantasy" is displayed as "Books/Fantasy".
+     *
+     * Folders on secondary storages (SD card, etc.) are prefixed with the storage label,
+     * so that equally named folders on different storages remain distinguishable.
+     * A path outside of any known storage is returned unchanged.
+     */
+    private fun shortFolderName(path: String): String {
+        for ((index, entry) in StorageEnumerator.storageEntries.withIndex()) {
+            val isPrimary = 0 == index
+            if (path == entry.path)
+                return if (isPrimary) File.separator else entry.label
+            if (path.startsWith(entry.path + File.separator)) {
+                val relPath = path.substring(entry.path.length + 1)
+                return if (isPrimary) relPath else entry.label + File.separator + relPath
+            }
+        }
+        return path
     }
 
     private val mListSelector = ListSelector()
@@ -251,6 +290,9 @@ internal class LibraryFilterFragment(
         uiHolder.btnStatus = contentView.findViewById(R.id.btnStatus)
         uiHolder.cbRating = contentView.findViewById(R.id.cbRating)
         uiHolder.btnRating = contentView.findViewById(R.id.btnRating)
+        uiHolder.folderFilterRow = contentView.findViewById(R.id.folderFilterRow)
+        uiHolder.cbFolder = contentView.findViewById(R.id.cbFolder)
+        uiHolder.btnFolder = contentView.findViewById(R.id.btnFolder)
         uiHolder.btnShow = contentView.findViewById(R.id.btnShow)
         uiHolder.progressIndicator = contentView.findViewById(R.id.progressIndicator)
         uiHolder.filterTextLayout = contentView.findViewById(R.id.filterTextLayout)
@@ -267,6 +309,7 @@ internal class LibraryFilterFragment(
         })
 
         updateUiOnFilters()
+        updateFolderFilterVisibility()
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView) { v, windowInsets ->
             val insets = windowInsets.getInsets(
@@ -521,6 +564,40 @@ internal class LibraryFilterFragment(
             openHandbook(SelectionMode.Rating)
         }
 
+        // Folder
+        uiHolder.cbFolder.setOnCheckedChangeListener { _, isChecked ->
+            if (mSuppressCheckboxCallbacks)
+                return@setOnCheckedChangeListener
+            if (isChecked) {
+                mListSelector.selectionMode = SelectionMode.Folder
+                val id = mListSelector.selectedId
+                if (id >= 0) {
+                    // Already selected
+                    val oldFilter =
+                        filters?.find { DBService.BookFilterType.FilterDirectoryId == it.filterField }
+                    val newFilter =
+                        DBService.BookFilter(
+                            DBService.BookFilterType.FilterDirectoryId,
+                            id.toString()
+                        )
+                    if (oldFilter != newFilter) {
+                        oldFilter?.let { toRemove -> filters?.remove(toRemove) }
+                        filters?.add(newFilter)
+                    }
+                } else {
+                    openHandbook(SelectionMode.Folder)
+                }
+            } else {
+                val oldFilters =
+                    filters?.filter { it.filterField == DBService.BookFilterType.FilterDirectoryId }
+                oldFilters?.let { filters?.removeAll(it.toSet()) }
+            }
+        }
+        uiHolder.btnFolder.setOnClickListener {
+            mListSelector.selectionMode = SelectionMode.Folder
+            openHandbook(SelectionMode.Folder)
+        }
+
         // RecyclerView
         uiHolder.itemSelectionRecyclerView.layoutManager = LinearLayoutManager(context)
         uiHolder.itemSelectionRecyclerView.addItemDecoration(
@@ -609,6 +686,15 @@ internal class LibraryFilterFragment(
                                         filterType1ToRemove = DBService.BookFilterType.FilterRating
                                         filterToAdd = DBService.BookFilter(
                                             DBService.BookFilterType.FilterRating,
+                                            listItem.id.toString()
+                                        )
+                                    }
+
+                                    SelectionMode.Folder -> {
+                                        filterType1ToRemove =
+                                            DBService.BookFilterType.FilterDirectoryId
+                                        filterToAdd = DBService.BookFilter(
+                                            DBService.BookFilterType.FilterDirectoryId,
                                             listItem.id.toString()
                                         )
                                     }
@@ -761,6 +847,11 @@ internal class LibraryFilterFragment(
                 useHandbookFunc = ::useRatingHandbook
                 showOnlyReferencedCheckBox = false
             }
+
+            SelectionMode.Folder -> {
+                useHandbookFunc = ::useFoldersHandbook
+                showOnlyReferencedCheckBox = false
+            }
         }
         showSecondPage(showOnlyReferencedCheckBox)
         val oldSize = mCommonItemList.size
@@ -768,7 +859,7 @@ internal class LibraryFilterFragment(
         mDisplayedHandbookItems.clear()
         uiHolder.itemSelectionRecyclerView.adapter?.notifyItemRangeRemoved(0, oldSize)
 
-        if (type == SelectionMode.Keyword) {
+        if (type == SelectionMode.Keyword || type == SelectionMode.Folder) {
             uiHolder.filterTextLayout.visibility = View.VISIBLE
             uiHolder.filterTextEdit.setText("")
         } else {
@@ -780,7 +871,7 @@ internal class LibraryFilterFragment(
                 mListSelector.selectionMode == type &&
                 uiHolder.viewFlipper.displayedChild == 1
             ) {
-                val query = if (type == SelectionMode.Keyword) {
+                val query = if (type == SelectionMode.Keyword || type == SelectionMode.Folder) {
                     uiHolder.filterTextEdit.text?.toString().orEmpty()
                 } else {
                     ""
@@ -1033,6 +1124,70 @@ internal class LibraryFilterFragment(
         }
     }
 
+    /**
+     * Checks whether the given folder is the application's own internal book storage.
+     *
+     * Books added via "copy folder to application library" (and books opened through the
+     * system file picker) are copied there, so all of them share this single folder and
+     * filtering by it makes no sense. Only books added via "link external storage folder"
+     * keep their real location, including subfolders of the linked folder.
+     */
+    private fun isInternalStorageFolder(path: String): Boolean {
+        val internalDir = requireContext().getDir("books", Context.MODE_PRIVATE).absolutePath
+        return path == internalDir || path.startsWith(internalDir + File.separator)
+    }
+
+    /**
+     * Shows the "Folder" filter only when there is something to choose from,
+     * i.e. when the library contains books outside the application's internal storage.
+     */
+    private fun updateFolderFilterVisibility() {
+        val haveFolderFilter =
+            filters?.any { DBService.BookFilterType.FilterDirectoryId == it.filterField } == true
+        if (haveFolderFilter) {
+            // Always let the user see (and remove) an already applied filter
+            uiHolder.folderFilterRow.visibility = View.VISIBLE
+            return
+        }
+        useFoldersHandbook { handbook ->
+            uiHolder.folderFilterRow.visibility =
+                if (handbook.isNotEmpty()) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun useFoldersHandbook(callback: (handbook: Handbook) -> Unit) {
+        if (mFoldersHandbookLoaded) {
+            callback(mFoldersHandbook)
+        } else {
+            showProgress()
+            dbServiceAccessor?.runWithService(object : DBServiceAccessor.Callback {
+                override fun run(binder: DBServiceBinder) {
+                    binder.getHandbook(
+                        DBService.HandbookType.HandbookReferencedDirectories,
+                        object : DBService.HandbookLoadingCallback {
+                            override fun onHandbookLoaded(handbook: Handbook?) {
+                                // Executes to the GUI thread
+                                if (null != handbook) {
+                                    val collator = Collator.getInstance().apply {
+                                        strength = Collator.PRIMARY
+                                    }
+                                    mFoldersHandbook.clear()
+                                    mFoldersHandbook.addAll(handbook
+                                        .filter { !isInternalStorageFolder(it.name) }
+                                        .sortedWith { lhs, rhs ->
+                                            collator.compare(lhs.name, rhs.name)
+                                        })
+                                    mFoldersHandbookLoaded = true
+                                }
+                                callback(mFoldersHandbook)
+                                hideProgress()
+                            }
+                        })
+                }
+            })
+        }
+    }
+
     private fun updateUiOnFilters() {
         filters?.let { fs ->
             var haveAuthor = false
@@ -1042,6 +1197,7 @@ internal class LibraryFilterFragment(
             var haveLanguage = false
             var haveStatus = false
             var haveRating = false
+            var haveFolder = false
             for (f in fs) {
                 when (f.filterField) {
                     DBService.BookFilterType.FilterAuthor -> {
@@ -1167,6 +1323,23 @@ internal class LibraryFilterFragment(
                         }
                         haveRating = true
                     }
+
+                    DBService.BookFilterType.FilterDirectoryId -> {
+                        useFoldersHandbook { handbook ->
+                            var folder = try {
+                                handbook.getById(f.filterValue.toLong())?.name
+                                    ?.let { shortFolderName(it) }
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if (null == folder)
+                                folder = "id=${f.filterValue}"
+                            uiHolder.btnFolder.text =
+                                requireContext().getString(R.string.folder_arg, folder)
+                            uiHolder.btnFolder.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                        }
+                        haveFolder = true
+                    }
                 }
             }
             mSuppressCheckboxCallbacks = true
@@ -1177,6 +1350,7 @@ internal class LibraryFilterFragment(
             uiHolder.cbLanguage.isChecked = haveLanguage
             uiHolder.cbStatus.isChecked = haveStatus
             uiHolder.cbRating.isChecked = haveRating
+            uiHolder.cbFolder.isChecked = haveFolder
             mSuppressCheckboxCallbacks = false
         }
     }
@@ -1200,7 +1374,7 @@ internal class LibraryFilterFragment(
             handbook
         } else {
             handbook.filter { item ->
-                item.name.contains(query, ignoreCase = true)
+                item.displayedName(type).contains(query, ignoreCase = true)
             }
         }
 
