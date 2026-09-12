@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -316,7 +317,7 @@ class LibraryProcessingService : AbstractService("library") {
         })
     }
 
-    internal fun indexFolder(folderPath: String) {
+    internal fun indexFolder(folderPath: String, removeMissing: Boolean = false) {
         postTask(object : AbstractTask("indexFolder") {
             override fun work() {
                 synchronized(mLocker) {
@@ -335,7 +336,7 @@ class LibraryProcessingService : AbstractService("library") {
                     mProcessStatus.lastOperation = LibraryProcessingBinder.OperationType.FolderLink
                     mBusy = true
                 }
-                indexFolderImpl(folderPath)
+                indexFolderImpl(folderPath, removeMissing)
                 synchronized(mLocker) {
                     mBusy = false
                 }
@@ -1000,7 +1001,7 @@ class LibraryProcessingService : AbstractService("library") {
         }
     }
 
-    private fun indexFolderImpl(folderPath: String) {
+    private fun indexFolderImpl(folderPath: String, removeMissing: Boolean = false) {
         val allowNotify = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             ActivityCompat.checkSelfPermission(
                 this@LibraryProcessingService,
@@ -1068,6 +1069,64 @@ class LibraryProcessingService : AbstractService("library") {
             mProcessStatus.totalFiles = files.size
         }
         log.info("${files.size} items including files inside archives")
+
+        // Remove records of books that are no longer in this folder.
+        // Only when rescanning an already linked folder, and only if the folder was read
+        // successfully: otherwise (unmounted storage, revoked permissions) the folder looks
+        // empty and we would wipe the whole library.
+        if (removeMissing && enumRes) {
+            val existingPaths = HashSet<String>()
+            for (item in fileList)
+                existingPaths.add(item.fileName)
+            val obsoleteBooks = ArrayList<BookInfo>()
+            val pruneSema = Object()
+            synchronized(pruneSema) {
+                BackgroundThread.postBackground {
+                    mDBServiceAccessor.runWithService(object : DBServiceAccessor.Callback {
+                        override fun run(binder: DBServiceBinder) {
+                            binder.findBooksByPathPrefix(
+                                folderPath,
+                                object : DBService.BookSearchCallback {
+                                    override fun onBooksFound(books: Collection<BookInfo>?) {
+                                        books?.let {
+                                            for (bookInfo in it) {
+                                                val path = bookInfo.fileInfo.pathNameWA
+                                                if (null != path && !existingPaths.contains(path))
+                                                    obsoleteBooks.add(bookInfo)
+                                            }
+                                        }
+                                        synchronized(pruneSema) {
+                                            pruneSema.notify()
+                                        }
+                                    }
+                                })
+                        }
+                    })
+                }
+                pruneSema.wait()
+            }
+            if (obsoleteBooks.isNotEmpty()) {
+                log.info("removing ${obsoleteBooks.size} books whose files no longer exist")
+                synchronized(pruneSema) {
+                    BackgroundThread.postBackground {
+                        mDBServiceAccessor.runWithService(object : DBServiceAccessor.Callback {
+                            override fun run(binder: DBServiceBinder) {
+                                binder.removeMultipleBookInfo(
+                                    obsoleteBooks,
+                                    object : DBService.BooksOperationCallback {
+                                        override fun onBooksProcessed(result: Map<BookInfo, Boolean>?) {
+                                            synchronized(pruneSema) {
+                                                pruneSema.notify()
+                                            }
+                                        }
+                                    })
+                            }
+                        })
+                    }
+                    pruneSema.wait()
+                }
+            }
+        }
 
         // find books in DB
         val sema = Object()

@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -87,7 +88,8 @@ class DBService : AbstractService("db") {
         FilterKeywordId,
         FilterLanguage,
         FilterStatus,
-        FilterRating
+        FilterRating,
+        FilterDirectoryId
     }
 
     enum class HandbookType {
@@ -97,7 +99,8 @@ class DBService : AbstractService("db") {
         HandbookKeywords,
         HandbookUnsupportedGenres,
         HandbookLanguage,
-        HandbookDirectories
+        HandbookDirectories,
+        HandbookReferencedDirectories
     }
 
     data class BooksSorting(
@@ -358,6 +361,27 @@ class DBService : AbstractService("db") {
      *
      * The callback will be called even if no books are found. In this case, the `books` callback argument will be null.
      */
+    internal fun findBooksByPathPrefix(
+        folderPath: String,
+        callback: BookSearchCallback,
+        callerHandler: Handler
+    ) {
+        var books: Collection<BookInfo>? = null
+        postTask(object : AbstractTask("findBooksByPathPrefix") {
+            override fun work() {
+                synchronized(mLocker) {
+                    mDB?.let { books = it.findBooksByPathPrefix(folderPath) }
+                        ?: throw RuntimeException("Database connection is null")
+                }
+            }
+        })
+        postTask(object : AbstractTask("findBooksByPathPrefix.result") {
+            override fun work() {
+                sendTask(callerHandler) { callback.onBooksFound(books) }
+            }
+        })
+    }
+
     internal fun findBooksByFingerprint(
         fingerprint: String,
         callback: BookSearchCallback,

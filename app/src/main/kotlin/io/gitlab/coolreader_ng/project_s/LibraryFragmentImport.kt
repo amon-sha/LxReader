@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,6 +35,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
@@ -192,7 +194,22 @@ class LibraryFragmentImport(
                 if (Activity.RESULT_OK == it.resultCode) {
                     val uri = it.data?.data
                     log.debug("activity ACTION_OPEN_DOCUMENT_TREE returns; folder uri: $uri")
-                    uri?.let { folderUri -> folderCopyToLibrary(folderUri) }
+                    uri?.let { folderUri ->
+                        // "take" the persistable URI permission grant,
+                        //  so that this folder can be rescanned for new books later
+                        try {
+                            val contentResolver =
+                                requireActivity().applicationContext.contentResolver
+                            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            contentResolver.takePersistableUriPermission(folderUri, takeFlags)
+                            (activity as? LibraryActivity)?.rememberCopySource(folderUri)
+                        } catch (e: Exception) {
+                            // Without it the folder just won't be rescanned automatically
+                            log.error("Failed to remember the copy source folder: $e")
+                        }
+                        folderCopyToLibrary(folderUri)
+                    }
                 }
             }
         // (Link folder to library)
@@ -406,64 +423,88 @@ class LibraryFragmentImport(
         }
     }
 
-    private fun folderLinkToLibrary(folderPath: String) {
-        ensurePostNotificationsAllowed()
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
-            override fun run(binder: LibraryProcessingBinder) {
-                binder.indexFolder(folderPath)
-            }
-        })
+    /**
+     * Checks whether the library processing service is already doing something else,
+     * for example rescanning a linked folder, started when the library was opened.
+     *
+     * Only one operation at a time is possible, so instead of sending the user to a
+     * progress screen that immediately reports "busy", tell them right away.
+     *
+     * @return true if the service is busy and the requested operation cannot be started
+     */
+    private fun notifyIfBusy(binder: LibraryProcessingBinder): Boolean {
+        if (!binder.isBusy())
+            return false
+        // TODO: Replace with Snackbar or Tooltip
+        val toast = Toast.makeText(
+            requireContext(),
+            R.string.the_library_is_being_updated_try_again_later,
+            Toast.LENGTH_LONG
+        )
+        toast.show()
+        return true
+    }
+
+    private fun showImportProgress() {
         val transaction = childFragmentManager.beginTransaction()
         transaction.setReorderingAllowed(true)
         transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
         transaction.replace(R.id.fragmentView, LibraryImportProgressFragment())
             .addToBackStack(null)
         transaction.commit()
+    }
+
+    private fun folderLinkToLibrary(folderPath: String) {
+        ensurePostNotificationsAllowed()
+        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
+            override fun run(binder: LibraryProcessingBinder) {
+                if (notifyIfBusy(binder))
+                    return
+                // When an already linked folder is selected again, this is a rescan:
+                //  records of books that are no longer there must be removed.
+                //  On the very first scan of a folder there is nothing to remove yet.
+                val alreadyLinked =
+                    (activity as? LibraryActivity)?.rememberLinkedFolder(folderPath) ?: false
+                binder.indexFolder(folderPath, alreadyLinked)
+                showImportProgress()
+            }
+        })
     }
 
     private fun folderCopyToLibrary(folderUri: Uri) {
         ensurePostNotificationsAllowed()
         mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
             override fun run(binder: LibraryProcessingBinder) {
+                if (notifyIfBusy(binder))
+                    return
                 binder.copyFolder(folderUri)
+                showImportProgress()
             }
         })
-        val transaction = childFragmentManager.beginTransaction()
-        transaction.setReorderingAllowed(true)
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-        transaction.replace(R.id.fragmentView, LibraryImportProgressFragment())
-            .addToBackStack(null)
-        transaction.commit()
     }
 
     private fun fileCopyToLibrary(fileUri: Uri) {
         ensurePostNotificationsAllowed()
         mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
             override fun run(binder: LibraryProcessingBinder) {
+                if (notifyIfBusy(binder))
+                    return
                 binder.copyFile(fileUri)
+                showImportProgress()
             }
         })
-        val transaction = childFragmentManager.beginTransaction()
-        transaction.setReorderingAllowed(true)
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-        transaction.replace(R.id.fragmentView, LibraryImportProgressFragment())
-            .addToBackStack(null)
-        transaction.commit()
     }
 
     private fun importFontsToPrivateDir(folderUri: Uri) {
         ensurePostNotificationsAllowed()
         mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
             override fun run(binder: LibraryProcessingBinder) {
+                if (notifyIfBusy(binder))
+                    return
                 binder.importFonts(folderUri)
+                showImportProgress()
             }
         })
-        val transaction = childFragmentManager.beginTransaction()
-        transaction.setReorderingAllowed(true)
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-        transaction.replace(R.id.fragmentView, LibraryImportProgressFragment())
-            .addToBackStack(null)
-        transaction.commit()
     }
 
     companion object {

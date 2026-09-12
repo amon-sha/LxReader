@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -113,8 +114,15 @@ class LibraryProcessingBinder(val service: LibraryProcessingService) : Binder() 
         service.copyFile(fileUri)
     }
 
-    fun indexFolder(folderPath: String) {
-        service.indexFolder(folderPath)
+    /**
+     * Index (link) all books in the given folder, including its subfolders.
+     * @param folderPath path to the folder
+     * @param removeMissing remove records of books whose files no longer exist in this folder.
+     *                      Must be false when the folder is indexed for the first time,
+     *                      and true when an already linked folder is rescanned.
+     */
+    fun indexFolder(folderPath: String, removeMissing: Boolean = false) {
+        service.indexFolder(folderPath, removeMissing)
     }
 
     fun importFonts(folderUri: Uri) {

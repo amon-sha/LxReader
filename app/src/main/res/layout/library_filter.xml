@@ -252,6 +252,35 @@
                             android:text="@string/rating" />
 
                     </LinearLayout>
+
+                    <!-- Folder -->
+                    <!-- Visible only when the library has books outside the app's
+                         internal storage, i.e. a folder was linked, not copied. -->
+                    <LinearLayout
+                        android:id="@+id/folderFilterRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <CheckBox
+                            android:id="@+id/cbFolder"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <Button
+                            android:id="@+id/btnFolder"
+                            style="@style/Widget.App.Button.FilterButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_marginRight="8dp"
+                            android:layout_weight="10"
+                            android:ellipsize="start"
+                            android:maxLines="2"
+                            android:text="@string/folder" />
+
+                    </LinearLayout>
                 </LinearLayout>
 
             </androidx.core.widget.NestedScrollView>
