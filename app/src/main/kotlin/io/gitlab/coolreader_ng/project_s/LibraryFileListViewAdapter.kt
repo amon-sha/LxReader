@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alejandro M. Medrano Gil <amedranogil@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +22,7 @@ package io.gitlab.coolreader_ng.project_s
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -31,12 +33,19 @@ import java.util.Date
 internal class LibraryFileListViewAdapter(private val fileList: List<FileInfo>) :
     RecyclerView.Adapter<LibraryFileListViewAdapter.FileItemViewHolder>() {
 
+    fun interface OnItemMenuListener {
+        fun onItemMenu(anchor: View, item: FileInfo)
+    }
+
+    var onItemMenuListener: OnItemMenuListener? = null
+
     inner class FileItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         var item: FileInfo? = null
         val ivFileTypeIcon: ImageView = itemView.findViewById(R.id.ivFileTypeIcon)
         val tvFileName: TextView = itemView.findViewById(R.id.tvFileName)
         val tvFileSize: TextView = itemView.findViewById(R.id.tvFileSize)
         val tvFileDate: TextView = itemView.findViewById(R.id.tvFileDate)
+        val btnItemMenu: Button = itemView.findViewById(R.id.btnItemMenu)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FileItemViewHolder {
@@ -90,6 +99,9 @@ internal class LibraryFileListViewAdapter(private val fileList: List<FileInfo>) 
                 SettingsManager.activeLang.locale
             )
             holder.tvFileDate.text = dateFormat.format(Date(item.modificationTime))
+            holder.btnItemMenu.setOnClickListener {
+                onItemMenuListener?.onItemMenu(it, item)
+            }
         }
     }
 }

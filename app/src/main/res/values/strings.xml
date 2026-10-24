@@ -525,4 +525,7 @@
     <string name="right_edge">Right edge</string>
     <string name="use_by_default_for_new_files">use by default for new files</string>
     <string name="brightness_system_short">Sys.</string>
+    <string name="import_fonts_from_this_folder">Import fonts from this folder</string>
+    <string name="link_this_folder_to_application_library">Link this folder to application library</string>
+    <string name="current_folder_actions">Current folder actions</string>
 </resources>
