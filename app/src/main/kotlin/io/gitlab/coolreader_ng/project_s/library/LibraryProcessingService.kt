@@ -2,6 +2,7 @@
  * book reader based on crengine-ng
  * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
+ * Copyright (C) 2026 by Alejandro M. Medrano Gil <amedranogil@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -304,7 +305,14 @@ class LibraryProcessingService : AbstractService("library") {
                 val pseudoFileName = "${fileUri.path}"
                 val files = ArrayList<DocumentFile>(1)
                 try {
-                    val file = DocumentFile.fromSingleUri(this@LibraryProcessingService, fileUri)
+                    var file: DocumentFile? = null
+                    if ("file" == fileUri.scheme) {
+                        val path = fileUri.path
+                        if (null != path)
+                            file = DocumentFile.fromFile(File(path))
+                    }
+                    if (null == file)
+                        file = DocumentFile.fromSingleUri(this@LibraryProcessingService, fileUri)
                     file?.let { files.add(it) }
                 } catch (e: Exception) {
                     log.error("Failed to create DocumentFile instance: $e")
