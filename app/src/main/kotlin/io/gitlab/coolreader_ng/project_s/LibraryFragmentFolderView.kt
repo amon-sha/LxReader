@@ -1,6 +1,7 @@
 /*
  * book reader based on crengine-ng
  * Copyright (C) 2024,2026 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2026 by Alejandro M. Medrano Gil <amedranogil@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,6 +37,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -92,6 +94,7 @@ class LibraryFragmentFolderView(
     private val mRecyclerViewPosStack = Stack<Point>()
     private lateinit var mStoragePermsResultLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var mAllFilesPermsResultLauncher: ActivityResultLauncher<Intent>
+    private lateinit var mProcessingUi: LibraryProcessingUiHelper
 
     private var mPath = ""
     private val mFileList: ArrayList<FileInfo> = ArrayList()
@@ -119,11 +122,15 @@ class LibraryFragmentFolderView(
      *  false - if this fragment ignores this event and it must be handled in the next element (parent) of the chain.
      */
     override fun onBackPressed(): Boolean {
+        if (mProcessingUi.onBackPressed())
+            return true
         return backToParentImpl()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        mProcessingUi = LibraryProcessingUiHelper(this, R.id.fragmentView)
+        mProcessingUi.bind()
         val savedSorting = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
             savedInstanceState?.getSerializable("sorting", FileSorting::class.java)
         else
@@ -180,6 +187,11 @@ class LibraryFragmentFolderView(
             }
     }
 
+    override fun onDestroy() {
+        mProcessingUi.unbind()
+        super.onDestroy()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -203,6 +215,10 @@ class LibraryFragmentFolderView(
         mRecyclerView = contentView.findViewById(R.id.recyclerView)
         mFabScrollToTop = contentView.findViewById(R.id.fabScrollToTop)
         mAdapter = LibraryFileListViewAdapter(mFileList)
+        mAdapter.onItemMenuListener =
+            LibraryFileListViewAdapter.OnItemMenuListener { anchor, item ->
+                showItemMenu(anchor, item)
+            }
         mRecyclerView.layoutManager = LinearLayoutManager(context)
         mRecyclerView.adapter = mAdapter
         mRecyclerView.addItemDecoration(
@@ -261,6 +277,11 @@ class LibraryFragmentFolderView(
                         }
 
                         override fun onLongPressed(index: Int) {
+                            if (index >= 0 && index < mFileList.size) {
+                                val anchor =
+                                    mRecyclerView.findViewHolderForAdapterPosition(index)?.itemView
+                                anchor?.let { showItemMenu(it, mFileList[index]) }
+                            }
                         }
                     }
             })
@@ -355,6 +376,12 @@ class LibraryFragmentFolderView(
 
                 R.id.refresh -> {
                     updateFileList(false)
+                    processed = true
+                }
+
+                R.id.folder_actions -> {
+                    val anchor = mTopAppBar.findViewById<View>(R.id.folder_actions) ?: mTopAppBar
+                    showItemMenu(anchor, FileInfo(File(mPath)))
                     processed = true
                 }
 
@@ -536,6 +563,51 @@ class LibraryFragmentFolderView(
             if (finishWhenOpeningBook)
                 requireActivity().finish()
         }
+    }
+
+    private fun showItemMenu(anchor: View, fileInfo: FileInfo) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menuInflater.inflate(R.menu.library_fs_item, popup.menu)
+        val isDirectory = fileInfo.isDirectory
+        popup.menu.findItem(R.id.fs_copy_file)?.isVisible = !isDirectory
+        popup.menu.findItem(R.id.fs_copy_folder)?.isVisible = isDirectory
+        popup.menu.findItem(R.id.fs_link_folder)?.isVisible = isDirectory
+        popup.menu.findItem(R.id.fs_import_fonts)?.isVisible = isDirectory
+        popup.setOnMenuItemClickListener { menuItem ->
+            // For a book inside an archive, the archive itself is processed
+            val path = if (fileInfo.isArchive) fileInfo.archiveName else fileInfo.pathName
+            if (null == path)
+                return@setOnMenuItemClickListener false
+            when (menuItem.itemId) {
+                R.id.fs_copy_file -> {
+                    mProcessingUi.startOperation { binder -> binder.copyFile(Uri.fromFile(File(path))) }
+                    true
+                }
+
+                R.id.fs_copy_folder -> {
+                    mProcessingUi.startOperation { binder -> binder.copyFolder(Uri.fromFile(File(path))) }
+                    true
+                }
+
+                R.id.fs_link_folder -> {
+                    mProcessingUi.startOperation { binder ->
+                        // When an already linked folder is selected again, this is a rescan
+                        val alreadyLinked =
+                            (activity as? LibraryActivity)?.rememberLinkedFolder(path) ?: false
+                        binder.indexFolder(path, alreadyLinked)
+                    }
+                    true
+                }
+
+                R.id.fs_import_fonts -> {
+                    mProcessingUi.startOperation { binder -> binder.importFonts(Uri.fromFile(File(path))) }
+                    true
+                }
+
+                else -> false
+            }
+        }
+        popup.show()
     }
 
     private fun updateDeviceSubMenu() {

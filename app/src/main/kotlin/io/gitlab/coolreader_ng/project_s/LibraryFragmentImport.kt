@@ -2,6 +2,7 @@
  * book reader based on crengine-ng
  * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Pavel Borzenkov <noldo.warrior@gmail.com>
+ * Copyright (C) 2026 by Alejandro M. Medrano Gil <amedranogil@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,14 +36,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.fragment.app.FragmentTransaction
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
 import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingAccessor
 import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingBinder
@@ -65,8 +64,7 @@ class LibraryFragmentImport(
     private lateinit var mTvIntFontsFound: TextView
     private lateinit var mStoragePermsResultLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var mAllFilesPermsResultLauncher: ActivityResultLauncher<Intent>
-    private lateinit var mPostNotificationResultLauncher: ActivityResultLauncher<String>
-    private var mLibraryProcessingAccessor: LibraryProcessingAccessor? = null
+    private lateinit var mProcessingUi: LibraryProcessingUiHelper
 
     override fun onUpdateViewImpl() {
         if (BuildConfig.ENABLE_INT_FM) {
@@ -78,7 +76,7 @@ class LibraryFragmentImport(
                 mBtnRequestPerms.isEnabled = true
             }
         }
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
+        mProcessingUi.runWithService(object : LibraryProcessingAccessor.Callback {
             override fun run(binder: LibraryProcessingBinder) {
                 // get from the library service the number of book files in the app private folder
                 binder.enumAppStorage(
@@ -124,8 +122,8 @@ class LibraryFragmentImport(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        mLibraryProcessingAccessor = LibraryProcessingAccessor(requireContext())
-        mLibraryProcessingAccessor?.bind()
+        mProcessingUi = LibraryProcessingUiHelper(this, R.id.fragmentView)
+        mProcessingUi.bind()
 
         // Register a callback for request storage permission result
         mStoragePermsResultLauncher =
@@ -170,12 +168,6 @@ class LibraryFragmentImport(
                     dialog.showDialog(requireContext())
                 }
             }
-        // Register a callback for request post notification result
-        mPostNotificationResultLauncher =
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
-                log.info("post notification request permission result: $result")
-            }
-
         // Register a callback for request folder access result (API19+)
         // (Copy file to library)
         mODTFileCopyResultLauncher =
@@ -258,7 +250,7 @@ class LibraryFragmentImport(
     }
 
     override fun onDestroy() {
-        mLibraryProcessingAccessor?.unbind()
+        mProcessingUi.unbind()
         super.onDestroy()
     }
 
@@ -391,120 +383,27 @@ class LibraryFragmentImport(
         }
     }
 
-    private fun requestPostNotificationPermissions() {
-        // Check or request permission to post notification
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            // before API 33 (before Android 13)
-            // already allowed after application installation
-        } else {
-            // API 33+ (Android 13+)
-            val postNotificationsPermissionCheck =
-                requireActivity().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-            var needPerm = ""
-            if (PackageManager.PERMISSION_GRANTED != postNotificationsPermissionCheck) {
-                needPerm = Manifest.permission.POST_NOTIFICATIONS
-            } else {
-                log.info("POST_NOTIFICATIONS permission already granted.")
-            }
-            if (needPerm.isNotEmpty()) {
-                log.info("Some permissions DENIED, requesting from user these permissions: $needPerm")
-                // request permission from user
-                mPostNotificationResultLauncher.launch(needPerm)
-            }
-        }
-    }
-
-    private fun ensurePostNotificationsAllowed() {
-        if (!Utils.checkPostNotificationPermissions(requireContext())) {
-            log.debug("No permission to post notifications")
-            log.debug("requesting from user...")
-            // TODO: Display an explanatory message to the user
-            requestPostNotificationPermissions()
-        }
-    }
-
-    /**
-     * Checks whether the library processing service is already doing something else,
-     * for example rescanning a linked folder, started when the library was opened.
-     *
-     * Only one operation at a time is possible, so instead of sending the user to a
-     * progress screen that immediately reports "busy", tell them right away.
-     *
-     * @return true if the service is busy and the requested operation cannot be started
-     */
-    private fun notifyIfBusy(binder: LibraryProcessingBinder): Boolean {
-        if (!binder.isBusy())
-            return false
-        // TODO: Replace with Snackbar or Tooltip
-        val toast = Toast.makeText(
-            requireContext(),
-            R.string.the_library_is_being_updated_try_again_later,
-            Toast.LENGTH_LONG
-        )
-        toast.show()
-        return true
-    }
-
-    private fun showImportProgress() {
-        val transaction = childFragmentManager.beginTransaction()
-        transaction.setReorderingAllowed(true)
-        transaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
-        transaction.replace(R.id.fragmentView, LibraryImportProgressFragment())
-            .addToBackStack(null)
-        transaction.commit()
-    }
-
     private fun folderLinkToLibrary(folderPath: String) {
-        ensurePostNotificationsAllowed()
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
-            override fun run(binder: LibraryProcessingBinder) {
-                if (notifyIfBusy(binder))
-                    return
-                // When an already linked folder is selected again, this is a rescan:
-                //  records of books that are no longer there must be removed.
-                //  On the very first scan of a folder there is nothing to remove yet.
-                val alreadyLinked =
-                    (activity as? LibraryActivity)?.rememberLinkedFolder(folderPath) ?: false
-                binder.indexFolder(folderPath, alreadyLinked)
-                showImportProgress()
-            }
-        })
+        mProcessingUi.startOperation { binder ->
+            // When an already linked folder is selected again, this is a rescan:
+            //  records of books that are no longer there must be removed.
+            //  On the very first scan of a folder there is nothing to remove yet.
+            val alreadyLinked =
+                (activity as? LibraryActivity)?.rememberLinkedFolder(folderPath) ?: false
+            binder.indexFolder(folderPath, alreadyLinked)
+        }
     }
 
     private fun folderCopyToLibrary(folderUri: Uri) {
-        ensurePostNotificationsAllowed()
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
-            override fun run(binder: LibraryProcessingBinder) {
-                if (notifyIfBusy(binder))
-                    return
-                binder.copyFolder(folderUri)
-                showImportProgress()
-            }
-        })
+        mProcessingUi.startOperation { binder -> binder.copyFolder(folderUri) }
     }
 
     private fun fileCopyToLibrary(fileUri: Uri) {
-        ensurePostNotificationsAllowed()
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
-            override fun run(binder: LibraryProcessingBinder) {
-                if (notifyIfBusy(binder))
-                    return
-                binder.copyFile(fileUri)
-                showImportProgress()
-            }
-        })
+        mProcessingUi.startOperation { binder -> binder.copyFile(fileUri) }
     }
 
     private fun importFontsToPrivateDir(folderUri: Uri) {
-        ensurePostNotificationsAllowed()
-        mLibraryProcessingAccessor?.runWithService(object : LibraryProcessingAccessor.Callback {
-            override fun run(binder: LibraryProcessingBinder) {
-                if (notifyIfBusy(binder))
-                    return
-                binder.importFonts(folderUri)
-                showImportProgress()
-            }
-        })
+        mProcessingUi.startOperation { binder -> binder.importFonts(folderUri) }
     }
 
     companion object {

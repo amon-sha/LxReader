@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/fs_copy_file"
+        android:title="@string/copy_file_to_application_library" />
+    <item
+        android:id="@+id/fs_copy_folder"
+        android:title="@string/copy_folder_to_application_library" />
+    <item
+        android:id="@+id/fs_link_folder"
+        android:title="@string/link_this_folder_to_application_library" />
+    <item
+        android:id="@+id/fs_import_fonts"
+        android:title="@string/import_fonts_from_this_folder" />
+
+</menu>
