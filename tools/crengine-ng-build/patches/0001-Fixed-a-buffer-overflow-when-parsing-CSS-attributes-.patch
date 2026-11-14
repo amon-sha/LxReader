@@ -1,0 +1,94 @@
+From 7e73232b576821d31b60150cea2434e83ea1fd63 Mon Sep 17 00:00:00 2001
+From: Aleksey Chernov <valexlin@gmail.com>
+Date: Sat, 14 Nov 2026 21:23:20 +0400
+Subject: [PATCH] Fixed a buffer overflow when parsing CSS attributes in
+ documents.
+
+---
+ crengine/src/lvstsheet.cpp | 22 +++++++++++++---------
+ 1 file changed, 13 insertions(+), 9 deletions(-)
+
+diff --git a/crengine/src/lvstsheet.cpp b/crengine/src/lvstsheet.cpp
+index 1091170e..a1479b7d 100644
+--- a/crengine/src/lvstsheet.cpp
++++ b/crengine/src/lvstsheet.cpp
+@@ -9,7 +9,7 @@
+  *   Copyright (C) 2019 fenuks <fenuks@o2.pl>                              *
+  *   Copyright (C) 2021 ourairquality <info@ourairquality.org>             *
+  *   Copyright (C) 2017-2021 poire-z <poire-z@users.noreply.github.com>    *
+- *   Copyright (C) 2018,2020,2021 Aleksey Chernov <valexlin@gmail.com>     *
++ *   Copyright (C) 2018,2020,2021,2026 Aleksey Chernov <valexlin@gmail.com>*
+  *                                                                         *
+  *   This program is free software; you can redistribute it and/or         *
+  *   modify it under the terms of the GNU General Public License           *
+@@ -3350,15 +3350,19 @@ lUInt32 LVCssDeclaration::getHash() {
+     return hash;
+ }
+ 
+-static bool parse_ident(const char*& str, char* ident) {
++static bool parse_ident(const char*& str, char* ident, size_t ident_sz) {
+     // Note: skipping any space before or after should be ensured by caller if needed
+     *ident = 0;
+     if (!css_is_alpha(*str))
+         return false;
+-    int i;
+-    for (i = 0; css_is_alnum(str[i]); i++)
++    size_t i;
++    for (i = 0; i < ident_sz - 1 && css_is_alnum(str[i]); i++)
+         ident[i] = str[i];
+     ident[i] = 0;
++    if (css_is_alnum(str[i])) {
++        // size exceeded
++        return false;
++    }
+     str += i;
+     return true;
+ }
+@@ -3972,7 +3976,7 @@ LVCssSelectorRule* parse_attr(const char*& str, lxmlDocBase* doc) {
+     if (*str == '.') {
+         // E.class
+         str++;
+-        if (!parse_ident(str, attrvalue))
++        if (!parse_ident(str, attrvalue, sizeof(attrvalue)))
+             return NULL;
+         LVCssSelectorRule* rule = new LVCssSelectorRule(cssrt_class);
+         lString32 s(attrvalue);
+@@ -3982,7 +3986,7 @@ LVCssSelectorRule* parse_attr(const char*& str, lxmlDocBase* doc) {
+     } else if (*str == '#') {
+         // E#id
+         str++;
+-        if (!parse_ident(str, attrvalue))
++        if (!parse_ident(str, attrvalue, sizeof(attrvalue)))
+             return NULL;
+         LVCssSelectorRule* rule = new LVCssSelectorRule(cssrt_id);
+         lString32 s(attrvalue);
+@@ -4038,7 +4042,7 @@ LVCssSelectorRule* parse_attr(const char*& str, lxmlDocBase* doc) {
+     str++;
+     // We may find and skip spaces inside [...]
+     skip_spaces(str);
+-    if (!parse_ident(str, attrname))
++    if (!parse_ident(str, attrname, sizeof(attrname)))
+         return NULL;
+     skip_spaces(str);
+     attrvalue[0] = 0;
+@@ -4161,7 +4165,7 @@ bool LVCssSelector::parse(const char*& str, lxmlDocBase* doc) {
+         {
+             // ident
+             char ident[64];
+-            if (!parse_ident(str, ident))
++            if (!parse_ident(str, ident, sizeof(ident)))
+                 return false;
+             // All element names have been lowercased by HTMLParser (except
+             // a few ones that are added explicitely by crengine): we need
+@@ -4554,7 +4558,7 @@ bool LVStyleSheet::parseCharsetRule(const char*& str) {
+     if (*str == '@') {
+         str++;
+         char word[64];
+-        if (parse_ident(str, word)) {
++        if (parse_ident(str, word, sizeof(word))) {
+             lString8 keyword(word);
+             if (keyword == "charset") {
+                 // skip required space(s)
+-- 
+2.55.0
+

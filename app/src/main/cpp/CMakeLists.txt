@@ -31,9 +31,29 @@ if (NOT EXISTS ${CRENGINE_NG_ARCH_PREFIX_PATH})
 endif ()
 list(APPEND CMAKE_FIND_ROOT_PATH "${CRENGINE_NG_ARCH_PREFIX_PATH}")
 
+# Set thirdparty libraries path
+if (NOT THIRDPARTY_LIBS_COMMON_PREFIX_PATH)
+    message(FATAL_ERROR "THIRDPARTY_LIBS_COMMON_PREFIX_PATH not defined!")
+endif (NOT THIRDPARTY_LIBS_COMMON_PREFIX_PATH)
+if ("${CMAKE_ANDROID_ARCH_ABI}" STREQUAL "arm64-v8a")
+    set(THIRDPARTY_LIBS_ARCH_PREFIX_PATH "${THIRDPARTY_LIBS_COMMON_PREFIX_PATH}/aarch64-linux-android")
+elseif ("${CMAKE_ANDROID_ARCH_ABI}" STREQUAL "armeabi-v7a")
+    set(THIRDPARTY_LIBS_ARCH_PREFIX_PATH "${THIRDPARTY_LIBS_COMMON_PREFIX_PATH}/arm-linux-androideabi")
+elseif ("${CMAKE_ANDROID_ARCH_ABI}" STREQUAL "x86")
+    set(THIRDPARTY_LIBS_ARCH_PREFIX_PATH "${THIRDPARTY_LIBS_COMMON_PREFIX_PATH}/i686-linux-android")
+elseif ("${CMAKE_ANDROID_ARCH_ABI}" STREQUAL "x86_64")
+    set(THIRDPARTY_LIBS_ARCH_PREFIX_PATH "${THIRDPARTY_LIBS_COMMON_PREFIX_PATH}/x86_64-linux-android")
+else ()
+    message(FATAL_ERROR "Unsupported ABI=${CMAKE_ANDROID_ARCH_ABI}")
+endif ()
+if (NOT EXISTS ${THIRDPARTY_LIBS_ARCH_PREFIX_PATH})
+    message(FATAL_ERROR "${THIRDPARTY_LIBS_ARCH_PREFIX_PATH} not exist!")
+endif ()
+list(APPEND CMAKE_FIND_ROOT_PATH "${THIRDPARTY_LIBS_ARCH_PREFIX_PATH}")
+
 find_library(log-lib log)
 #set(CMAKE_FIND_DEBUG_MODE ON)
-find_package(crengine-ng 0.9.13 REQUIRED CONFIG)
+find_package(crengine-ng 0.9.15 REQUIRED CONFIG)
 
 include_directories(${CRENGINE_NG_INCLUDE_DIR})
 
@@ -57,4 +77,4 @@ set(SRC_LIST
 
 add_library(crengine_ng_jni SHARED ${SRC_LIST})
 
-target_link_libraries(crengine_ng_jni ${log-lib} crengine-ng::crengine-ng_static)
+target_link_libraries(crengine_ng_jni ${log-lib} crengine-ng::crengine-ng)

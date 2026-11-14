@@ -12,6 +12,7 @@ android {
     //  "${rootDir}/../build-android" - current/unstable crengine-ng (which are built externally)
     //  "${rootDir}/native-libs" - stable crengine-ng (which are built using scripts in ${topsrc}/tools/)
     val crengine_ng_bin_base_path = "${rootDir}/native-libs"
+    val thirdparty_libs_base_path = "${rootDir}/native-libs/prefix"
 
     defaultConfig {
         applicationId = "io.gitlab.coolreader_ng.lxreader"
@@ -36,6 +37,7 @@ android {
                 cmake {
                     val creCommonPath = file("${crengine_ng_bin_base_path}/image").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
+                    arguments += "-DTHIRDPARTY_LIBS_COMMON_PREFIX_PATH=${thirdparty_libs_base_path}"
                     arguments += "-DCMAKE_BUILD_TYPE=Release"
                     arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
@@ -51,6 +53,7 @@ android {
                     val creCommonPath =
                         file("${crengine_ng_bin_base_path}/image-debug").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
+                    arguments += "-DTHIRDPARTY_LIBS_COMMON_PREFIX_PATH=${thirdparty_libs_base_path}"
                     arguments += "-DCMAKE_BUILD_TYPE=Debug"
                     arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }
@@ -71,6 +74,7 @@ android {
                     val creCommonPath =
                         file("${crengine_ng_bin_base_path}/image-relwithdebinfo").canonicalPath
                     arguments += "-DCRENGINE_NG_COMMON_PREFIX_PATH=${creCommonPath}"
+                    arguments += "-DTHIRDPARTY_LIBS_COMMON_PREFIX_PATH=${thirdparty_libs_base_path}"
                     arguments += "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
                     arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 }

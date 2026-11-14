@@ -3,7 +3,6 @@
 ###########################################################################
 #   LxReader, crengine-ng builder                                         #
 #   Copyright (C) 2024-2026 Aleksey Chernov <valexlin@gmail.com>          #
-#   Copyright (C) 2026 Alexander Leonov <thunderalex537@gmail.com>        #
 #                                                                         #
 #   This program is free software: you can redistribute it and/or modify  #
 #   it under the terms of the GNU General Public License as published by  #
@@ -29,15 +28,14 @@
 
 #set -x
 
-VERSION="0.9.13"
+VERSION="0.9.15"
 SRCFILE="crengine-ng-${VERSION}.tar.bz2"
 SRCDIR="crengine-ng-${VERSION}"
 SRCURL="https://gitlab.com/coolreader-ng/crengine-ng/-/archive/${VERSION}/${SRCFILE}"
-SHA512="5289d045dd226b34747c70ca109eeee1d54d69309213d15bd788db554f76a1eefe7eb47f02bb91ea4a96a418e07b6c3df199ed26ff40800e6cdfdb93862f6a15"
+SHA512="b4a1cfd39d6355e80db5fad77570e71c0f27ae9e90c28fa849c763b659d1ffc9a7b908e80e2254679c3677fc19339360e1a520eb37db698b2d4d9e80f16bc835"
 
 PATCHES="
-0.9.13-account-find-root-path.patch
-0.9.13-pages-visible-override-priority.patch
+0001-Fixed-a-buffer-overflow-when-parsing-CSS-attributes-.patch
 "
 
 source ./make.conf
@@ -240,9 +238,7 @@ do_configure()
 		-DCMAKE_INSTALL_PREFIX="${prefix}" \
 		-DCMAKE_FIND_ROOT_PATH="${libs_prefix}" \
 		${cmake_add_args} \
-		-DWebP_USE_STATIC_LIBS=ON \
-		-DCRE_BUILD_SHARED=OFF \
-		-DCRE_BUILD_STATIC=ON \
+		-DBUILD_SHARED_LIBS=OFF \
 		-DADD_DEBUG_EXTRA_OPTS=OFF \
 		-DDOC_DATA_COMPRESSION_LEVEL=3 \
 		-DDOC_BUFFER_SIZE=0x1000000 \
@@ -253,17 +249,23 @@ do_configure()
 		-DWITH_LIBPNG=ON \
 		-DWITH_LIBJPEG=ON \
 		-DWITH_LIBWEBP=ON \
+		-DWITH_LIBJXL=OFF \
 		-DWITH_FREETYPE=ON \
 		-DWITH_HARFBUZZ=ON \
 		-DWITH_LIBUNIBREAK=ON \
 		-DWITH_FRIBIDI=ON \
 		-DWITH_ZSTD=ON \
 		-DWITH_UTF8PROC=ON \
+		-DWITH_FONTCONFIG=OFF \
+		-Dzstd_USE_STATIC_LIBS=ON \
+		-DFriBidi_USE_STATIC_LIBS=ON \
+		-Dharfbuzz_USE_STATIC_LIBS=ON \
+		-DJXL_USE_STATIC_LIBS=ON \
+		-Dlibunibreak_USE_STATIC_LIBS=ON \
 		-DUSE_GIF=ON \
 		-DUSE_NANOSVG=ON \
 		-DUSE_CHM=ON \
 		-DUSE_ANTIWORD=ON \
-		-DUSE_FONTCONFIG=OFF \
 		-DUSE_SHASUM=ON \
 		-DUSE_CMARK_GFM=OFF \
 		-DUSE_MD4C=ON \
