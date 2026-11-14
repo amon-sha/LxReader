@@ -122,8 +122,15 @@ class LibraryFragmentFolderView(
      *  false - if this fragment ignores this event and it must be handled in the next element (parent) of the chain.
      */
     override fun onBackPressed(): Boolean {
-        if (mProcessingUi.onBackPressed())
+        val fragment = childFragmentManager.findFragmentById(R.id.fragmentView)
+        val processed = if (fragment is AbleBackwards) fragment.onBackPressed() else false
+        if (processed)
             return true
+        if (childFragmentManager.backStackEntryCount > 0) {
+            childFragmentManager.popBackStack()
+            // Consume event
+            return true
+        }
         return backToParentImpl()
     }
 
@@ -585,7 +592,9 @@ class LibraryFragmentFolderView(
                 }
 
                 R.id.fs_copy_folder -> {
-                    mProcessingUi.startOperation { binder -> binder.copyFolder(Uri.fromFile(File(path))) }
+                    mProcessingUi.startOperation { binder ->
+                        binder.copyFolder(Uri.fromFile(File(path)))
+                    }
                     true
                 }
 
@@ -600,7 +609,9 @@ class LibraryFragmentFolderView(
                 }
 
                 R.id.fs_import_fonts -> {
-                    mProcessingUi.startOperation { binder -> binder.importFonts(Uri.fromFile(File(path))) }
+                    mProcessingUi.startOperation { binder ->
+                        binder.importFonts(Uri.fromFile(File(path)))
+                    }
                     true
                 }
 

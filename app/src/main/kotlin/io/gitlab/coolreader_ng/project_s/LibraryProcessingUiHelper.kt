@@ -90,22 +90,6 @@ internal class LibraryProcessingUiHelper(
     }
 
     /**
-     * Handles the Back event for child fragments (progress view).
-     * @return true if event consumed
-     */
-    fun onBackPressed(): Boolean {
-        val childFragmentManager = fragment.childFragmentManager
-        val child = childFragmentManager.findFragmentById(progressContainerId)
-        if (child is AbleBackwards && child.onBackPressed())
-            return true
-        if (childFragmentManager.backStackEntryCount > 0) {
-            childFragmentManager.popBackStack()
-            return true
-        }
-        return false
-    }
-
-    /**
      * Checks whether the library processing service is already doing something else,
      * for example rescanning a linked folder, started when the library was opened.
      *
