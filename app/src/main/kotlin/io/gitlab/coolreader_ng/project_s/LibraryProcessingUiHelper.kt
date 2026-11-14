@@ -1,5 +1,6 @@
 /*
  * book reader based on crengine-ng
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Alejandro M. Medrano Gil <amedranogil@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
