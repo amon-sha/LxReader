@@ -106,7 +106,17 @@ class LibraryFragmentImport(
     }
 
     override fun onBackPressed(): Boolean {
-        return mProcessingUi.onBackPressed()
+        val fragment = childFragmentManager.findFragmentById(R.id.fragmentView)
+        val processed = if (fragment is AbleBackwards) fragment.onBackPressed() else false
+        if (processed)
+            return true
+        if (childFragmentManager.backStackEntryCount > 0) {
+            childFragmentManager.popBackStack()
+            // Consume event
+            return true
+        }
+        // We are saying that this event should be handled in the next chain item
+        return false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
