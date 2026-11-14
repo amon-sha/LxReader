@@ -51,6 +51,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import io.gitlab.coolreader_ng.project_s.db.DBServiceAccessor
+import io.gitlab.coolreader_ng.project_s.library.LibraryProcessingService
 import io.gitlab.coolreader_ng.project_s.recyclerview.utils.RecyclerViewSimpleItemOnClickListener
 import java.io.File
 import java.io.Serial
@@ -265,20 +266,20 @@ class LibraryFragmentFolderView(
                         override fun onItemSelected(index: Int) {
                             val fileInfo =
                                 if (index >= 0 && index < mFileList.size) mFileList[index] else null
-                            fileInfo?.let { bi ->
-                                if (bi.isDirectory) {
+                            fileInfo?.let { fi ->
+                                if (fi.isDirectory) {
                                     // Save current scroll position to stack
                                     val scrollPos =
                                         Point(mRecyclerViewScrollPoxX, mRecyclerViewScrollPoxY)
                                     mRecyclerViewPosStack.push(scrollPos)
                                     // Change current path
-                                    mPath = mPath + File.separator + bi.fileName
+                                    mPath = mPath + File.separator + fi.fileName
                                     updateFileList(false)
                                     mRecyclerViewScrollPoxX = 0
                                     mRecyclerViewScrollPoxY = 0
                                 } else {
                                     // try to open book
-                                    openBookInReaderViewImpl(bi)
+                                    openBookInReaderViewImpl(fi)
                                 }
                             }
                         }
@@ -480,6 +481,10 @@ class LibraryFragmentFolderView(
                                     val format = DocumentFormat.byExtension(item.name)
                                     if (null != format && DocumentFormat.NONE != format)
                                         flist.add(FileInfo(item))
+                                    else {
+                                        if (isFontFile(FileInfo(item)))
+                                            flist.add(FileInfo(item))
+                                    }
                                 }
                             }
                         }
@@ -576,10 +581,12 @@ class LibraryFragmentFolderView(
         val popup = PopupMenu(requireContext(), anchor)
         popup.menuInflater.inflate(R.menu.library_fs_item, popup.menu)
         val isDirectory = fileInfo.isDirectory
-        popup.menu.findItem(R.id.fs_copy_file)?.isVisible = !isDirectory
+        val isFont = isFontFile(fileInfo)
+        popup.menu.findItem(R.id.fs_copy_file)?.isVisible = !isDirectory && !isFont
         popup.menu.findItem(R.id.fs_copy_folder)?.isVisible = isDirectory
         popup.menu.findItem(R.id.fs_link_folder)?.isVisible = isDirectory
         popup.menu.findItem(R.id.fs_import_fonts)?.isVisible = isDirectory
+        popup.menu.findItem(R.id.fs_import_font)?.isVisible = !isDirectory && isFont
         popup.setOnMenuItemClickListener { menuItem ->
             // For a book inside an archive, the archive itself is processed
             val path = if (fileInfo.isArchive) fileInfo.archiveName else fileInfo.pathName
@@ -609,6 +616,13 @@ class LibraryFragmentFolderView(
                 }
 
                 R.id.fs_import_fonts -> {
+                    mProcessingUi.startOperation { binder ->
+                        binder.importFonts(Uri.fromFile(File(path)))
+                    }
+                    true
+                }
+
+                R.id.fs_import_font -> {
                     mProcessingUi.startOperation { binder ->
                         binder.importFonts(Uri.fromFile(File(path)))
                     }
@@ -657,6 +671,20 @@ class LibraryFragmentFolderView(
             else -> -1
         }
         mTopAppBar.menu.findItem(R.id.sort)?.subMenu?.findItem(menuId)?.setChecked(true)
+    }
+
+    private fun isFontFile(fi: FileInfo): Boolean {
+        var res = false
+        fi.fileName?.let {
+            val filePathInfo = Utils.parseFilePath(it)
+            for (ext in LibraryProcessingService.ALLOWED_FONTS_EXT) {
+                if (0 == ext.compareTo(filePathInfo.extension, true)) {
+                    res = true
+                    break
+                }
+            }
+        }
+        return res
     }
 
     private fun requestStoragePermissions() {

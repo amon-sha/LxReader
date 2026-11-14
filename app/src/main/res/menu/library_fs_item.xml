@@ -13,5 +13,8 @@
     <item
         android:id="@+id/fs_import_fonts"
         android:title="@string/import_fonts_from_this_folder" />
+    <item
+        android:id="@+id/fs_import_font"
+        android:title="@string/import_this_font" />
 
 </menu>

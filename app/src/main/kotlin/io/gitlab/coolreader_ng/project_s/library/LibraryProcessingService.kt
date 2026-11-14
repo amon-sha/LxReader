@@ -344,7 +344,7 @@ class LibraryProcessingService : AbstractService("library") {
         })
     }
 
-    internal fun importFonts(folderUri: Uri) {
+    internal fun importFonts(uri: Uri) {
         postTask(object : AbstractTask("importFonts") {
             override fun work() {
                 synchronized(mLocker) {
@@ -363,32 +363,36 @@ class LibraryProcessingService : AbstractService("library") {
                     mProcessStatus.lastOperation = LibraryProcessingBinder.OperationType.ImportFonts
                     mBusy = true
                 }
-                val pseudoFolderName = "${folderUri.path}"
+                val pseudoFolderName = "${uri.path}"
                 // enumerate files in folder
                 val files = ArrayList<DocumentFile>()
                 try {
-                    var dir: DocumentFile? = null
-                    if ("file" == folderUri.scheme) {
-                        val path = folderUri.path
+                    var documentFile: DocumentFile? = null
+                    if ("file" == uri.scheme) {
+                        val path = uri.path
                         if (null != path)
-                            dir = DocumentFile.fromFile(File(path))
+                            documentFile = DocumentFile.fromFile(File(path))
                     }
-                    if (null == dir)
-                        dir = DocumentFile.fromTreeUri(this@LibraryProcessingService, folderUri)
-                    if (null != dir) {
-                        val enumRes = enumFilesInFolderUri(dir, files)
-                        if (!enumRes) {
-                            mProgressCallback?.let {
-                                mCallbackHandler?.post {
-                                    it.onError(
+                    if (null == documentFile)
+                        documentFile = DocumentFile.fromTreeUri(this@LibraryProcessingService, uri)
+                    if (null != documentFile) {
+                        if (documentFile.isDirectory) {
+                            val enumRes = enumFilesInFolderUri(documentFile, files)
+                            if (!enumRes) {
+                                mProgressCallback?.let {
+                                    mCallbackHandler?.post {
+                                        it.onError(
+                                            LibraryProcessingBinder.ErrorStatus.NoPermissions
+                                        )
+                                    }
+                                }
+                                synchronized(mLocker) {
+                                    mProcessStatus.lastError =
                                         LibraryProcessingBinder.ErrorStatus.NoPermissions
-                                    )
                                 }
                             }
-                            synchronized(mLocker) {
-                                mProcessStatus.lastError =
-                                    LibraryProcessingBinder.ErrorStatus.NoPermissions
-                            }
+                        } else {
+                            files.add(documentFile)
                         }
                     }
                 } catch (e: Exception) {
@@ -1887,7 +1891,7 @@ class LibraryProcessingService : AbstractService("library") {
             "^readme\\.txt$",
             "^.*\\.nfo$"
         )
-        private val ALLOWED_FONTS_EXT = arrayOf(
+        internal val ALLOWED_FONTS_EXT = arrayOf(
             "ttf",
             "ttc",
             "otf",
