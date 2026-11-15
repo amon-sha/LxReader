@@ -1,6 +1,6 @@
 /*
  * book reader based on crengine-ng
- * Copyright (C) 2024,2025 by Aleksey Chernov <valexlin@gmail.com>
+ * Copyright (C) 2024-2026 by Aleksey Chernov <valexlin@gmail.com>
  * Copyright (C) 2026 by Alexander Leonov <thunderalex537@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
@@ -159,6 +159,11 @@ class ReaderView : SurfaceView, Recyclable {
         get() = mAnimationAllowed || mForceUseAnimation
     val pageInsets: Insets
         get() = mPageInsets
+    val bookReadingDuration: Long
+        get() {
+            updateBookReadingStats()
+            return mBookReadingDuration
+        }
 
     @ColorInt
     var surrogateStatusBarColor = Color.TRANSPARENT
@@ -304,12 +309,8 @@ class ReaderView : SurfaceView, Recyclable {
     private val mKeyLongPressActions = HashMap<Int, ReaderAction?>()
     private var mAllowVolumeKeys = true
     private var mHandleLongKeyPress = false
-    private var mBookReadingStartTime = 0L
-    private var bookReadingDuration = 0L
-        get() {
-            field += Utils.uptimeElapsed(mBookReadingStartTime)
-            return field
-        }
+    private var mBookReadingStartTimestamp = 0L
+    private var mBookReadingDuration = 0L
     private var mCurrentBackgroundInfo: SettingsManager.PageBackgroundInfo? = null
     private var mCurrentBackgroundColor: Int = 0
     private var mCanGoBack = false
@@ -1633,9 +1634,9 @@ class ReaderView : SurfaceView, Recyclable {
                                     mBookInfo?.keywords = initBookInfo.keywords
                                     mBookInfo?.lastPosition?.let {
                                         mmStartPos = it.startPos
-                                        bookReadingDuration = it.readingTime
+                                        mBookReadingDuration = it.readingTime
                                     } ?: run {
-                                        bookReadingDuration = 0
+                                        mBookReadingDuration = 0
                                     }
                                     applyPerDocumentPropertiesByEngine(initBookInfo, bookInfo)
                                     BackgroundThread.postBackground {
@@ -1721,9 +1722,9 @@ class ReaderView : SurfaceView, Recyclable {
             mBookInfo = BookInfo(bookInfo)
             bookInfo.lastPosition?.let {
                 mmStartPos = it.startPos
-                bookReadingDuration = it.readingTime
+                mBookReadingDuration = it.readingTime
             } ?: run {
-                bookReadingDuration = 0
+                mBookReadingDuration = 0
             }
             log.verbose("LoadDocumentTask : book info $mBookInfo")
             log.verbose("LoadDocumentTask : last position = $mmStartPos")
@@ -2158,6 +2159,7 @@ class ReaderView : SurfaceView, Recyclable {
                         mBookInfo?.let { bi ->
                             val text = sel.text
                             if (!text.isNullOrEmpty()) {
+                                updateBookReadingStats()
                                 val bm = Bookmark()
                                 bm.type = Bookmark.TYPE_COMMENT
                                 bm.startPos = sel.startXPtr
@@ -2165,7 +2167,7 @@ class ReaderView : SurfaceView, Recyclable {
                                 bm.titleText = sel.chapter
                                 bm.posText = text
                                 bm.percent = sel.percent
-                                bm.readingTime = bookReadingDuration
+                                bm.readingTime = mBookReadingDuration
                                 activityControl?.showBookmarkEditFragment(
                                     bm, true,
                                     object : BookmarkEditDialogFragment.OnActionsListener {
@@ -3088,7 +3090,7 @@ class ReaderView : SurfaceView, Recyclable {
             mBookInfo?.let {
                 log.verbose("saving last immediately")
                 it.updateAccess()
-                it.updateReadingTime(bookReadingDuration)
+                it.updateReadingTime(mBookReadingDuration)
                 dbServiceAcc?.runWithService(object : DBServiceAccessor.Callback {
                     override fun run(binder: DBServiceBinder) {
                         binder.saveBookInfo(it)
@@ -3266,6 +3268,7 @@ class ReaderView : SurfaceView, Recyclable {
                         Utils.Units.PX,
                         Utils.Units.DP
                     ) >= TWO_PAGES_MIN_WIDTH_DP
+
                 else -> false
             }
         } else {
@@ -4631,7 +4634,7 @@ class ReaderView : SurfaceView, Recyclable {
             updateBookReadingStats()
             bmk.timeStamp = System.currentTimeMillis()
             bmk.type = Bookmark.TYPE_LAST_POSITION
-            bmk.readingTime = bookReadingDuration
+            bmk.readingTime = mBookReadingDuration
         }
         return bmk
     }
@@ -5093,23 +5096,24 @@ class ReaderView : SurfaceView, Recyclable {
     }
 
     private fun startBookReadingStats() {
-        if (mBookReadingStartTime == 0L) {
-            mBookReadingStartTime = Utils.uptime()
+        if (mBookReadingStartTimestamp == 0L) {
+            mBookReadingStartTimestamp = Utils.uptime()
             log.debug("stats: started reading")
         }
     }
 
     private fun stopBookReadingStats() {
-        if (mBookReadingStartTime > 0L) {
-            bookReadingDuration += Utils.uptimeElapsed(mBookReadingStartTime)
-            mBookReadingStartTime = 0L
+        if (mBookReadingStartTimestamp > 0L) {
+            mBookReadingDuration += Utils.uptimeElapsed(mBookReadingStartTimestamp)
+            mBookReadingStartTimestamp = 0L
             log.debug("stats: stopped reading")
         }
     }
 
     private fun updateBookReadingStats() {
-        if (mBookReadingStartTime > 0L) {
-            bookReadingDuration += Utils.uptimeElapsed(mBookReadingStartTime)
+        if (mBookReadingStartTimestamp > 0L) {
+            mBookReadingDuration += Utils.uptimeElapsed(mBookReadingStartTimestamp)
+            mBookReadingStartTimestamp = Utils.uptime()
         }
     }
 
